@@ -134,3 +134,18 @@ class TestCatBoostPerformanceArtifacts:
         assert len(sil_preds) == 5
         assert sea_preds.shape == (5, 5)
         assert np.allclose(shap_vals[:, :-1].sum(axis=1) + shap_vals[:, -1], lon_preds, atol=1e-4)
+
+    def test_multi_model_benchmark_report_is_complete(self) -> None:
+        bench_path = PERF_DIR / "model_benchmark_report.json"
+        if not bench_path.exists():
+            pytest.skip("Multi-model benchmark report not generated yet.")
+        bench = json.loads(bench_path.read_text(encoding="utf-8"))
+        for target in ("longevity", "sillage"):
+            lb = bench["targets"][target]["leaderboard"]
+            assert len(lb) == 6
+            models = {entry["model"] for entry in lb}
+            assert {"DummyMean", "Ridge", "RandomForest", "HistGradientBoosting", "LightGBM", "CatBoost"} == models
+            # Best gradient boosted model must beat both linear Ridge and baseline DummyMean
+            rmse_by_model = {entry["model"]: entry["test_rmse"] for entry in lb}
+            assert rmse_by_model["CatBoost"] < rmse_by_model["Ridge"] < rmse_by_model["DummyMean"]
+            assert rmse_by_model["LightGBM"] < rmse_by_model["Ridge"] < rmse_by_model["DummyMean"]

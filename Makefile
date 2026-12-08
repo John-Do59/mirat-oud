@@ -1,4 +1,4 @@
-.PHONY: help up up-backend dev down build logs ps ml-shell ml-ingest ml-medallion ml-train
+.PHONY: help up up-backend dev down build logs ps ml-shell ml-ingest ml-medallion ml-train ml-benchmark
 
 help:
 	@echo "Mir'at Oud — Commandes Docker Compose"
@@ -13,6 +13,7 @@ help:
 	@echo "  make ml-ingest   Télécharge le dataset Kaggle dans data/raw/"
 	@echo "  make ml-medallion Exécute le pipeline Médaillon (bronze -> silver -> gold)"
 	@echo "  make ml-train    Entraîne le moteur de dupes et CatBoost + SHAP"
+	@echo "  make ml-benchmark Compare 6 familles de modèles ML (Ridge, RF, HGB, LightGBM, CatBoost)"
 
 up-backend:
 	docker compose up -d --build redis catalog-api ml-service
@@ -46,3 +47,6 @@ ml-medallion:
 
 ml-train:
 	docker compose --profile ml run --rm ml-pipeline python scripts/run_ml_training.py
+
+ml-benchmark:
+	docker compose --profile ml run --rm ml-pipeline python scripts/benchmark_models.py
