@@ -51,10 +51,11 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - ML_SERVICE_URL=http://ml-service:8002
       - DATA_DIR=/data
+      - DUCKDB_PATH=/data/mirat_oud.duckdb
     ports:
       - "${CATALOG_API_PORT:-8001}:8001"
     volumes:
-      - ./services/ml-pipeline/data/processed:/data:ro
+      - ./services/ml-pipeline/data/gold:/data:ro
     depends_on:
       redis:
         condition: service_healthy
@@ -75,7 +76,7 @@ services:
       - "${ML_SERVICE_PORT:-8002}:8002"
     volumes:
       - ./services/ml-pipeline/models:/artifacts:ro
-      - ./services/ml-pipeline/data/processed:/data:ro
+      - ./services/ml-pipeline/data/gold:/data:ro
     depends_on:
       redis:
         condition: service_healthy
@@ -108,7 +109,9 @@ services:
     container_name: mirat-oud-ml-pipeline
     environment:
       - RAW_DATA_DIR=/pipeline/data/raw
-      - PROCESSED_DATA_DIR=/pipeline/data/processed
+      - BRONZE_DATA_DIR=/pipeline/data/bronze
+      - SILVER_DATA_DIR=/pipeline/data/silver
+      - GOLD_DATA_DIR=/pipeline/data/gold
       - MODELS_DIR=/pipeline/models
     volumes:
       - ./services/ml-pipeline/data:/pipeline/data

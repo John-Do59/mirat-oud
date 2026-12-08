@@ -15,5 +15,6 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY scripts ./scripts
 COPY data/custom_releases.json ./data/custom_releases.json
+RUN mkdir -p /pipeline/data/raw /pipeline/data/bronze /pipeline/data/silver /pipeline/data/gold /pipeline/models
 
 CMD ["python", "--version"]
