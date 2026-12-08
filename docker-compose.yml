@@ -1,0 +1,125 @@
+name: mirat-oud
+
+services:
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: mirat-oud-gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      catalog-api:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+      web:
+        condition: service_started
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./services/web
+      dockerfile: Dockerfile
+    container_name: mirat-oud-web
+    environment:
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8080/api/v1}
+      - INTERNAL_CATALOG_API_URL=http://catalog-api:8001
+      - INTERNAL_ML_SERVICE_URL=http://ml-service:8002
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      catalog-api:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  catalog-api:
+    build:
+      context: ./services/catalog-api
+      dockerfile: Dockerfile
+    container_name: mirat-oud-catalog-api
+    environment:
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:8080}
+      - REDIS_URL=redis://redis:6379/0
+      - ML_SERVICE_URL=http://ml-service:8002
+      - DATA_DIR=/data
+    ports:
+      - "${CATALOG_API_PORT:-8001}:8001"
+    volumes:
+      - ./services/ml-pipeline/data/processed:/data:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  ml-service:
+    build:
+      context: ./services/ml-service
+      dockerfile: Dockerfile
+    container_name: mirat-oud-ml-service
+    environment:
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:8080}
+      - MODEL_ARTIFACTS_DIR=/artifacts
+      - REDIS_URL=redis://redis:6379/1
+    ports:
+      - "${ML_SERVICE_PORT:-8002}:8002"
+    volumes:
+      - ./services/ml-pipeline/models:/artifacts:ro
+      - ./services/ml-pipeline/data/processed:/data:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: mirat-oud-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  ml-pipeline:
+    profiles: ["ml"]
+    build:
+      context: ./services/ml-pipeline
+      dockerfile: Dockerfile
+    container_name: mirat-oud-ml-pipeline
+    environment:
+      - RAW_DATA_DIR=/pipeline/data/raw
+      - PROCESSED_DATA_DIR=/pipeline/data/processed
+      - MODELS_DIR=/pipeline/models
+    volumes:
+      - ./services/ml-pipeline/data:/pipeline/data
+      - ./services/ml-pipeline/models:/pipeline/models
+      - ./services/ml-pipeline/scripts:/pipeline/scripts
+    networks:
+      - mirat-net
+
+networks:
+  mirat-net:
+    driver: bridge
+
+volumes:
+  redis_data:
