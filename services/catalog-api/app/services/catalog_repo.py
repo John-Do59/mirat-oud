@@ -1,0 +1,477 @@
+"""Thread-safe DuckDB read-only repository for Mir'at Oud Catalog API."""
+
+from __future__ import annotations
+
+import json
+import logging
+import math
+import re
+import unicodedata
+from pathlib import Path
+from typing import Any
+
+import duckdb
+
+from app.schemas import (
+    AccordItem,
+    CommunityMetrics,
+    FamilyDistributionItem,
+    NoteCatalogItem,
+    NoteItem,
+    OlfactoryPyramid,
+    OrientalHouseSummary,
+    PaginatedPerfumesResponse,
+    PerfumeDetail,
+    PerfumeSummary,
+    SeasonProfile,
+)
+
+logger = logging.getLogger("mirat_oud.catalog_api.repo")
+
+_WHITESPACE_RE = re.compile(r"\s+")
+_SLUG_RE = re.compile(r"[^a-z0-9]+")
+
+SORT_ORDER_SQL: dict[str, str] = {
+    "popularity": "popularity_magnitude DESC, rating_votes DESC",
+    "rating": "CASE WHEN rating_votes >= 5 THEN rating_score ELSE -1 END DESC, rating_votes DESC",
+    "longevity": "CASE WHEN longevity_votes >= 10 THEN longevity_score ELSE -1 END DESC, longevity_votes DESC",
+    "sillage": "CASE WHEN sillage_votes >= 10 THEN sillage_score ELSE -1 END DESC, sillage_votes DESC",
+    "year": "COALESCE(year, 0) DESC, popularity_magnitude DESC",
+}
+
+
+def _normalize_query(text: str) -> list[str]:
+    """Normalize user search input identically to Silver `search_text` and split into tokens."""
+    decomposed = unicodedata.normalize("NFKD", text.strip())
+    ascii_like = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    cleaned = ascii_like.replace("'", " ").replace("’", " ").lower()
+    cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
+    return [tok for tok in cleaned.split(" ") if tok]
+
+
+def _slugify(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", value.strip())
+    ascii_like = "".join(ch for ch in decomposed if not unicodedata.combining(ch)).lower()
+    return _SLUG_RE.sub("-", ascii_like).strip("-")
+
+
+def _clean_float(val: Any) -> float | None:
+    if val is None:
+        return None
+    try:
+        f = float(val)
+        return None if math.isnan(f) or math.isinf(f) else round(f, 4)
+    except (ValueError, TypeError):
+        return None
+
+
+def _clean_int(val: Any, default: int = 0) -> int:
+    if val is None:
+        return default
+    try:
+        f = float(val)
+        return default if math.isnan(f) else int(f)
+    except (ValueError, TypeError):
+        return default
+
+
+def _parse_json_dict(raw: Any) -> dict[str, float]:
+    if not raw:
+        return {}
+    if isinstance(raw, dict):
+        return {str(k): float(v) for k, v in raw.items()}
+    try:
+        parsed = json.loads(str(raw))
+        return {str(k): float(v) for k, v in parsed.items()} if isinstance(parsed, dict) else {}
+    except (ValueError, TypeError):
+        return {}
+
+
+def _build_note_items(notes_dict: dict[str, float]) -> list[NoteItem]:
+    items: list[NoteItem] = []
+    for name, weight in sorted(notes_dict.items(), key=lambda x: -x[1]):
+        slug = _slugify(name)
+        items.append(
+            NoteItem(
+                name=name,
+                slug=slug,
+                weight=round(max(0.0, min(100.0, float(weight))), 2),
+                asset_path=f"/ingredients/{slug}.webp",
+            )
+        )
+    return items
+
+
+class DuckDBCatalogRepository:
+    """Read-only DuckDB access layer over `gold/mirat_oud.duckdb`.
+
+    Uses a per-call `.cursor()` clone so multiple `asyncio.to_thread()` workers
+    can safely execute concurrent read queries against the shared connection.
+    """
+
+    def __init__(self, duckdb_path: Path) -> None:
+        self._duckdb_path = duckdb_path
+        self._con: duckdb.DuckDBPyConnection | None = None
+        self._catalog_count: int = 0
+
+    @property
+    def is_ready(self) -> bool:
+        return self._con is not None
+
+    @property
+    def catalog_count(self) -> int:
+        return self._catalog_count
+
+    def connect(self) -> None:
+        if not self._duckdb_path.exists():
+            logger.warning("DuckDB warehouse not found at %s.", self._duckdb_path)
+            self._con = None
+            return
+        self._con = duckdb.connect(str(self._duckdb_path), read_only=True)
+        row = self._con.execute("SELECT COUNT(*) FROM gold.catalog_perfumes;").fetchone()
+        self._catalog_count = int(row[0]) if row else 0
+        logger.info(
+            "Connected to DuckDB warehouse %s (%d perfumes).",
+            self._duckdb_path,
+            self._catalog_count,
+        )
+
+    def close(self) -> None:
+        if self._con is not None:
+            self._con.close()
+            self._con = None
+
+    def _cursor(self) -> duckdb.DuckDBPyConnection:
+        if self._con is None:
+            raise RuntimeError("DuckDB warehouse is not initialized.")
+        return self._con.cursor()
+
+    def _row_to_summary(self, row: tuple[Any, ...]) -> PerfumeSummary:
+        accords_list = row[8] if isinstance(row[8], list) else []
+        year_val = row[4]
+        return PerfumeSummary(
+            perfume_id=str(row[0]),
+            slug=str(row[1] or ""),
+            name=str(row[2] or ""),
+            brand=str(row[3] or ""),
+            year=int(year_val) if year_val is not None and not (isinstance(year_val, float) and math.isnan(year_val)) else None,
+            gender=str(row[5] or "unisex"),
+            is_oriental_house=bool(row[6]),
+            olfactory_family=str(row[7]),
+            top_accords=[str(a) for a in accords_list[:4]],
+            rating_score=_clean_float(row[9]),
+            rating_votes=_clean_int(row[10]),
+            longevity_score=_clean_float(row[11]),
+            sillage_score=_clean_float(row[12]),
+            dominant_season=str(row[13]) if row[13] is not None else None,
+            popularity_magnitude=_clean_int(row[14]),
+        )
+
+    def search_perfumes(
+        self,
+        q: str | None = None,
+        olfactory_family: str | None = None,
+        is_oriental_house: bool | None = None,
+        gender: str | None = None,
+        brand: str | None = None,
+        min_year: int | None = None,
+        max_year: int | None = None,
+        sort_by: str = "popularity",
+        limit: int = 20,
+        offset: int = 0,
+    ) -> PaginatedPerfumesResponse:
+        clauses: list[str] = []
+        params: list[Any] = []
+
+        if q:
+            tokens = _normalize_query(q)
+            for tok in tokens:
+                clauses.append("replace(search_text, '''', ' ') LIKE ?")
+                params.append(f"%{tok}%")
+
+        if olfactory_family:
+            clauses.append("olfactory_family = ?")
+            params.append(olfactory_family)
+
+        if is_oriental_house is not None:
+            clauses.append("is_oriental_house = ?")
+            params.append(is_oriental_house)
+
+        if gender:
+            clauses.append("gender = ?")
+            params.append(gender.lower())
+
+        if brand:
+            brand_tokens = _normalize_query(brand)
+            for tok in brand_tokens:
+                clauses.append("brand_normalized LIKE ?")
+                params.append(f"%{tok}%")
+
+        if min_year is not None:
+            clauses.append("year >= ?")
+            params.append(min_year)
+
+        if max_year is not None:
+            clauses.append("year <= ?")
+            params.append(max_year)
+
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        order_sql = SORT_ORDER_SQL.get(sort_by, SORT_ORDER_SQL["popularity"])
+
+        cur = self._cursor()
+        try:
+            total = int(
+                cur.execute(
+                    f"SELECT COUNT(*) FROM gold.catalog_perfumes {where_sql};",
+                    params,
+                ).fetchone()[0]
+            )
+            rows = cur.execute(
+                f"""
+                SELECT
+                    perfume_id, slug, name, brand, year, gender,
+                    is_oriental_house, olfactory_family, accord_names,
+                    rating_score, rating_votes, longevity_score, sillage_score,
+                    dominant_season, popularity_magnitude
+                FROM gold.catalog_perfumes
+                {where_sql}
+                ORDER BY {order_sql}
+                LIMIT ? OFFSET ?;
+                """,
+                [*params, limit, offset],
+            ).fetchall()
+        finally:
+            cur.close()
+
+        return PaginatedPerfumesResponse(
+            query=q,
+            total=total,
+            limit=limit,
+            offset=offset,
+            items=[self._row_to_summary(r) for r in rows],
+        )
+
+    def get_perfume_summary(self, perfume_id: str) -> PerfumeSummary | None:
+        cur = self._cursor()
+        try:
+            row = cur.execute(
+                """
+                SELECT
+                    perfume_id, slug, name, brand, year, gender,
+                    is_oriental_house, olfactory_family, accord_names,
+                    rating_score, rating_votes, longevity_score, sillage_score,
+                    dominant_season, popularity_magnitude
+                FROM gold.catalog_perfumes
+                WHERE perfume_id = ?
+                LIMIT 1;
+                """,
+                [perfume_id],
+            ).fetchone()
+        finally:
+            cur.close()
+        return self._row_to_summary(row) if row else None
+
+    def get_perfume_detail(self, perfume_id: str) -> PerfumeDetail | None:
+        cur = self._cursor()
+        try:
+            row = cur.execute(
+                """
+                SELECT
+                    perfume_id, slug, name, brand, collection, year, gender,
+                    perfumers, description, source, is_oriental_house, olfactory_family,
+                    accords_json, top_notes_json, middle_notes_json, base_notes_json, flat_notes_json,
+                    has_tiered_notes, notes_voted,
+                    rating_score, rating_votes, longevity_score, longevity_votes,
+                    sillage_score, sillage_votes, price_value_score, price_value_votes,
+                    popularity_magnitude,
+                    season_winter_pct, season_spring_pct, season_summer_pct, season_autumn_pct,
+                    dominant_season, day_pct, night_pct, dominant_daypart, season_votes
+                FROM gold.catalog_perfumes
+                WHERE perfume_id = ?
+                LIMIT 1;
+                """,
+                [perfume_id],
+            ).fetchone()
+        finally:
+            cur.close()
+
+        if row is None:
+            return None
+
+        accords_dict = _parse_json_dict(row[12])
+        accords = [
+            AccordItem(name=k, strength=round(max(0.0, min(100.0, v)), 2))
+            for k, v in sorted(accords_dict.items(), key=lambda x: -x[1])
+        ]
+
+        pyramid = OlfactoryPyramid(
+            has_tiered_notes=bool(row[17]),
+            notes_voted=bool(row[18]),
+            top=_build_note_items(_parse_json_dict(row[13])),
+            middle=_build_note_items(_parse_json_dict(row[14])),
+            base=_build_note_items(_parse_json_dict(row[15])),
+            flat=_build_note_items(_parse_json_dict(row[16])),
+        )
+
+        community = CommunityMetrics(
+            rating_score=_clean_float(row[19]),
+            rating_votes=_clean_int(row[20]),
+            longevity_score=_clean_float(row[21]),
+            longevity_votes=_clean_int(row[22]),
+            sillage_score=_clean_float(row[23]),
+            sillage_votes=_clean_int(row[24]),
+            price_value_score=_clean_float(row[25]),
+            price_value_votes=_clean_int(row[26]),
+            popularity_magnitude=_clean_int(row[27]),
+        )
+
+        seasonality = SeasonProfile(
+            winter_pct=_clean_float(row[28]),
+            spring_pct=_clean_float(row[29]),
+            summer_pct=_clean_float(row[30]),
+            autumn_pct=_clean_float(row[31]),
+            dominant_season=str(row[32]) if row[32] is not None else None,
+            day_pct=_clean_float(row[33]),
+            night_pct=_clean_float(row[34]),
+            dominant_daypart=str(row[35]) if row[35] is not None else None,
+            season_votes=_clean_int(row[36]),
+        )
+
+        year_val = row[5]
+        return PerfumeDetail(
+            perfume_id=str(row[0]),
+            slug=str(row[1] or ""),
+            name=str(row[2] or ""),
+            brand=str(row[3] or ""),
+            collection=str(row[4]) if row[4] is not None else None,
+            year=int(year_val) if year_val is not None and not (isinstance(year_val, float) and math.isnan(year_val)) else None,
+            gender=str(row[6] or "unisex"),
+            perfumers=str(row[7] or ""),
+            description=str(row[8] or ""),
+            source=str(row[9] or "kaggle_fragrantica"),
+            is_oriental_house=bool(row[10]),
+            olfactory_family=str(row[11]),
+            accords=accords,
+            pyramid=pyramid,
+            community=community,
+            seasonality=seasonality,
+        )
+
+    def get_family_distribution(self) -> list[FamilyDistributionItem]:
+        cur = self._cursor()
+        try:
+            rows = cur.execute(
+                """
+                SELECT
+                    olfactory_family,
+                    COUNT(*) AS perfume_count,
+                    SUM(CASE WHEN is_oriental_house THEN 1 ELSE 0 END) AS oriental_count,
+                    ROUND(AVG(CASE WHEN longevity_votes >= 10 THEN longevity_score END), 3) AS avg_longevity,
+                    ROUND(AVG(CASE WHEN sillage_votes >= 10 THEN sillage_score END), 3) AS avg_sillage
+                FROM gold.catalog_perfumes
+                GROUP BY olfactory_family
+                ORDER BY perfume_count DESC;
+                """
+            ).fetchall()
+        finally:
+            cur.close()
+        return [
+            FamilyDistributionItem(
+                olfactory_family=str(r[0]),
+                perfume_count=int(r[1]),
+                oriental_count=int(r[2]),
+                avg_longevity=_clean_float(r[3]),
+                avg_sillage=_clean_float(r[4]),
+            )
+            for r in rows
+        ]
+
+    def get_oriental_houses(
+        self,
+        q: str | None = None,
+        limit: int = 30,
+    ) -> list[OrientalHouseSummary]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if q:
+            for tok in _normalize_query(q):
+                clauses.append("brand_normalized LIKE ?")
+                params.append(f"%{tok}%")
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+
+        cur = self._cursor()
+        try:
+            rows = cur.execute(
+                f"""
+                SELECT
+                    brand, brand_normalized, perfume_count,
+                    avg_rating, avg_longevity, avg_sillage, total_popularity
+                FROM gold.v_oriental_houses_summary
+                {where_sql}
+                ORDER BY perfume_count DESC
+                LIMIT ?;
+                """,
+                [*params, limit],
+            ).fetchall()
+        finally:
+            cur.close()
+        return [
+            OrientalHouseSummary(
+                brand=str(r[0]),
+                brand_normalized=str(r[1]),
+                perfume_count=int(r[2]),
+                avg_rating=_clean_float(r[3]),
+                avg_longevity=_clean_float(r[4]),
+                avg_sillage=_clean_float(r[5]),
+                total_popularity=_clean_int(r[6]),
+            )
+            for r in rows
+        ]
+
+    def get_notes_catalog(
+        self,
+        q: str | None = None,
+        primary_tier: str | None = None,
+        limit: int = 50,
+    ) -> list[NoteCatalogItem]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if q:
+            for tok in _normalize_query(q):
+                clauses.append("(lower(note_name) LIKE ? OR note_slug LIKE ?)")
+                params.extend([f"%{tok}%", f"%{tok}%"])
+        if primary_tier:
+            clauses.append("primary_tier = ?")
+            params.append(primary_tier.lower())
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+
+        cur = self._cursor()
+        try:
+            rows = cur.execute(
+                f"""
+                SELECT
+                    note_name, note_slug, perfume_count,
+                    top_count, middle_count, base_count,
+                    primary_tier, asset_path
+                FROM gold.notes_catalog
+                {where_sql}
+                ORDER BY perfume_count DESC
+                LIMIT ?;
+                """,
+                [*params, limit],
+            ).fetchall()
+        finally:
+            cur.close()
+        return [
+            NoteCatalogItem(
+                note_name=str(r[0]),
+                note_slug=str(r[1]),
+                perfume_count=int(r[2]),
+                top_count=int(r[3]),
+                middle_count=int(r[4]),
+                base_count=int(r[5]),
+                primary_tier=str(r[6]),
+                asset_path=str(r[7]),
+            )
+            for r in rows
+        ]
