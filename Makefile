@@ -1,4 +1,4 @@
-.PHONY: help up up-backend dev down build logs ps ml-shell
+.PHONY: help up up-backend dev down build logs ps ml-shell ml-ingest ml-medallion
 
 help:
 	@echo "Mir'at Oud — Commandes Docker Compose"
@@ -10,6 +10,8 @@ help:
 	@echo "  make logs        Affiche les logs en direct"
 	@echo "  make ps          Liste l'état des services"
 	@echo "  make ml-shell    Ouvre un shell dans le conteneur ml-pipeline"
+	@echo "  make ml-ingest   Télécharge le dataset Kaggle dans data/raw/"
+	@echo "  make ml-medallion Exécute le pipeline Médaillon (bronze -> silver -> gold)"
 
 up-backend:
 	docker compose up -d --build redis catalog-api ml-service
@@ -34,3 +36,9 @@ ps:
 
 ml-shell:
 	docker compose --profile ml run --rm ml-pipeline /bin/bash
+
+ml-ingest:
+	docker compose --profile ml run --rm ml-pipeline python scripts/ingest_raw.py
+
+ml-medallion:
+	docker compose --profile ml run --rm ml-pipeline python scripts/run_medallion.py

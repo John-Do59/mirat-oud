@@ -32,12 +32,21 @@ build/
 # Heavy ML Datasets & Model Artifacts (keep directory markers)
 services/ml-pipeline/data/raw/*
 !services/ml-pipeline/data/raw/.gitkeep
+services/ml-pipeline/data/bronze/*
+!services/ml-pipeline/data/bronze/.gitkeep
+services/ml-pipeline/data/silver/*
+!services/ml-pipeline/data/silver/.gitkeep
+services/ml-pipeline/data/gold/*
+!services/ml-pipeline/data/gold/.gitkeep
 services/ml-pipeline/data/processed/*
 !services/ml-pipeline/data/processed/.gitkeep
 services/ml-pipeline/models/*
 !services/ml-pipeline/models/.gitkeep
 *.csv
+*.jsonl
 *.parquet
+*.duckdb
+*.duckdb.wal
 *.cbm
 *.joblib
 *.pkl
