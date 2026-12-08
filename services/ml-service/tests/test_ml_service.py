@@ -1,0 +1,141 @@
+"""Integration tests for Mir'at Oud ML Inference Service (`services/ml-service`)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+SERVICE_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = SERVICE_ROOT.parent.parent
+MODELS_DIR = REPO_ROOT / "services" / "ml-pipeline" / "models"
+GOLD_DUCKDB = REPO_ROOT / "services" / "ml-pipeline" / "data" / "gold" / "mirat_oud.duckdb"
+
+if str(SERVICE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SERVICE_ROOT))
+
+from app.config import Settings  # noqa: E402
+from app.main import create_app  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def client() -> TestClient:
+    if not (MODELS_DIR / "similarity" / "all_perfumes_matrix.npz").exists():
+        pytest.skip("Trained ML artifacts not present locally.")
+
+    settings = Settings(
+        model_artifacts_dir=MODELS_DIR,
+        duckdb_path=GOLD_DUCKDB,
+        redis_url="redis://127.0.0.1:6399/1",  # offline -> tests graceful fallback
+    )
+    app = create_app(settings=settings)
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_ml_health_reports_all_models_ready(client: TestClient) -> None:
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "ok"
+    assert data["service"] == "ml-service"
+    assert data["similarity_ready"] is True
+    assert data["performance_ready"] is True
+    assert data["duckdb_ready"] is True
+    assert data["oriental_candidates_count"] > 5_000
+
+
+def test_get_dupes_returns_high_quality_oriental_alternatives_with_community_badges(
+    client: TestClient,
+) -> None:
+    # Initio Oud for Greatness (id=53641) -> should surface Lattafa Oud for Glory in Top 5
+    resp = client.get("/api/v1/dupes/53641", params={"limit": 5})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["reference_perfume_id"] == "53641"
+    assert len(data["dupes"]) == 5
+    assert data["inference_ms"] < 50.0
+
+    names = [d["name"].lower() for d in data["dupes"]]
+    assert any("oud for glory" in name for name in names)
+
+    glory = next(d for d in data["dupes"] if "oud for glory" in d["name"].lower())
+    assert glory["similarity_score"] > 0.90
+    assert glory["community_validated"] is True
+    assert glory["community_up_votes"] > 1000
+    assert "Agarwood (Oud)" in glory["shared_notes"]
+
+
+def test_get_dupes_returns_404_for_unknown_perfume(client: TestClient) -> None:
+    resp = client.get("/api/v1/dupes/does-not-exist-000")
+    assert resp.status_code == 404
+
+
+def test_predict_performance_by_existing_perfume_id_returns_shap_drivers(
+    client: TestClient,
+) -> None:
+    # Lattafa Oud for Glory (id=64948)
+    resp = client.get("/api/v1/predict/performance/64948", params={"top_shap_drivers": 6})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["perfume_id"] == "64948"
+    assert data["brand"] == "Lattafa Perfumes"
+    assert 3.0 <= data["longevity"]["score"] <= 5.0
+    assert 2.0 <= data["sillage"]["score"] <= 4.0
+    assert len(data["longevity"]["shap_drivers"]) == 6
+    assert len(data["sillage"]["shap_drivers"]) == 6
+
+    # Season percentages must sum cleanly to ~100%
+    sea = data["seasonality"]
+    total_sea = sea["winter_pct"] + sea["spring_pct"] + sea["summer_pct"] + sea["autumn_pct"]
+    assert 99.5 <= total_sea <= 100.5
+    assert sea["dominant_season"] in {"winter", "spring", "summer", "autumn"}
+    assert sea["dominant_daypart"] in {"day", "night"}
+
+
+def test_predict_performance_for_custom_olfactory_formula(client: TestClient) -> None:
+    # Custom heavy Oud / Amber / Saffron oriental elixir vs light citrus cologne
+    oud_resp = client.post(
+        "/api/v1/predict/performance",
+        json={
+            "olfactory_family": "amber_oriental",
+            "gender": "unisex",
+            "is_oriental_house": True,
+            "accords": {"oud": 100, "amber": 90, "warm spicy": 80, "sweet": 70},
+            "top_notes": {"Saffron": 90, "Nutmeg": 60},
+            "middle_notes": {"Rose": 75, "Patchouli": 70},
+            "base_notes": {"Agarwood (Oud)": 100, "Amber": 90, "Vanilla": 80},
+            "top_shap_drivers": 5,
+        },
+    )
+    assert oud_resp.status_code == 200
+    oud_data = oud_resp.json()
+
+    citrus_resp = client.post(
+        "/api/v1/predict/performance",
+        json={
+            "olfactory_family": "fresh_citrus",
+            "gender": "unisex",
+            "is_oriental_house": False,
+            "accords": {"citrus": 100, "fresh": 90, "aquatic": 75},
+            "top_notes": {"Lemon": 100, "Bergamot": 90},
+            "middle_notes": {"Neroli": 60},
+            "base_notes": {"White Musk": 50},
+            "top_shap_drivers": 5,
+        },
+    )
+    assert citrus_resp.status_code == 200
+    citrus_data = citrus_resp.json()
+
+    # Domain sanity check: heavy Oriental Oud/Amber must outperform light Citrus Cologne
+    assert oud_data["longevity"]["score"] > citrus_data["longevity"]["score"]
+    assert oud_data["sillage"]["score"] > citrus_data["sillage"]["score"]
+    assert oud_data["seasonality"]["winter_pct"] > citrus_data["seasonality"]["winter_pct"]
+    assert citrus_data["seasonality"]["summer_pct"] > oud_data["seasonality"]["summer_pct"]
+
+
+def test_predict_performance_rejects_empty_payload(client: TestClient) -> None:
+    resp = client.post("/api/v1/predict/performance", json={})
+    assert resp.status_code == 422
