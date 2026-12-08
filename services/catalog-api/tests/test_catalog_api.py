@@ -33,6 +33,7 @@ class FakeMLClient:
         limit: int = 10,
         min_similarity: float = 0.0,
         olfactory_family: str | None = None,
+        concentration_type: str | None = None,
     ) -> dict[str, Any]:
         return {
             "reference_perfume_id": perfume_id,
@@ -46,6 +47,7 @@ class FakeMLClient:
                     "brand": "Lattafa Perfumes",
                     "year": 2020,
                     "gender": "unisex",
+                    "concentration_type": concentration_type or "edp",
                     "olfactory_family": "woody_spicy",
                     "similarity_score": 0.968,
                     "shared_notes": ["Agarwood (Oud)", "Lavender", "Nutmeg", "Saffron"],
@@ -121,6 +123,17 @@ def test_search_perfumes_filters_by_oriental_house_and_family(client: TestClient
     for item in body["items"]:
         assert item["is_oriental_house"] is True
         assert item["olfactory_family"] == "amber_oriental"
+
+
+def test_search_perfumes_filters_by_concentration_type(client: TestClient) -> None:
+    resp = client.get(
+        "/api/v1/perfumes/search",
+        params={"concentration_type": "extrait", "limit": 5},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total"] > 100
+    assert all(item["concentration_type"] == "extrait" for item in body["items"])
 
 
 def test_search_rejects_invalid_year_range(client: TestClient) -> None:

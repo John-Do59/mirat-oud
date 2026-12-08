@@ -15,6 +15,19 @@ OlfactoryFamily = Literal[
     "gourmand",
 ]
 
+ConcentrationType = Literal[
+    "extrait",
+    "oil_attar",
+    "elixir",
+    "edp_intense",
+    "parfum",
+    "edp",
+    "edt",
+    "edc",
+    "mist",
+    "unknown",
+]
+
 
 class MLHealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
@@ -36,6 +49,7 @@ class DupeItem(BaseModel):
     brand: str
     year: int | None = None
     gender: str
+    concentration_type: ConcentrationType = "unknown"
     olfactory_family: OlfactoryFamily
     similarity_score: float = Field(..., ge=0.0, le=1.0)
     shared_notes: list[str] = Field(default_factory=list)
@@ -65,6 +79,14 @@ class PerformancePredictRequest(BaseModel):
     )
     olfactory_family: OlfactoryFamily = Field(default="amber_oriental")
     gender: Literal["male", "female", "unisex"] = Field(default="unisex")
+    concentration_type: ConcentrationType = Field(
+        default="unknown",
+        description="Fragrance concentration (extrait, oil_attar, elixir, edp_intense, parfum, edp, edt, edc, mist, unknown).",
+    )
+    brand: str | None = Field(
+        default=None,
+        description="Optional fragrance house name (defaults to 'unknown' for custom formulas).",
+    )
     is_oriental_house: bool = Field(default=True)
     year: int | None = Field(default=None, ge=1700, le=2035)
     accords: dict[str, float] = Field(

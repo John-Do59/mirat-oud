@@ -1,4 +1,4 @@
-"""Self-contained CatBoost feature builder matching `ml-pipeline/scripts/features.py`."""
+"""Self-contained CatBoost v2 feature builder matching `ml-pipeline/scripts/features.py`."""
 
 from __future__ import annotations
 
@@ -10,9 +10,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+_WHITESPACE_RE = re.compile(r"\s+")
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 _OLFACTORY_FAMILIES = frozenset(
     {"amber_oriental", "woody_spicy", "floral_powdery", "fresh_citrus", "gourmand"}
+)
+_CONCENTRATION_TYPES = frozenset(
+    {"extrait", "oil_attar", "elixir", "edp_intense", "parfum", "edp", "edt", "edc", "mist", "unknown"}
 )
 PYRAMID_WEIGHTS: dict[str, float] = {
     "base": 0.50,
@@ -22,10 +26,16 @@ PYRAMID_WEIGHTS: dict[str, float] = {
 }
 
 
+def normalize_text(value: Any) -> str:
+    if value is None or (isinstance(value, float) and np.isnan(value)):
+        return ""
+    decomposed = unicodedata.normalize("NFKD", str(value).strip())
+    ascii_like = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return _WHITESPACE_RE.sub(" ", ascii_like).strip().lower()
+
+
 def slugify(value: str) -> str:
-    decomposed = unicodedata.normalize("NFKD", value.strip())
-    ascii_like = "".join(ch for ch in decomposed if not unicodedata.combining(ch)).lower()
-    return _SLUG_RE.sub("-", ascii_like).strip("-")
+    return _SLUG_RE.sub("-", normalize_text(value)).strip("-")
 
 
 def parse_json_dict(raw: Any) -> dict[str, float]:
@@ -95,6 +105,8 @@ def build_single_feature_frame(
     *,
     olfactory_family: str,
     gender: str,
+    concentration_type: str,
+    brand: str | None,
     is_oriental_house: bool,
     year: int | None,
     accords: dict[str, float],
@@ -105,9 +117,10 @@ def build_single_feature_frame(
     notes_voted: bool | None,
     schema: dict[str, Any],
 ) -> pd.DataFrame:
-    """Build a 1-row DataFrame matching the exact ordered schema expected by CatBoost."""
+    """Build a 1-row DataFrame matching the exact ordered schema expected by CatBoost v2."""
     accord_vocab: list[str] = schema["accord_vocab"]
     note_vocab: list[str] = schema["note_vocab"]
+    known_brands: set[str] = set(schema.get("known_brands") or [])
     feature_names: list[str] = schema["feature_names"]
     median_year: float = float(schema["median_release_year"])
 
@@ -118,17 +131,41 @@ def build_single_feature_frame(
 
     fam = olfactory_family if olfactory_family in _OLFACTORY_FAMILIES else "woody_spicy"
     gen = gender.lower() if gender and gender.lower() in {"male", "female", "unisex"} else "unisex"
+    conc = (
+        concentration_type.lower()
+        if concentration_type and concentration_type.lower() in _CONCENTRATION_TYPES
+        else "unknown"
+    )
+
+    tc, mc, bc = len(top_notes), len(middle_notes), len(base_notes)
+    tiered_sum = tc + mc + bc
+    base_share = (bc / tiered_sum) if tiered_sum > 0 else 0.0
+    top_share = (tc / tiered_sum) if tiered_sum > 0 else 0.0
+    max_acc_strength = max(acc_weights.values()) if acc_weights else 0.0
+
+    brand_norm = normalize_text(brand) if brand else ""
+    if not brand_norm:
+        brand_grouped = "unknown"
+    elif brand_norm in known_brands:
+        brand_grouped = brand_norm
+    else:
+        brand_grouped = "other_house"
 
     row: dict[str, Any] = {
         "olfactory_family": fam,
         "gender": gen,
+        "concentration_type": conc,
+        "brand_grouped": brand_grouped,
         "is_oriental_house": np.int8(1 if is_oriental_house else 0),
         "note_count": np.int32(len(note_weights)),
         "accord_count": np.int32(len(acc_weights)),
-        "top_note_count": np.int32(len(top_notes)),
-        "middle_note_count": np.int32(len(middle_notes)),
-        "base_note_count": np.int32(len(base_notes)),
-        "has_tiered_notes": np.int8(1 if (top_notes or middle_notes or base_notes) else 0),
+        "top_note_count": np.int32(tc),
+        "middle_note_count": np.int32(mc),
+        "base_note_count": np.int32(bc),
+        "base_note_share": np.float32(base_share),
+        "top_note_share": np.float32(top_share),
+        "max_accord_strength": np.float32(max_acc_strength),
+        "has_tiered_notes": np.int8(1 if (tc or mc or bc) else 0),
         "release_year_filled": np.float32(year if year is not None else median_year),
     }
 

@@ -147,7 +147,7 @@ class DuckDBCatalogRepository:
         return self._con.cursor()
 
     def _row_to_summary(self, row: tuple[Any, ...]) -> PerfumeSummary:
-        accords_list = row[8] if isinstance(row[8], list) else []
+        accords_list = row[9] if isinstance(row[9], list) else []
         year_val = row[4]
         return PerfumeSummary(
             perfume_id=str(row[0]),
@@ -156,15 +156,16 @@ class DuckDBCatalogRepository:
             brand=str(row[3] or ""),
             year=int(year_val) if year_val is not None and not (isinstance(year_val, float) and math.isnan(year_val)) else None,
             gender=str(row[5] or "unisex"),
-            is_oriental_house=bool(row[6]),
-            olfactory_family=str(row[7]),
+            concentration_type=str(row[6] or "unknown"),
+            is_oriental_house=bool(row[7]),
+            olfactory_family=str(row[8]),
             top_accords=[str(a) for a in accords_list[:4]],
-            rating_score=_clean_float(row[9]),
-            rating_votes=_clean_int(row[10]),
-            longevity_score=_clean_float(row[11]),
-            sillage_score=_clean_float(row[12]),
-            dominant_season=str(row[13]) if row[13] is not None else None,
-            popularity_magnitude=_clean_int(row[14]),
+            rating_score=_clean_float(row[10]),
+            rating_votes=_clean_int(row[11]),
+            longevity_score=_clean_float(row[12]),
+            sillage_score=_clean_float(row[13]),
+            dominant_season=str(row[14]) if row[14] is not None else None,
+            popularity_magnitude=_clean_int(row[15]),
         )
 
     def search_perfumes(
@@ -173,6 +174,7 @@ class DuckDBCatalogRepository:
         olfactory_family: str | None = None,
         is_oriental_house: bool | None = None,
         gender: str | None = None,
+        concentration_type: str | None = None,
         brand: str | None = None,
         min_year: int | None = None,
         max_year: int | None = None,
@@ -200,6 +202,10 @@ class DuckDBCatalogRepository:
         if gender:
             clauses.append("gender = ?")
             params.append(gender.lower())
+
+        if concentration_type:
+            clauses.append("concentration_type = ?")
+            params.append(concentration_type.lower())
 
         if brand:
             brand_tokens = _normalize_query(brand)
@@ -229,7 +235,7 @@ class DuckDBCatalogRepository:
             rows = cur.execute(
                 f"""
                 SELECT
-                    perfume_id, slug, name, brand, year, gender,
+                    perfume_id, slug, name, brand, year, gender, concentration_type,
                     is_oriental_house, olfactory_family, accord_names,
                     rating_score, rating_votes, longevity_score, sillage_score,
                     dominant_season, popularity_magnitude
@@ -257,7 +263,7 @@ class DuckDBCatalogRepository:
             row = cur.execute(
                 """
                 SELECT
-                    perfume_id, slug, name, brand, year, gender,
+                    perfume_id, slug, name, brand, year, gender, concentration_type,
                     is_oriental_house, olfactory_family, accord_names,
                     rating_score, rating_votes, longevity_score, sillage_score,
                     dominant_season, popularity_magnitude
@@ -285,7 +291,8 @@ class DuckDBCatalogRepository:
                     sillage_score, sillage_votes, price_value_score, price_value_votes,
                     popularity_magnitude,
                     season_winter_pct, season_spring_pct, season_summer_pct, season_autumn_pct,
-                    dominant_season, day_pct, night_pct, dominant_daypart, season_votes
+                    dominant_season, day_pct, night_pct, dominant_daypart, season_votes,
+                    concentration_type
                 FROM gold.catalog_perfumes
                 WHERE perfume_id = ?
                 LIMIT 1;
@@ -346,6 +353,7 @@ class DuckDBCatalogRepository:
             collection=str(row[4]) if row[4] is not None else None,
             year=int(year_val) if year_val is not None and not (isinstance(year_val, float) and math.isnan(year_val)) else None,
             gender=str(row[6] or "unisex"),
+            concentration_type=str(row[37] or "unknown"),
             perfumers=str(row[7] or ""),
             description=str(row[8] or ""),
             source=str(row[9] or "kaggle_fragrantica"),

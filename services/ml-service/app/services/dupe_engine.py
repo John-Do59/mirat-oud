@@ -53,6 +53,7 @@ class OrientalDupeEngine:
         self._oriental_candidates: list[dict[str, Any]] = []
         self._ori_brands_norm: np.ndarray = np.array([])
         self._ori_families: np.ndarray = np.array([])
+        self._ori_concentrations: np.ndarray = np.array([])
         self._community_badges: dict[tuple[str, str], tuple[int, float]] = {}
 
     @property
@@ -89,6 +90,10 @@ class OrientalDupeEngine:
         self._ori_families = np.asarray(
             [c["olfactory_family"] for c in self._oriental_candidates], dtype=object
         )
+        self._ori_concentrations = np.asarray(
+            [str(c.get("concentration_type") or "unknown") for c in self._oriental_candidates],
+            dtype=object,
+        )
 
         # Optionally load community-validated dupe pairs for UI badges
         if self._duckdb_path and self._duckdb_path.exists():
@@ -124,6 +129,7 @@ class OrientalDupeEngine:
         limit: int = 10,
         min_similarity: float = 0.0,
         olfactory_family: str | None = None,
+        concentration_type: str | None = None,
     ) -> DupeSearchResponse | None:
         if not self.is_ready:
             raise RuntimeError("OrientalDupeEngine is not loaded.")
@@ -142,6 +148,9 @@ class OrientalDupeEngine:
 
         if olfactory_family is not None:
             sims[self._ori_families != olfactory_family] = -1.0
+
+        if concentration_type is not None:
+            sims[self._ori_concentrations != concentration_type] = -1.0
 
         valid_count = int(np.sum(sims >= max(0.0, min_similarity)))
         k = min(limit, valid_count)
@@ -189,6 +198,7 @@ class OrientalDupeEngine:
                     brand=str(cand.get("brand") or ""),
                     year=_clean_int_or_none(cand.get("year")),
                     gender=str(cand.get("gender") or "unisex"),
+                    concentration_type=str(cand.get("concentration_type") or "unknown"),
                     olfactory_family=str(cand["olfactory_family"]),
                     similarity_score=round(min(1.0, max(0.0, score)), 4),
                     shared_notes=shared_notes,

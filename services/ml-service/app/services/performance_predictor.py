@@ -120,7 +120,7 @@ class PerformancePredictor:
             row = cur.execute(
                 """
                 SELECT
-                    perfume_id, name, brand, year, gender,
+                    perfume_id, name, brand, year, gender, concentration_type,
                     is_oriental_house, olfactory_family,
                     accords_json, top_notes_json, middle_notes_json, base_notes_json, flat_notes_json,
                     notes_voted
@@ -148,14 +148,15 @@ class PerformancePredictor:
             "brand": str(row[2]),
             "year": clean_year,
             "gender": str(row[4] or "unisex"),
-            "is_oriental_house": bool(row[5]),
-            "olfactory_family": str(row[6]),
-            "accords": parse_json_dict(row[7]),
-            "top_notes": parse_json_dict(row[8]),
-            "middle_notes": parse_json_dict(row[9]),
-            "base_notes": parse_json_dict(row[10]),
-            "flat_notes": parse_json_dict(row[11]),
-            "notes_voted": bool(row[12]),
+            "concentration_type": str(row[5] or "unknown"),
+            "is_oriental_house": bool(row[6]),
+            "olfactory_family": str(row[7]),
+            "accords": parse_json_dict(row[8]),
+            "top_notes": parse_json_dict(row[9]),
+            "middle_notes": parse_json_dict(row[10]),
+            "base_notes": parse_json_dict(row[11]),
+            "flat_notes": parse_json_dict(row[12]),
+            "notes_voted": bool(row[13]),
         }
 
     def _extract_shap_drivers(
@@ -215,6 +216,7 @@ class PerformancePredictor:
             brand = record["brand"]
             olfactory_family = record["olfactory_family"]
             gender = record["gender"]
+            concentration_type = record["concentration_type"]
             is_oriental_house = record["is_oriental_house"]
             year = record["year"]
             accords = record["accords"]
@@ -224,8 +226,10 @@ class PerformancePredictor:
             flat_notes = record["flat_notes"]
             notes_voted: bool | None = record["notes_voted"]
         else:
+            brand = request.brand
             olfactory_family = request.olfactory_family
             gender = request.gender
+            concentration_type = request.concentration_type
             is_oriental_house = request.is_oriental_house
             year = request.year
             accords = request.accords
@@ -238,6 +242,8 @@ class PerformancePredictor:
         X_row = build_single_feature_frame(
             olfactory_family=olfactory_family,
             gender=gender,
+            concentration_type=concentration_type,
+            brand=brand,
             is_oriental_house=is_oriental_house,
             year=year,
             accords=accords,

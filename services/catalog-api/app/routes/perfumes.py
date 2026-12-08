@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.dependencies import get_cache, get_catalog_repo, get_ml_client
 from app.schemas import (
+    ConcentrationType,
     EnrichedDupeItem,
     FamilyDistributionItem,
     OlfactoryFamily,
@@ -42,6 +43,7 @@ async def search_perfumes(
     olfactory_family: OlfactoryFamily | None = Query(default=None),
     is_oriental_house: bool | None = Query(default=None),
     gender: Literal["male", "female", "unisex"] | None = Query(default=None),
+    concentration_type: ConcentrationType | None = Query(default=None),
     brand: str | None = Query(default=None, max_length=80),
     min_year: int | None = Query(default=None, ge=1700, le=2030),
     max_year: int | None = Query(default=None, ge=1700, le=2030),
@@ -64,6 +66,7 @@ async def search_perfumes(
             "olfactory_family": olfactory_family,
             "is_oriental_house": is_oriental_house,
             "gender": gender,
+            "concentration_type": concentration_type,
             "brand": brand,
             "min_year": min_year,
             "max_year": max_year,
@@ -82,6 +85,7 @@ async def search_perfumes(
         olfactory_family=olfactory_family,
         is_oriental_house=is_oriental_house,
         gender=gender,
+        concentration_type=concentration_type,
         brand=brand,
         min_year=min_year,
         max_year=max_year,
@@ -179,6 +183,7 @@ async def get_perfume_dupes(
     limit: int = Query(default=10, ge=1, le=30),
     min_similarity: float = Query(default=0.0, ge=0.0, le=1.0),
     olfactory_family: OlfactoryFamily | None = Query(default=None),
+    concentration_type: ConcentrationType | None = Query(default=None),
     repo: DuckDBCatalogRepository = Depends(get_catalog_repo),
     ml_client: MLServiceClient = Depends(get_ml_client),
     cache: RedisCache = Depends(get_cache),
@@ -190,6 +195,7 @@ async def get_perfume_dupes(
             "limit": limit,
             "min_similarity": min_similarity,
             "olfactory_family": olfactory_family,
+            "concentration_type": concentration_type,
         },
     )
     cached = await cache.get_json(key)
@@ -210,6 +216,7 @@ async def get_perfume_dupes(
             limit=limit,
             min_similarity=min_similarity,
             olfactory_family=olfactory_family,
+            concentration_type=concentration_type,
         )
     except MLServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc

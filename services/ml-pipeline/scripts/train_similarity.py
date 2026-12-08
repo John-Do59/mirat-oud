@@ -491,6 +491,7 @@ def train_and_export_similarity(
                 "brand_normalized",
                 "year",
                 "gender",
+                "concentration_type",
                 "olfactory_family",
                 "rating_score",
                 "rating_votes",

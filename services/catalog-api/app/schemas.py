@@ -15,6 +15,19 @@ OlfactoryFamily = Literal[
     "gourmand",
 ]
 
+ConcentrationType = Literal[
+    "extrait",
+    "oil_attar",
+    "elixir",
+    "edp_intense",
+    "parfum",
+    "edp",
+    "edt",
+    "edc",
+    "mist",
+    "unknown",
+]
+
 
 class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
@@ -78,6 +91,7 @@ class PerfumeSummary(BaseModel):
     brand: str
     year: int | None = None
     gender: str
+    concentration_type: ConcentrationType = "unknown"
     is_oriental_house: bool
     olfactory_family: OlfactoryFamily
     top_accords: list[str] = Field(default_factory=list)
@@ -97,6 +111,7 @@ class PerfumeDetail(BaseModel):
     collection: str | None = None
     year: int | None = None
     gender: str
+    concentration_type: ConcentrationType = "unknown"
     perfumers: str = ""
     description: str = ""
     source: str
@@ -152,6 +167,7 @@ class EnrichedDupeItem(BaseModel):
     brand: str
     year: int | None = None
     gender: str
+    concentration_type: ConcentrationType = "unknown"
     olfactory_family: OlfactoryFamily
     similarity_score: float = Field(..., ge=0.0, le=1.0)
     shared_notes: list[str] = Field(default_factory=list)
