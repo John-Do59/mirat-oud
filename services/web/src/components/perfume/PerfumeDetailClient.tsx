@@ -816,7 +816,7 @@ export function PerfumeDetailClient({
             <div>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-300/90">
                 <GitCompareArrows className="h-3.5 w-3.5" />
-                Moteur Hybride • Verdict Comparateur Oriental
+                Comparateur Oriental • Alternatives &amp; Dupes
               </span>
               <h2 className="font-display mt-1 text-3xl sm:text-4xl font-medium text-white">
                 Alternatives &amp; Dupes Orientaux
@@ -828,8 +828,7 @@ export function PerfumeDetailClient({
             </div>
             {dupeData && (
               <span className="tabular-nums self-start lg:self-auto rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1 text-[11px] text-slate-300">
-                {dupeData.total_candidates_scanned.toLocaleString("fr-FR")} orientaux analysés •{" "}
-                {dupeData.inference_ms.toFixed(1)} ms
+                {dupeData.total_candidates_scanned.toLocaleString("fr-FR")} créations orientales comparées
               </span>
             )}
           </div>

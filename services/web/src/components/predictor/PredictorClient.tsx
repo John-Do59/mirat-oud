@@ -240,7 +240,7 @@ export function PredictorClient() {
       setPrediction(res);
     } catch {
       setError(
-        "Le service ML n'a pas pu calculer cette prédiction. Vérifiez que ml-service est actif sur le port 8002."
+        "Impossible de calculer l'estimation pour le moment. Veuillez réessayer dans un instant."
       );
     } finally {
       setLoading(false);
@@ -260,13 +260,13 @@ export function PredictorClient() {
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-200">
               <FlaskConical className="h-3.5 w-3.5" />
-              Studio Prédictif IA • CatBoost v2 + TreeSHAP
+              Studio Prédictif IA • Laboratoire Olfactif
             </span>
             <h1 className="font-display text-4xl sm:text-5xl font-medium tracking-[0.01em] text-white">
               Simulez une <span className="italic text-gold-gradient">Formule Olfactive</span>
             </h1>
             <p className="max-w-2xl text-sm text-slate-300">
-              Composez votre pyramide, dosez les accords et choisissez la concentration (Extrait, EDP, Cologne…) pour estimer la tenue, le sillage, la saison idéale et les contributions SHAP en temps réel.
+              Composez votre pyramide, dosez les accords et choisissez la concentration (Extrait, EDP, Cologne…) pour estimer la tenue, le sillage, la saison idéale et le rôle de chaque ingrédient en temps réel.
             </p>
           </div>
 
@@ -633,12 +633,12 @@ export function PredictorClient() {
                 {loading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Inférence CatBoost v2 &amp; TreeSHAP…
+                    Analyse de votre formule en cours…
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" />
-                    Prédire Tenue, Sillage &amp; SHAP
+                    Estimer Tenue, Sillage &amp; Saisons
                   </>
                 )}
               </button>

@@ -49,10 +49,10 @@ const ICONIC_SHORTCUTS = [
 ];
 
 const KEY_METRICS = [
-  { value: "140 228", label: "Fragrances analysées", sub: "Base DuckDB Gold" },
+  { value: "140 228", label: "Fragrances analysées", sub: "Encyclopédie complète" },
   { value: "7 885", label: "Parfums Orientaux", sub: "Maisons du Golfe & Niche" },
   { value: "9 562", label: "Paires de Dupes", sub: "Validées communauté" },
-  { value: "< 1 ms", label: "Inférence IA", sub: "Dupe Match + CatBoost v2" },
+  { value: "2 582", label: "Notes & Ingrédients", sub: "Pyramides & accords détaillés" },
 ];
 
 const SAAS_PILLARS = [
@@ -73,13 +73,13 @@ const SAAS_PILLARS = [
   },
   {
     num: "02",
-    badge: "IA Explicable • CatBoost + SHAP",
+    badge: "Analyse Prédictive IA",
     title: "Prédisez tenue & sillage avant d'acheter",
     description:
-      "Ne misez plus à l'aveugle : notre modèle CatBoost v2 (440 variables olfactives & concentration) estime la tenue, la projection et la saison idéale — et TreeSHAP vous explique l'impact exact de chaque note.",
+      "Ne misez plus à l'aveugle : notre intelligence olfactive analyse accords, notes et concentration pour estimer la tenue, la projection et la saison idéale — en expliquant le rôle de chaque ingrédient.",
     highlights: [
       "Prédiction sur 140k parfums et sur vos formules sur-mesure",
-      "Explicabilité TreeSHAP note par note (+ / -)",
+      "Impact détaillé de chaque note sur la tenue (+ / -)",
       "Guide de port complet : saisons, Jour/Nuit & qualité/prix",
     ],
     href: "/predicteur",
@@ -88,7 +88,7 @@ const SAAS_PILLARS = [
   },
   {
     num: "03",
-    badge: "Espace Personnel • Supabase RLS",
+    badge: "Espace Personnel Privé",
     title: "Pilotez votre Garde-Robe Olfactive",
     description:
       "Centralisez vos flacons possédés, vos envies (wishlist) et vos comparaisons de dupes orientaux dans un coffre personnel chiffré, synchronisé sur tous vos appareils.",
@@ -122,7 +122,7 @@ const WORKFLOW_STEPS = [
     step: "Étape 03",
     title: "Validez avec l'IA & sauvegardez",
     detail:
-      "Inspectez la frise d'évolution sur peau, le récit maison et les facteurs SHAP, puis enregistrez le flacon dans votre Garde-Robe.",
+      "Inspectez la frise d'évolution sur peau, le récit maison et l'impact des notes, puis enregistrez le flacon dans votre Garde-Robe.",
     icon: Sparkles,
   },
 ];
@@ -223,11 +223,12 @@ export function HomeInteractive({
               <strong className="font-semibold text-white">Mir&apos;at Oud</strong> est le sommelier
               olfactif intelligent conçu par{" "}
               <span className="text-amber-200">Mory AI Labs</span> : il compare l&apos;ADN de{" "}
-              <span className="font-semibold text-white">140 228 fragrances</span> pour dénicher
-              les meilleures alternatives orientales en{" "}
+              <span className="font-semibold text-white">140 228 fragrances</span> pour dénicher les
+              meilleures alternatives orientales en{" "}
               <span className="text-amber-200">Extrait</span> ou{" "}
               <span className="text-amber-200">Eau de Parfum</span>, prédire leur tenue et révéler
-              chaque note avec <span className="text-white">CatBoost v2 + TreeSHAP</span>.
+              l&apos;impact de chaque note grâce à notre{" "}
+              <span className="text-white">IA olfactive</span>.
             </p>
 
             {/* Primary SaaS CTAs */}
@@ -358,7 +359,7 @@ export function HomeInteractive({
                   </p>
                 </div>
                 <span className="tabular-nums rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-200">
-                  Inférence 0.7 ms
+                  Analyse instantanée
                 </span>
               </div>
 
@@ -480,7 +481,7 @@ export function HomeInteractive({
           </h2>
           <p className="mt-2.5 text-sm text-slate-300 leading-relaxed">
             Fini les dizaines d&apos;onglets et les avis contradictoires : découvrez, comparez et
-            validez chaque parfum oriental sur des données vérifiées et des modèles ML explicables.
+            validez chaque parfum oriental sur des données vérifiées et une intelligence artificielle transparente.
           </p>
         </div>
 
@@ -675,7 +676,7 @@ export function HomeInteractive({
             </div>
           ) : (
             <GlassCard className="text-center text-sm text-slate-400">
-              Démarrez `catalog-api` (:8001) et `ml-service` (:8002) pour afficher les données en direct.
+              Catalogue en cours de chargement… Veuillez actualiser dans un instant.
             </GlassCard>
           )}
         </div>
@@ -739,7 +740,7 @@ export function HomeInteractive({
             </h2>
             <p className="text-sm sm:text-base text-slate-300">
               Créez votre Garde-Robe olfactive gratuite en 10 secondes ou testez dès maintenant le
-              Studio Prédictif CatBoost + SHAP.
+              Studio Prédictif IA.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link

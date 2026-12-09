@@ -16,8 +16,8 @@ function ShapDriversList({ drivers, baseValue }: { drivers: ShapDriver[]; baseVa
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between text-[11px] text-slate-400">
-        <span>Facteurs olfactifs &amp; structurels clés (TreeSHAP)</span>
-        <span>Base marché : {baseValue.toFixed(2)}</span>
+        <span>Ingrédients &amp; caractéristiques les plus influents</span>
+        <span>Moyenne du catalogue : {baseValue.toFixed(2)}</span>
       </div>
       {drivers.map((driver) => {
         const pct = Math.min(100, Math.round((Math.abs(driver.shap_impact) / maxAbs) * 100));
@@ -72,14 +72,14 @@ export function ShapExplainabilityPanel({ prediction }: ShapExplainabilityPanelP
         <div>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300/90">
             <Sparkles className="h-3.5 w-3.5" />
-            Intelligence ML • CatBoost v2 + TreeSHAP
+            Intelligence Olfactive • Analyse IA
           </span>
           <h2 className="font-display mt-1 text-2xl sm:text-3xl font-medium text-white">
             Performances Prédites &amp; Explicabilité
           </h2>
         </div>
-        <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-mono text-slate-300">
-          Inférence {prediction.inference_ms.toFixed(1)} ms
+        <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-slate-300">
+          Estimation personnalisée
         </span>
       </div>
 
@@ -184,7 +184,7 @@ export function ShapExplainabilityPanel({ prediction }: ShapExplainabilityPanelP
                   : "text-slate-300 hover:text-white"
               }`}
             >
-              SHAP Tenue
+              Facteurs Tenue
             </button>
             <button
               type="button"
@@ -195,7 +195,7 @@ export function ShapExplainabilityPanel({ prediction }: ShapExplainabilityPanelP
                   : "text-slate-300 hover:text-white"
               }`}
             >
-              SHAP Sillage
+              Facteurs Sillage
             </button>
           </div>
         </div>

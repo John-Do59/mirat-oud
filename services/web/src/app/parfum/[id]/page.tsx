@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PerfumePageProps): Promise<Me
   }
   return {
     title: `${perfume.name} — ${perfume.brand}`,
-    description: `Pyramide olfactive, accords dominants, alternatives orientales (dupes) et prédiction CatBoost+SHAP pour ${perfume.name} de ${perfume.brand}.`,
+    description: `Pyramide olfactive, accords dominants, alternatives orientales (dupes) et analyse prédictive pour ${perfume.name} de ${perfume.brand}.`,
   };
 }
 

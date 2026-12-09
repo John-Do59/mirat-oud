@@ -108,7 +108,7 @@ export function ExplorerClient() {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-300/85">
-              Catalogue DuckDB Gold
+              Encyclopédie Olfactive
             </p>
             <h1 className="font-display mt-1 text-4xl sm:text-5xl font-medium tracking-[0.01em] text-white">
               Explorer les Parfums

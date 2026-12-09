@@ -5,7 +5,7 @@ import { PredictorClient } from "@/components/predictor/PredictorClient";
 export const metadata: Metadata = {
   title: "Studio Prédictif IA",
   description:
-    "Simulez une composition olfactive et estimez sa tenue, son sillage et sa saison idéale avec CatBoost v2 et explicabilité TreeSHAP.",
+    "Simulez une composition olfactive et estimez sa tenue, son sillage et sa saison idéale grâce à l'intelligence olfactive Mir'at Oud.",
 };
 
 export default function PredictorPage() {

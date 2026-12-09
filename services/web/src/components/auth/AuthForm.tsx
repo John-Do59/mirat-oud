@@ -107,7 +107,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
               <BrandTitle size="nav" />
             </div>
             <p className="text-xs text-slate-300">
-              Synchronisez votre Garde-Robe olfactive et vos comparaisons de dupes orientaux avec Supabase Auth.
+              Synchronisez votre Garde-Robe olfactive et vos comparaisons de dupes orientaux en toute sécurité sur tous vos appareils.
             </p>
           </div>
 
@@ -292,7 +292,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
           </form>
 
           <p className="text-center text-[11px] text-slate-400">
-            Données isolées par Row-Level Security (RLS) sur Supabase EU.{" "}
+            Votre espace et vos données restent strictement privés et protégés.{" "}
             <Link href="/explorer" className="text-amber-200 hover:underline">
               Continuer sans compte
             </Link>

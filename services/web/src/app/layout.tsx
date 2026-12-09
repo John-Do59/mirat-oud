@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     template: "%s | Mir'at Oud — مِرْآة العُود",
   },
   description:
-    "Intelligence olfactive, recherche d'alternatives et dupes orientaux, prédiction de tenue et sillage par CatBoost + SHAP — by Mory AI Labs.",
+    "Intelligence olfactive, recherche d'alternatives et dupes orientaux, prédiction de tenue et sillage par intelligence artificielle — by Mory AI Labs.",
 };
 
 export const viewport: Viewport = {
@@ -68,7 +68,7 @@ export default function RootLayout({
                 </span>
               </div>
               <p className="text-center sm:text-right text-slate-500">
-                140 228 fragrances • DuckDB Gold • CatBoost v2 + TreeSHAP • Visuels génériques sans photos protégées
+                140 228 fragrances • Maisons Orientales &amp; Haute Parfumerie • Intelligence Olfactive par Mory AI Labs
               </p>
             </div>
           </footer>
