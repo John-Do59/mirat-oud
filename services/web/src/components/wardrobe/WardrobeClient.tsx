@@ -507,11 +507,18 @@ export function WardrobeClient({
                             : "border-white/12 bg-white/[0.03] hover:border-white/25"
                         }`}
                       >
-                        <span
-                          className="inline-block h-2.5 w-2.5 rounded-full mb-1"
-                          style={{ backgroundColor: f.accentHex }}
-                        />
-                        <p className="text-xs font-semibold text-white">{f.labelFr}</p>
+                        <div className="flex items-center gap-2.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={f.iconAsset}
+                            alt={f.heroIngredientLabel}
+                            width={28}
+                            height={28}
+                            loading="lazy"
+                            className="h-7 w-7 shrink-0 object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.65)]"
+                          />
+                          <p className="text-xs font-semibold text-white">{f.labelFr}</p>
+                        </div>
                       </button>
                     );
                   })}

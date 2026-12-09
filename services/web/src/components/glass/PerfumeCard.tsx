@@ -36,9 +36,14 @@ export function PerfumeCard({ perfume }: PerfumeCardProps) {
             color: theme.badgeText,
           }}
         >
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: theme.accentHex }}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={theme.iconAsset}
+            alt={theme.heroIngredientLabel}
+            width={16}
+            height={16}
+            loading="lazy"
+            className="h-4 w-4 object-contain"
           />
           {theme.labelFr}
         </span>

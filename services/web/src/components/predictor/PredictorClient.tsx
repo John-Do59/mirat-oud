@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   FlaskConical,
+  GitCompareArrows,
   Loader2,
   Plus,
   RotateCcw,
@@ -13,21 +16,31 @@ import {
 } from "lucide-react";
 import type {
   ConcentrationType,
+  DupeItem,
   NoteCatalogItem,
   OlfactoryFamily,
   PerformancePredictResponse,
+  PerfumeSummary,
 } from "@/lib/types";
 import {
   CONCENTRATION_FILTER_OPTIONS,
   CONCENTRATION_LABELS,
   OLFACTORY_FAMILY_LIST,
+  OLFACTORY_THEMES,
   getAccordColor,
   getOlfactoryTheme,
 } from "@/lib/olfactory";
-import { getNotesCatalog, predictCustomFormula } from "@/lib/api";
+import {
+  getNotesCatalog,
+  getOrientalDupes,
+  getPerfumeDetail,
+  predictCustomFormula,
+  searchPerfumes,
+} from "@/lib/api";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { BottleSilhouette } from "@/components/glass/BottleSilhouette";
+import { DupeMatchRing } from "@/components/glass/DupeMatchRing";
 import { ShapExplainabilityPanel } from "@/components/glass/ShapExplainabilityPanel";
 
 interface FormulaPreset {
@@ -152,7 +165,76 @@ export function PredictorClient() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Reference Perfume Autocomplete -> Auto-load formula + live Oriental Dupes!
+  const [refQuery, setRefQuery] = useState("");
+  const [refSuggestions, setRefSuggestions] = useState<PerfumeSummary[]>([]);
+  const [refSearching, setRefSearching] = useState(false);
+  const [selectedRef, setSelectedRef] = useState<PerfumeSummary | null>(null);
+  const [refDupes, setRefDupes] = useState<DupeItem[]>([]);
+  const [loadingRef, setLoadingRef] = useState(false);
+
   const theme = getOlfactoryTheme(family);
+
+  useEffect(() => {
+    const trimmed = refQuery.trim();
+    if (trimmed.length < 2) {
+      setRefSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setRefSearching(true);
+      try {
+        const res = await searchPerfumes({ q: trimmed, limit: 6 });
+        setRefSuggestions(res.items);
+      } catch {
+        setRefSuggestions([]);
+      } finally {
+        setRefSearching(false);
+      }
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [refQuery]);
+
+  async function handleSelectReference(item: PerfumeSummary) {
+    setSelectedRef(item);
+    setRefQuery(`${item.name} — ${item.brand}`);
+    setRefSuggestions([]);
+    setLoadingRef(true);
+    setError(null);
+    try {
+      const [detail, dupesRes] = await Promise.all([
+        getPerfumeDetail(item.perfume_id),
+        getOrientalDupes(item.perfume_id, { limit: 4 }).catch(() => null),
+      ]);
+      if (detail) {
+        setFamily(detail.olfactory_family);
+        setConcentration(
+          detail.concentration_type === "unknown" ? "edp" : detail.concentration_type
+        );
+        if (detail.gender === "male" || detail.gender === "female" || detail.gender === "unisex") {
+          setGender(detail.gender);
+        }
+        setIsOriental(detail.is_oriental_house);
+        setBrand(detail.brand);
+        if (detail.year) setYear(String(detail.year));
+        const loadedAccords: Record<string, number> = {};
+        for (const a of detail.accords.slice(0, 8)) {
+          loadedAccords[a.name.toLowerCase()] = Math.round(a.strength);
+        }
+        if (Object.keys(loadedAccords).length > 0) setAccords(loadedAccords);
+        setTopNotes(detail.pyramid.top.slice(0, 6).map((n) => n.name));
+        setMiddleNotes(detail.pyramid.middle.slice(0, 6).map((n) => n.name));
+        setBaseNotes(
+          (detail.pyramid.base.length > 0 ? detail.pyramid.base : detail.pyramid.flat)
+            .slice(0, 6)
+            .map((n) => n.name)
+        );
+      }
+      setRefDupes(dupesRes?.dupes ?? []);
+    } finally {
+      setLoadingRef(false);
+    }
+  }
 
   useEffect(() => {
     const trimmed = noteQuery.trim();
@@ -280,6 +362,147 @@ export function PredictorClient() {
           </button>
         </div>
 
+        {/* Reference Perfume Lookup -> Auto-fill Studio + Instant Oriental Dupes */}
+        <GlassCard padding="md" className="relative z-20 space-y-4 overflow-visible">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-300/90">
+                <GitCompareArrows className="h-3.5 w-3.5" />
+                Recherche Rapide • Parfum Européen, Niche ou Oriental
+              </span>
+              <h2 className="font-display text-2xl font-medium text-white">
+                Trouver un Dupe Oriental ou charger une référence existante
+              </h2>
+            </div>
+            {selectedRef && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedRef(null);
+                  setRefQuery("");
+                  setRefDupes([]);
+                }}
+                className="text-xs text-slate-400 hover:text-amber-200 cursor-pointer"
+              >
+                Effacer la référence
+              </button>
+            )}
+          </div>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-amber-300/80" />
+            <input
+              type="search"
+              value={refQuery}
+              onChange={(e) => {
+                setRefQuery(e.target.value);
+                if (selectedRef) setSelectedRef(null);
+              }}
+              placeholder="Tapez un parfum (ex. La Nuit de l'Homme Yves Saint Laurent, Bleu de Chanel, Aventus…)"
+              className="glass-input w-full rounded-2xl pl-11 pr-4 py-3 text-sm placeholder:text-slate-400"
+            />
+
+            {(refSuggestions.length > 0 || refSearching) && !selectedRef && refQuery.trim().length >= 2 && (
+              <div className="glass-panel absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-2xl p-2">
+                {refSearching && refSuggestions.length === 0 ? (
+                  <p className="px-4 py-2.5 text-xs text-slate-400">Recherche en cours…</p>
+                ) : (
+                  <ul className="divide-y divide-white/[0.06]">
+                    {refSuggestions.map((item) => {
+                      const famTheme = OLFACTORY_THEMES[item.olfactory_family];
+                      return (
+                        <li
+                          key={item.perfume_id}
+                          className="flex items-center justify-between gap-3 rounded-xl px-3 py-2 hover:bg-white/[0.07] transition-colors"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleSelectReference(item)}
+                            className="min-w-0 flex-1 text-left cursor-pointer"
+                          >
+                            <p className="font-display text-lg font-medium text-white truncate">
+                              {item.name}
+                            </p>
+                            <p className="text-xs text-slate-400 truncate">
+                              {item.brand} {item.year ? `• ${item.year}` : ""}
+                            </p>
+                          </button>
+                          <span
+                            className="hidden sm:inline-block shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-medium"
+                            style={{
+                              backgroundColor: famTheme.badgeBg,
+                              border: `1px solid ${famTheme.badgeBorder}`,
+                              color: famTheme.badgeText,
+                            }}
+                          >
+                            {famTheme.labelFr}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectReference(item)}
+                            className="shrink-0 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-400/25 cursor-pointer"
+                          >
+                            Charger &amp; Dupes
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+
+          {loadingRef && (
+            <div className="flex items-center gap-2 text-xs text-amber-200">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Chargement de la pyramide et recherche des dupes orientaux…
+            </div>
+          )}
+
+          {selectedRef && !loadingRef && (
+            <div className="space-y-3 border-t border-white/10 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-300">
+                  Pyramide de <strong className="text-white">{selectedRef.name}</strong> ({selectedRef.brand}) chargée dans le Studio — meilleures alternatives orientales :
+                </p>
+                <Link
+                  href={`/parfum/${selectedRef.perfume_id}#dupes-orientaux`}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-amber-200 hover:text-amber-100"
+                >
+                  Voir tous les dupes &amp; filtrer par Extrait/EDP
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              {refDupes.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {refDupes.map((d) => (
+                    <Link
+                      key={d.perfume_id}
+                      href={`/parfum/${d.perfume_id}`}
+                      className="glass-capsule rounded-2xl p-3 flex items-center justify-between gap-2.5 hover:border-amber-300/45 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[10px] uppercase tracking-wider text-amber-300/85 truncate">
+                          {d.brand}
+                        </p>
+                        <p className="font-display text-lg font-medium text-white truncate">
+                          {d.name}
+                        </p>
+                        <p className="text-[10px] text-slate-400">
+                          {CONCENTRATION_LABELS[d.concentration_type]?.short || "EDP"}
+                        </p>
+                      </div>
+                      <DupeMatchRing similarityScore={d.similarity_score} size={48} />
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </GlassCard>
+
         {/* 1-Click Presets */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {FORMULA_PRESETS.map((preset) => {
@@ -337,12 +560,21 @@ export function PredictorClient() {
                           : "bg-white/[0.03] border-white/10 hover:border-white/25"
                       }`}
                     >
-                      <span
-                        className="inline-block h-2.5 w-2.5 rounded-full mb-1.5"
-                        style={{ backgroundColor: f.accentHex }}
-                      />
-                      <p className="text-xs font-semibold text-white">{f.labelFr}</p>
-                      <p className="text-[10px] text-slate-400 truncate">{f.editorialTag}</p>
+                      <div className="flex items-center gap-2.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={f.iconAsset}
+                          alt={f.heroIngredientLabel}
+                          width={32}
+                          height={32}
+                          loading="lazy"
+                          className="h-8 w-8 shrink-0 object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.65)]"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-white truncate">{f.labelFr}</p>
+                          <p className="text-[10px] text-slate-400 truncate">{f.editorialTag}</p>
+                        </div>
+                      </div>
                     </button>
                   );
                 })}

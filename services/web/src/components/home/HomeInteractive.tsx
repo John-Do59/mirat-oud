@@ -41,11 +41,11 @@ interface HomeInteractiveProps {
 }
 
 const ICONIC_SHORTCUTS = [
+  { id: "5521", label: "YSL La Nuit de l'Homme" },
   { id: "84109", label: "PdM Althaïr" },
   { id: "75805", label: "Lattafa Khamrah" },
   { id: "9828", label: "Creed Aventus" },
   { id: "33519", label: "Baccarat Rouge 540" },
-  { id: "53641", label: "Oud for Greatness" },
 ];
 
 const KEY_METRICS = [
@@ -289,21 +289,24 @@ export function HomeInteractive({
                       {suggestions.map((item) => {
                         const famTheme = OLFACTORY_THEMES[item.olfactory_family];
                         return (
-                          <li key={item.perfume_id}>
+                          <li
+                            key={item.perfume_id}
+                            className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 hover:bg-white/[0.07] transition-colors"
+                          >
                             <Link
                               href={`/parfum/${item.perfume_id}`}
-                              className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 hover:bg-white/[0.07] transition-colors"
+                              className="min-w-0 flex-1"
                             >
-                              <div className="min-w-0">
-                                <p className="font-display text-lg font-medium text-white truncate">
-                                  {item.name}
-                                </p>
-                                <p className="text-xs text-slate-400 truncate">
-                                  {item.brand} {item.year ? `• ${item.year}` : ""}
-                                </p>
-                              </div>
+                              <p className="font-display text-lg font-medium text-white truncate">
+                                {item.name}
+                              </p>
+                              <p className="text-xs text-slate-400 truncate">
+                                {item.brand} {item.year ? `• ${item.year}` : ""}
+                              </p>
+                            </Link>
+                            <div className="flex items-center gap-2 shrink-0">
                               <span
-                                className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-medium"
+                                className="hidden sm:inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium"
                                 style={{
                                   backgroundColor: famTheme.badgeBg,
                                   border: `1px solid ${famTheme.badgeBorder}`,
@@ -312,7 +315,13 @@ export function HomeInteractive({
                               >
                                 {famTheme.labelFr}
                               </span>
-                            </Link>
+                              <Link
+                                href={`/parfum/${item.perfume_id}#dupes-orientaux`}
+                                className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-400/25 transition-colors"
+                              >
+                                Dupes →
+                              </Link>
+                            </div>
                           </li>
                         );
                       })}
@@ -608,13 +617,17 @@ export function HomeInteractive({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="h-3 w-3 rounded-full shadow-lg"
-                      style={{
-                        backgroundColor: fam.accentHex,
-                        boxShadow: `0 0 18px ${fam.orbPrimary}`,
-                      }}
-                    />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] p-1.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={fam.iconAsset}
+                        alt={fam.heroIngredientLabel}
+                        width={44}
+                        height={44}
+                        loading="lazy"
+                        className="h-10 w-10 object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.72)] transition-transform duration-300 group-hover:scale-110"
+                      />
+                    </div>
                     <span lang="ar" dir="rtl" className="font-arabic text-arabic-gold text-base">
                       {fam.arabicAccent}
                     </span>

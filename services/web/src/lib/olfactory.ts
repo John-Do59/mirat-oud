@@ -15,6 +15,8 @@ export interface OlfactoryTheme {
   juiceTop: string;
   juiceBottom: string;
   accentHex: string;
+  iconAsset: string;
+  heroIngredientLabel: string;
 }
 
 export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
@@ -33,6 +35,8 @@ export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
     juiceTop: "#F59E0B",
     juiceBottom: "#78350F",
     accentHex: "#FBBF24",
+    iconAsset: "/ingredients/oud.webp",
+    heroIngredientLabel: "Bois d'Oud",
   },
   woody_spicy: {
     id: "woody_spicy",
@@ -49,6 +53,8 @@ export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
     juiceTop: "#D97706",
     juiceBottom: "#431407",
     accentHex: "#F59E0B",
+    iconAsset: "/ingredients/sandalwood.webp",
+    heroIngredientLabel: "Bois de Santal",
   },
   floral_powdery: {
     id: "floral_powdery",
@@ -65,6 +71,8 @@ export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
     juiceTop: "#EC4899",
     juiceBottom: "#701A75",
     accentHex: "#E879F9",
+    iconAsset: "/ingredients/rose.webp",
+    heroIngredientLabel: "Rose de Taïf",
   },
   fresh_citrus: {
     id: "fresh_citrus",
@@ -81,6 +89,8 @@ export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
     juiceTop: "#38BDF8",
     juiceBottom: "#0369A1",
     accentHex: "#38BDF8",
+    iconAsset: "/ingredients/bergamot.webp",
+    heroIngredientLabel: "Bergamote",
   },
   gourmand: {
     id: "gourmand",
@@ -97,6 +107,8 @@ export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
     juiceTop: "#FB923C",
     juiceBottom: "#451A03",
     accentHex: "#FDBA74",
+    iconAsset: "/ingredients/vanilla.webp",
+    heroIngredientLabel: "Vanille Bourbon",
   },
 };
 

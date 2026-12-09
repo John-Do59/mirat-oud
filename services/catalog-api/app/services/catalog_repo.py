@@ -31,6 +31,23 @@ logger = logging.getLogger("mirat_oud.catalog_api.repo")
 _WHITESPACE_RE = re.compile(r"\s+")
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
+_QUERY_ABBREVIATIONS: dict[str, list[str]] = {
+    "ysl": ["yves", "saint", "laurent"],
+    "pdm": ["parfums", "marly"],
+    "mfk": ["maison", "francis", "kurkdjian"],
+    "tf": ["tom", "ford"],
+    "jpg": ["jean", "paul", "gaultier"],
+    "lv": ["louis", "vuitton"],
+    "adg": ["acqua", "gio"],
+    "br540": ["baccarat", "rouge", "540"],
+    "ch": ["carolina", "herrera"],
+    "ck": ["calvin", "klein"],
+}
+
+_QUERY_STOPWORDS: frozenset[str] = frozenset(
+    {"de", "du", "des", "par", "by", "for", "pour", "of", "the", "l", "d"}
+)
+
 SORT_ORDER_SQL: dict[str, str] = {
     "popularity": "popularity_magnitude DESC, rating_votes DESC",
     "rating": "CASE WHEN rating_votes >= 5 THEN rating_score ELSE -1 END DESC, rating_votes DESC",
@@ -40,13 +57,34 @@ SORT_ORDER_SQL: dict[str, str] = {
 }
 
 
-def _normalize_query(text: str) -> list[str]:
-    """Normalize user search input identically to Silver `search_text` and split into tokens."""
+def _normalize_query(text: str, *, expand_abbreviations: bool = True) -> list[str]:
+    """Normalize user search input identically to Silver `search_text` and split into tokens.
+
+    Expands well-known perfumery house abbreviations (YSL, PdM, MFK, JPG...) and strips
+    filler connectors (de, par, by, pour...) when meaningful tokens remain.
+    """
     decomposed = unicodedata.normalize("NFKD", text.strip())
     ascii_like = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-    cleaned = ascii_like.replace("'", " ").replace("’", " ").lower()
+    cleaned = re.sub(r"['’`\-_/]", " ", ascii_like.lower())
     cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
-    return [tok for tok in cleaned.split(" ") if tok]
+    raw_tokens = [tok for tok in cleaned.split(" ") if tok]
+
+    expanded: list[str] = []
+    for tok in raw_tokens:
+        if expand_abbreviations and tok in _QUERY_ABBREVIATIONS:
+            expanded.extend(_QUERY_ABBREVIATIONS[tok])
+        else:
+            expanded.append(tok)
+
+    meaningful = [tok for tok in expanded if tok not in _QUERY_STOPWORDS]
+    # Deduplicate preserving order
+    seen: set[str] = set()
+    result: list[str] = []
+    for tok in meaningful or expanded:
+        if tok not in seen:
+            seen.add(tok)
+            result.append(tok)
+    return result
 
 
 def _slugify(value: str) -> str:
@@ -182,44 +220,46 @@ class DuckDBCatalogRepository:
         limit: int = 20,
         offset: int = 0,
     ) -> PaginatedPerfumesResponse:
-        clauses: list[str] = []
-        params: list[Any] = []
-
-        if q:
-            tokens = _normalize_query(q)
-            for tok in tokens:
-                clauses.append("replace(search_text, '''', ' ') LIKE ?")
-                params.append(f"%{tok}%")
+        filter_clauses: list[str] = []
+        filter_params: list[Any] = []
 
         if olfactory_family:
-            clauses.append("olfactory_family = ?")
-            params.append(olfactory_family)
+            filter_clauses.append("olfactory_family = ?")
+            filter_params.append(olfactory_family)
 
         if is_oriental_house is not None:
-            clauses.append("is_oriental_house = ?")
-            params.append(is_oriental_house)
+            filter_clauses.append("is_oriental_house = ?")
+            filter_params.append(is_oriental_house)
 
         if gender:
-            clauses.append("gender = ?")
-            params.append(gender.lower())
+            filter_clauses.append("gender = ?")
+            filter_params.append(gender.lower())
 
         if concentration_type:
-            clauses.append("concentration_type = ?")
-            params.append(concentration_type.lower())
+            filter_clauses.append("concentration_type = ?")
+            filter_params.append(concentration_type.lower())
 
         if brand:
-            brand_tokens = _normalize_query(brand)
+            brand_tokens = _normalize_query(brand, expand_abbreviations=True)
             for tok in brand_tokens:
-                clauses.append("brand_normalized LIKE ?")
-                params.append(f"%{tok}%")
+                filter_clauses.append("brand_normalized LIKE ?")
+                filter_params.append(f"%{tok}%")
 
         if min_year is not None:
-            clauses.append("year >= ?")
-            params.append(min_year)
+            filter_clauses.append("year >= ?")
+            filter_params.append(min_year)
 
         if max_year is not None:
-            clauses.append("year <= ?")
-            params.append(max_year)
+            filter_clauses.append("year <= ?")
+            filter_params.append(max_year)
+
+        tokens = _normalize_query(q) if q else []
+        clauses = list(filter_clauses)
+        params = list(filter_params)
+
+        for tok in tokens:
+            clauses.append("replace(replace(search_text, '''', ' '), '-', ' ') LIKE ?")
+            params.append(f"%{tok}%")
 
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         order_sql = SORT_ORDER_SQL.get(sort_by, SORT_ORDER_SQL["popularity"])
@@ -232,20 +272,93 @@ class DuckDBCatalogRepository:
                     params,
                 ).fetchone()[0]
             )
-            rows = cur.execute(
-                f"""
-                SELECT
-                    perfume_id, slug, name, brand, year, gender, concentration_type,
-                    is_oriental_house, olfactory_family, accord_names,
-                    rating_score, rating_votes, longevity_score, sillage_score,
-                    dominant_season, popularity_magnitude
-                FROM gold.catalog_perfumes
-                {where_sql}
-                ORDER BY {order_sql}
-                LIMIT ? OFFSET ?;
-                """,
-                [*params, limit, offset],
-            ).fetchall()
+            if total > 0 or not tokens:
+                rows = cur.execute(
+                    f"""
+                    SELECT
+                        perfume_id, slug, name, brand, year, gender, concentration_type,
+                        is_oriental_house, olfactory_family, accord_names,
+                        rating_score, rating_votes, longevity_score, sillage_score,
+                        dominant_season, popularity_magnitude
+                    FROM gold.catalog_perfumes
+                    {where_sql}
+                    ORDER BY {order_sql}
+                    LIMIT ? OFFSET ?;
+                    """,
+                    [*params, limit, offset],
+                ).fetchall()
+            else:
+                # Stage 2: Typo-tolerant fuzzy token fallback (handles e.g. "la nuite de l homme de yves saint laurent")
+                active_tokens = tokens[:8]
+                prefix_clauses: list[str] = []
+                prefix_params: list[Any] = []
+                for tok in active_tokens:
+                    pref = tok[:3] if len(tok) >= 3 else tok
+                    prefix_clauses.append("instr(st, ?) > 0")
+                    prefix_params.append(pref)
+
+                score_exprs: list[str] = []
+                score_params: list[Any] = []
+                for tok in active_tokens:
+                    if len(tok) >= 4:
+                        max_dist = 2 if len(tok) >= 6 else 1
+                        score_exprs.append(
+                            "(CASE WHEN instr(st, ?) > 0 THEN 1.0 "
+                            f"WHEN list_bool_or(list_transform(str_split(st, ' '), lambda w: damerau_levenshtein(w, ?) <= {max_dist})) THEN 0.85 "
+                            "ELSE 0.0 END)"
+                        )
+                        score_params.extend([tok, tok])
+                    else:
+                        score_exprs.append("(CASE WHEN instr(st, ?) > 0 THEN 1.0 ELSE 0.0 END)")
+                        score_params.append(tok)
+
+                min_score = max(0.85, len(active_tokens) * 0.72)
+                base_where = f"WHERE {' AND '.join(filter_clauses)}" if filter_clauses else ""
+                pref_where = f"WHERE {' OR '.join(prefix_clauses)}" if prefix_clauses else ""
+                sum_expr = " + ".join(score_exprs)
+
+                fuzzy_cte = f"""
+                WITH base AS (
+                    SELECT
+                        perfume_id, slug, name, brand, year, gender, concentration_type,
+                        is_oriental_house, olfactory_family, accord_names,
+                        rating_score, rating_votes, longevity_score, sillage_score,
+                        dominant_season, popularity_magnitude,
+                        replace(replace(search_text, '''', ' '), '-', ' ') AS st
+                    FROM gold.catalog_perfumes
+                    {base_where}
+                ),
+                candidates AS (
+                    SELECT * FROM base
+                    {pref_where}
+                ),
+                scored AS (
+                    SELECT *, ({sum_expr}) AS match_score
+                    FROM candidates
+                )
+                """
+                cte_params = [*filter_params, *prefix_params, *score_params, min_score]
+                total = int(
+                    cur.execute(
+                        f"{fuzzy_cte} SELECT COUNT(*) FROM scored WHERE match_score >= ?;",
+                        cte_params,
+                    ).fetchone()[0]
+                )
+                rows = cur.execute(
+                    f"""
+                    {fuzzy_cte}
+                    SELECT
+                        perfume_id, slug, name, brand, year, gender, concentration_type,
+                        is_oriental_house, olfactory_family, accord_names,
+                        rating_score, rating_votes, longevity_score, sillage_score,
+                        dominant_season, popularity_magnitude
+                    FROM scored
+                    WHERE match_score >= ?
+                    ORDER BY match_score DESC, {order_sql}
+                    LIMIT ? OFFSET ?;
+                    """,
+                    [*cte_params, limit, offset],
+                ).fetchall()
         finally:
             cur.close()
 

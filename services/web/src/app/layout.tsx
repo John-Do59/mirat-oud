@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Amiri, Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { Amiri, Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
 import { LiquidGlassNavbar } from "@/components/branding/LiquidGlassNavbar";
 
-const jakarta = Plus_Jakarta_Sans({
+const jost = Jost({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-jakarta",
+  weight: ["300", "400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-jost",
   display: "swap",
 });
 
@@ -47,7 +48,7 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={`${jakarta.variable} ${cormorant.variable} ${amiri.variable} dark`}
+      className={`${jost.variable} ${cormorant.variable} ${amiri.variable} dark`}
     >
       <body className="text-slate-100 antialiased selection:bg-amber-400/30 selection:text-amber-100">
         <div className="relative flex min-h-screen flex-col">

@@ -38,11 +38,23 @@ body {
     radial-gradient(ellipse 70% 50% at 85% 92%, rgba(28, 19, 14, 0.5) 0%, transparent 65%),
     linear-gradient(180deg, #090b12 0%, #07090f 55%, #05070c 100%);
   color: #f8fafc;
-  font-family: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: var(--font-jost), "Jost", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-weight: 300;
+  letter-spacing: 0.015em;
+  text-rendering: optimizeLegibility;
   min-height: 100%;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+p,
+li,
+label,
+input,
+select,
+button {
+  letter-spacing: 0.014em;
 }
 
 /* Haute Parfumerie editorial display serif */
