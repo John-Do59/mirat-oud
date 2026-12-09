@@ -1,0 +1,765 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Compass,
+  Crown,
+  FlaskConical,
+  GitCompareArrows,
+  Heart,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+  Wind,
+  Zap,
+} from "lucide-react";
+import type {
+  FamilyDistributionItem,
+  OlfactoryFamily,
+  OrientalHouseSummary,
+  PerfumeSummary,
+} from "@/lib/types";
+import { OLFACTORY_FAMILY_LIST, OLFACTORY_THEMES } from "@/lib/olfactory";
+import { searchPerfumes } from "@/lib/api";
+import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
+import { GlassCard } from "@/components/glass/GlassCard";
+import { PerfumeCard } from "@/components/glass/PerfumeCard";
+import { BottleSilhouette } from "@/components/glass/BottleSilhouette";
+import { DupeMatchRing } from "@/components/glass/DupeMatchRing";
+
+interface HomeInteractiveProps {
+  featuredOriental: PerfumeSummary[];
+  familyStats: FamilyDistributionItem[];
+  orientalHouses: OrientalHouseSummary[];
+}
+
+const ICONIC_SHORTCUTS = [
+  { id: "84109", label: "PdM Althaïr" },
+  { id: "75805", label: "Lattafa Khamrah" },
+  { id: "9828", label: "Creed Aventus" },
+  { id: "33519", label: "Baccarat Rouge 540" },
+  { id: "53641", label: "Oud for Greatness" },
+];
+
+const KEY_METRICS = [
+  { value: "140 228", label: "Fragrances analysées", sub: "Base DuckDB Gold" },
+  { value: "7 885", label: "Parfums Orientaux", sub: "Maisons du Golfe & Niche" },
+  { value: "9 562", label: "Paires de Dupes", sub: "Validées communauté" },
+  { value: "< 1 ms", label: "Inférence IA", sub: "Dupe Match + CatBoost v2" },
+];
+
+const SAAS_PILLARS = [
+  {
+    num: "01",
+    badge: "Dupe Match Oriental",
+    title: "Trouvez l'alternative orientale exacte",
+    description:
+      "Comparez n'importe quel parfum de niche ou de créateur aux meilleures maisons orientales (Lattafa, Armaf, Rasasi, Afnan, Swiss Arabian…). Filtrez directement par concentration : Extrait de Parfum, EDP Intense, Élixir ou Attar.",
+    highlights: [
+      "Score de ressemblance ADN olfactif (accords + pyramide)",
+      "Écarts de tenue & sillage face au parfum original",
+      "Badges « Validé communauté » sur 9 562 paires",
+    ],
+    href: "/parfum/84109#dupes-orientaux",
+    cta: "Voir un duel en direct",
+    icon: GitCompareArrows,
+  },
+  {
+    num: "02",
+    badge: "IA Explicable • CatBoost + SHAP",
+    title: "Prédisez tenue & sillage avant d'acheter",
+    description:
+      "Ne misez plus à l'aveugle : notre modèle CatBoost v2 (440 variables olfactives & concentration) estime la tenue, la projection et la saison idéale — et TreeSHAP vous explique l'impact exact de chaque note.",
+    highlights: [
+      "Prédiction sur 140k parfums et sur vos formules sur-mesure",
+      "Explicabilité TreeSHAP note par note (+ / -)",
+      "Guide de port complet : saisons, Jour/Nuit & qualité/prix",
+    ],
+    href: "/predicteur",
+    cta: "Ouvrir le Studio IA",
+    icon: FlaskConical,
+  },
+  {
+    num: "03",
+    badge: "Espace Personnel • Supabase RLS",
+    title: "Pilotez votre Garde-Robe Olfactive",
+    description:
+      "Centralisez vos flacons possédés, vos envies (wishlist) et vos comparaisons de dupes orientaux dans un coffre personnel chiffré, synchronisé sur tous vos appareils.",
+    highlights: [
+      "Collection structurée (Coup de cœur, Possédé, Wishlist, Testé)",
+      "Sauvegarde de vos meilleurs duels Référence ↔ Dupe",
+      "Ambiance Liquid Glass adaptée à votre famille signature",
+    ],
+    href: "/garde-robe",
+    cta: "Créer ma Garde-Robe",
+    icon: Heart,
+  },
+];
+
+const WORKFLOW_STEPS = [
+  {
+    step: "Étape 01",
+    title: "Choisissez une fragrance",
+    detail:
+      "Tapez le nom d'un parfum culte (ex. Althaïr, Aventus, Tobacco Vanille) ou filtrez les 140 228 références par style olfactif.",
+    icon: Search,
+  },
+  {
+    step: "Étape 02",
+    title: "Filtrez les dupes orientaux",
+    detail:
+      "Ciblez un Extrait de Parfum ou une Eau de Parfum, comparez les notes communes et lisez le verdict Tenue / Sillage.",
+    icon: Compass,
+  },
+  {
+    step: "Étape 03",
+    title: "Validez avec l'IA & sauvegardez",
+    detail:
+      "Inspectez la frise d'évolution sur peau, le récit maison et les facteurs SHAP, puis enregistrez le flacon dans votre Garde-Robe.",
+    icon: Sparkles,
+  },
+];
+
+export function HomeInteractive({
+  featuredOriental,
+  familyStats,
+  orientalHouses,
+}: HomeInteractiveProps) {
+  const router = useRouter();
+  const [activeFamily, setActiveFamily] = useState<OlfactoryFamily>("amber_oriental");
+  const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<PerfumeSummary[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  const familyCountMap = new Map(familyStats.map((f) => [f.olfactory_family, f]));
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await searchPerfumes({ q: trimmed, limit: 6 });
+        setSuggestions(res.items);
+      } catch {
+        setSuggestions([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 240);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  function handleSearchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = query.trim();
+    router.push(trimmed ? `/explorer?q=${encodeURIComponent(trimmed)}` : "/explorer");
+  }
+
+  return (
+    <div className="relative">
+      <AmbientOrbs family={activeFamily} />
+
+      {/* 1. HERO SAAS — GRAND TITRE BILINGUE + SPLIT EDITORIAL + LIVE PRODUCT SHOWCASE */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-14">
+        {/* Grand Brand Masthead right below the Liquid Glass navbar */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="flex flex-col items-center text-center mt-2 mb-12 sm:mb-16"
+        >
+          <span
+            lang="ar"
+            dir="rtl"
+            className="font-arabic text-arabic-gold text-6xl sm:text-7xl md:text-8xl lg:text-[96px] leading-[1.15] tracking-normal"
+          >
+            مِرْآة العُود
+          </span>
+          <p className="font-display mt-1 text-5xl sm:text-6xl md:text-7xl lg:text-[78px] font-medium leading-[1.02] tracking-[0.04em] text-white">
+            Mir&apos;at <span className="italic text-gold-gradient">Oud</span>
+          </p>
+          <div className="mt-4 flex items-center gap-4">
+            <span className="h-px w-12 sm:w-20 bg-gradient-to-r from-transparent to-amber-300/55" />
+            <span className="text-xs sm:text-sm font-medium uppercase tracking-[0.38em] text-amber-200/95">
+              by Mory AI Labs
+            </span>
+            <span className="h-px w-12 sm:w-20 bg-gradient-to-l from-transparent to-amber-300/55" />
+          </div>
+        </motion.div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          {/* LEFT: Clear SaaS Value Proposition + Instant Search */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.08 }}
+            className="lg:col-span-7 space-y-6"
+          >
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-400/12 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-200">
+                <Sparkles className="h-3.5 w-3.5" />
+                Plateforme IA de Parfumerie Orientale
+              </span>
+            </div>
+
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[62px] font-medium leading-[1.04] tracking-[0.01em] text-white">
+              Trouvez le{" "}
+              <span className="italic text-gold-gradient">dupe oriental parfait</span>,
+              expliqué par l&apos;IA.
+            </h1>
+
+            <p className="max-w-xl text-sm sm:text-base leading-relaxed text-slate-300">
+              <strong className="font-semibold text-white">Mir&apos;at Oud</strong> est le sommelier
+              olfactif intelligent conçu par{" "}
+              <span className="text-amber-200">Mory AI Labs</span> : il compare l&apos;ADN de{" "}
+              <span className="font-semibold text-white">140 228 fragrances</span> pour dénicher
+              les meilleures alternatives orientales en{" "}
+              <span className="text-amber-200">Extrait</span> ou{" "}
+              <span className="text-amber-200">Eau de Parfum</span>, prédire leur tenue et révéler
+              chaque note avec <span className="text-white">CatBoost v2 + TreeSHAP</span>.
+            </p>
+
+            {/* Primary SaaS CTAs */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/explorer"
+                className="inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_32px_-4px_rgba(245,158,11,0.65)] hover:from-amber-300 hover:to-amber-500 transition-all"
+              >
+                Explorer le catalogue
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/predicteur"
+                className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-6 py-3 text-sm font-medium text-white backdrop-blur-xl hover:border-amber-300/45 hover:text-amber-100 transition-all"
+              >
+                <FlaskConical className="h-4 w-4 text-amber-300" />
+                Essayer le Studio IA
+              </Link>
+              <Link
+                href="/connexion"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-300 hover:text-amber-200 transition-colors"
+              >
+                Créer ma Garde-Robe gratuite →
+              </Link>
+            </div>
+
+            {/* Live Instant Search Bar (Try the SaaS immediately) */}
+            <div className="relative pt-2 max-w-xl">
+              <form onSubmit={handleSearchSubmit} className="relative">
+                <label htmlFor="hero-search" className="sr-only">
+                  Testez immédiatement : recherchez un parfum de référence ou une maison
+                </label>
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-amber-300/85" />
+                <input
+                  id="hero-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  enterKeyHint="search"
+                  placeholder="Testez en direct : Aventus, Althaïr, Khamrah, Tobacco Vanille…"
+                  className="glass-input w-full rounded-full py-3.5 pl-11 pr-28 text-sm placeholder:text-slate-400 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.85)]"
+                />
+                <button
+                  type="submit"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full border border-white/18 bg-white/[0.10] px-4 py-2 text-xs font-semibold text-white hover:border-amber-300/45 hover:bg-amber-400/20 hover:text-amber-100 transition-all cursor-pointer"
+                >
+                  Rechercher
+                </button>
+              </form>
+
+              {/* Live Instant Suggestions Dropdown */}
+              {(suggestions.length > 0 || searching) && query.trim().length >= 2 && (
+                <div className="glass-panel absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl p-2">
+                  {searching && suggestions.length === 0 ? (
+                    <p className="px-4 py-3 text-xs text-slate-400">Recherche olfactive…</p>
+                  ) : (
+                    <ul className="divide-y divide-white/[0.06]">
+                      {suggestions.map((item) => {
+                        const famTheme = OLFACTORY_THEMES[item.olfactory_family];
+                        return (
+                          <li key={item.perfume_id}>
+                            <Link
+                              href={`/parfum/${item.perfume_id}`}
+                              className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 hover:bg-white/[0.07] transition-colors"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-display text-lg font-medium text-white truncate">
+                                  {item.name}
+                                </p>
+                                <p className="text-xs text-slate-400 truncate">
+                                  {item.brand} {item.year ? `• ${item.year}` : ""}
+                                </p>
+                              </div>
+                              <span
+                                className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-medium"
+                                style={{
+                                  backgroundColor: famTheme.badgeBg,
+                                  border: `1px solid ${famTheme.badgeBorder}`,
+                                  color: famTheme.badgeText,
+                                }}
+                              >
+                                {famTheme.labelFr}
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {/* Iconic Shortcut Pills */}
+              <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] uppercase tracking-[0.18em] text-slate-500 mr-1">
+                  Exemples :
+                </span>
+                {ICONIC_SHORTCUTS.map((sc) => (
+                  <Link
+                    key={sc.id}
+                    href={`/parfum/${sc.id}`}
+                    className="rounded-full border border-white/[0.11] bg-white/[0.035] px-2.5 py-1 text-[11px] text-slate-300 hover:border-amber-300/40 hover:bg-amber-400/10 hover:text-amber-100 transition-colors"
+                  >
+                    {sc.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+
+          {/* RIGHT: Interactive Neo-Glass Product Showcase (Shows what the SaaS actually does) */}
+          <motion.div
+            initial={{ opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.1 }}
+            className="lg:col-span-5"
+          >
+            <GlassCard padding="lg" className="space-y-5">
+              {/* Showcase Header */}
+              <div className="flex items-center justify-between gap-2 border-b border-white/[0.09] pb-3.5">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300">
+                    <Zap className="h-3 w-3" />
+                    Aperçu Moteur Dupe Match &amp; IA
+                  </span>
+                  <p className="font-display text-xl text-white mt-0.5">
+                    Duel Olfactif Instantané
+                  </p>
+                </div>
+                <span className="tabular-nums rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-200">
+                  Inférence 0.7 ms
+                </span>
+              </div>
+
+              {/* Reference -> Oriental Dupe Visual Comparison */}
+              <div className="grid grid-cols-11 items-center gap-2">
+                <div className="col-span-4 glass-alcove rounded-2xl p-3 flex flex-col items-center text-center">
+                  <span className="text-[9px] uppercase tracking-wider text-slate-400 mb-1">
+                    Référence Niche
+                  </span>
+                  <BottleSilhouette family="gourmand" isOriental={false} size="sm" />
+                  <p className="font-display text-base font-medium text-white mt-1.5 leading-tight">
+                    Althaïr
+                  </p>
+                  <p className="text-[10px] text-slate-400 truncate max-w-full">
+                    Parfums de Marly
+                  </p>
+                </div>
+
+                <div className="col-span-3 flex flex-col items-center justify-center gap-1.5">
+                  <DupeMatchRing similarityScore={0.91} size={66} />
+                  <span className="text-[10px] font-medium text-amber-200 text-center">
+                    ADN commun
+                  </span>
+                </div>
+
+                <div className="col-span-4 glass-alcove rounded-2xl p-3 flex flex-col items-center text-center border-amber-300/25">
+                  <span className="inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-amber-300 mb-1">
+                    <Crown className="h-2.5 w-2.5" />
+                    Dupe Oriental
+                  </span>
+                  <BottleSilhouette family="amber_oriental" isOriental={true} size="sm" />
+                  <p className="font-display text-base font-medium text-amber-100 mt-1.5 leading-tight">
+                    Extrait / EDP
+                  </p>
+                  <p className="text-[10px] text-slate-400">Maisons du Golfe</p>
+                </div>
+              </div>
+
+              {/* Accord & Verdict Indicators */}
+              <div className="glass-capsule rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="inline-flex items-center gap-1 font-medium text-emerald-200">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Validé par la communauté
+                  </span>
+                  <span className="tabular-nums inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                    <TrendingUp className="h-3 w-3" />
+                    +0.4 Tenue
+                  </span>
+                </div>
+
+                <div className="space-y-1.5 pt-1 text-[11px]">
+                  {[
+                    { name: "Vanille Bourbon", pct: 95, color: "#FDBA74" },
+                    { name: "Ambre & Cannelle", pct: 84, color: "#F59E0B" },
+                    { name: "Praline & Bois de Gaïac", pct: 72, color: "#EA580C" },
+                  ].map((bar) => (
+                    <div key={bar.name} className="flex items-center gap-2.5">
+                      <span className="w-32 truncate text-slate-300">{bar.name}</span>
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${bar.pct}%`,
+                            background: `linear-gradient(90deg, ${bar.color}88 0%, ${bar.color} 100%)`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Mini CatBoost + TreeSHAP Preview Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/20 bg-amber-400/[0.06] px-3.5 py-2.5 text-[11px]">
+                <div className="flex items-center gap-3 tabular-nums text-slate-200">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5 text-amber-300" />
+                    Tenue IA <strong className="text-white">4.3/5</strong>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Wind className="h-3.5 w-3.5 text-sky-300" />
+                    Sillage <strong className="text-white">3.1/4</strong>
+                  </span>
+                </div>
+                <Link
+                  href="/parfum/84109"
+                  className="font-semibold text-amber-200 hover:text-amber-100 transition-colors"
+                >
+                  Ouvrir cette fiche →
+                </Link>
+              </div>
+            </GlassCard>
+          </motion.div>
+        </div>
+
+        {/* 2. KEY METRICS CREDIBILITY BAR */}
+        <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
+          {KEY_METRICS.map((m) => (
+            <div key={m.label} className="glass-capsule rounded-2xl px-5 py-4">
+              <p className="font-display text-3xl sm:text-4xl font-medium text-gold-gradient">
+                {m.value}
+              </p>
+              <p className="mt-1 text-xs font-semibold text-white">{m.label}</p>
+              <p className="text-[11px] text-slate-400">{m.sub}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. LES 3 PILIERS DU SAAS — WHAT MIR'AT OUD DOES */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14">
+        <div className="max-w-2xl mb-8">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
+            Pourquoi Mir&apos;at Oud
+          </p>
+          <h2 className="font-display mt-1 text-3xl sm:text-5xl font-medium text-white">
+            L&apos;intelligence olfactive réunie dans un seul SaaS
+          </h2>
+          <p className="mt-2.5 text-sm text-slate-300 leading-relaxed">
+            Fini les dizaines d&apos;onglets et les avis contradictoires : découvrez, comparez et
+            validez chaque parfum oriental sur des données vérifiées et des modèles ML explicables.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {SAAS_PILLARS.map((pillar) => {
+            const Icon = pillar.icon;
+            return (
+              <GlassCard
+                key={pillar.num}
+                padding="lg"
+                hoverable
+                className="flex flex-col justify-between gap-6"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-400/15 text-amber-200">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="font-display text-3xl italic text-amber-300/40">
+                      {pillar.num}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300/85">
+                      {pillar.badge}
+                    </span>
+                    <h3 className="font-display mt-1 text-2xl sm:text-[26px] font-medium leading-tight text-white">
+                      {pillar.title}
+                    </h3>
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-slate-300">{pillar.description}</p>
+
+                  <ul className="space-y-2 pt-1">
+                    {pillar.highlights.map((item) => (
+                      <li key={item} className="flex items-start gap-2 text-xs text-slate-200">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-amber-300 mt-0.5" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <Link
+                  href={pillar.href}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-200 hover:text-amber-100 border-t border-white/[0.08] pt-4 transition-colors"
+                >
+                  {pillar.cta}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </GlassCard>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 4. COMMENT ÇA MARCHE (3 STEPS) */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
+        <GlassCard padding="lg" className="space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
+                Parcours en 30 secondes
+              </p>
+              <h2 className="font-display mt-1 text-3xl sm:text-4xl font-medium text-white">
+                Comment fonctionne Mir&apos;at Oud ?
+              </h2>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+              <ShieldCheck className="h-4 w-4 text-emerald-300" />
+              Accès libre au catalogue • Compte gratuit pour la Garde-Robe
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {WORKFLOW_STEPS.map((st) => {
+              const Icon = st.icon;
+              return (
+                <div key={st.step} className="glass-capsule rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-300">
+                      {st.step}
+                    </span>
+                    <Icon className="h-4 w-4 text-amber-200/80" />
+                  </div>
+                  <h3 className="font-display text-2xl font-medium text-white">{st.title}</h3>
+                  <p className="text-xs leading-relaxed text-slate-300">{st.detail}</p>
+                </div>
+              );
+            })}
+          </div>
+        </GlassCard>
+      </section>
+
+      {/* 5. EDITORIAL 5 OLFACTORY STYLES (Interactive Ambient Orbs Demo) */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
+              Architecture Olfactive
+            </p>
+            <h2 className="font-display mt-1 text-3xl sm:text-4xl font-medium text-white">
+              Explorez les 5 Styles &amp; Familles Olfactives
+            </h2>
+          </div>
+          <p className="text-xs text-slate-400">
+            Survolez une famille pour teinter l&apos;ambiance Liquid Glass en direct.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {OLFACTORY_FAMILY_LIST.map((fam) => {
+            const stats = familyCountMap.get(fam.id);
+            const isSelected = activeFamily === fam.id;
+            return (
+              <div
+                key={fam.id}
+                onMouseEnter={() => setActiveFamily(fam.id)}
+                onClick={() => setActiveFamily(fam.id)}
+                className={`glass-panel glass-panel-hover relative flex flex-col justify-between rounded-3xl p-5 cursor-pointer ${
+                  isSelected ? "ring-1 ring-amber-300/50" : ""
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="h-3 w-3 rounded-full shadow-lg"
+                      style={{
+                        backgroundColor: fam.accentHex,
+                        boxShadow: `0 0 18px ${fam.orbPrimary}`,
+                      }}
+                    />
+                    <span lang="ar" dir="rtl" className="font-arabic text-arabic-gold text-base">
+                      {fam.arabicAccent}
+                    </span>
+                  </div>
+                  <h3 className="font-display mt-3 text-xl font-medium text-white">
+                    {fam.labelFr}
+                  </h3>
+                  <p className="mt-1 text-[11px] font-medium" style={{ color: fam.badgeText }}>
+                    {fam.editorialTag}
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                    {fam.description}
+                  </p>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs tabular-nums">
+                  <span className="text-slate-300">
+                    {stats ? `${stats.perfume_count.toLocaleString("fr-FR")}` : "—"}
+                  </span>
+                  <Link
+                    href={`/explorer?family=${fam.id}`}
+                    className="inline-flex items-center gap-1 font-medium text-amber-200 hover:text-amber-100"
+                  >
+                    Voir <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 6. LIVE CATALOG PREVIEW — FEATURED ORIENTAL GEMS + TOP HOUSES */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+        <div>
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
+                <Sparkles className="h-3.5 w-3.5" />
+                Aperçu Live du Catalogue
+              </p>
+              <h2 className="font-display mt-1 text-3xl sm:text-4xl font-medium text-white">
+                Pépites &amp; Best-sellers Orientaux
+              </h2>
+            </div>
+            <Link
+              href="/explorer?oriental=true"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-200 hover:border-amber-300/40 hover:text-amber-100 transition-colors"
+            >
+              Tout le catalogue oriental <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {featuredOriental.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {featuredOriental.map((perfume) => (
+                <PerfumeCard key={perfume.perfume_id} perfume={perfume} />
+              ))}
+            </div>
+          ) : (
+            <GlassCard className="text-center text-sm text-slate-400">
+              Démarrez `catalog-api` (:8001) et `ml-service` (:8002) pour afficher les données en direct.
+            </GlassCard>
+          )}
+        </div>
+
+        {/* Top Oriental Houses */}
+        <GlassCard padding="lg">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
+                Maisons du Golfe &amp; Orientales
+              </p>
+              <h2 className="font-display mt-1 text-2xl sm:text-3xl font-medium text-white">
+                Top Maisons Orientales Référencées
+              </h2>
+            </div>
+            <Link
+              href="/explorer?oriental=true"
+              className="text-xs font-medium text-amber-200 hover:text-amber-100"
+            >
+              Explorer toutes les maisons →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 tabular-nums">
+            {orientalHouses.slice(0, 12).map((house) => (
+              <Link
+                key={house.brand_normalized}
+                href={`/explorer?brand=${encodeURIComponent(house.brand)}&oriental=true`}
+                className="glass-capsule rounded-2xl p-3.5 hover:border-amber-300/40 transition-colors"
+              >
+                <p className="text-sm font-semibold text-white truncate">{house.brand}</p>
+                <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                  <span>{house.perfume_count} réf.</span>
+                  {house.avg_longevity && (
+                    <span className="text-amber-200/90">{house.avg_longevity.toFixed(1)}/5</span>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </GlassCard>
+      </section>
+
+      {/* 7. FINAL SAAS CONVERSION CTA */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-8">
+        <GlassCard
+          padding="lg"
+          className="relative overflow-hidden text-center py-12 sm:py-16"
+        >
+          <div className="mx-auto max-w-2xl space-y-5">
+            <span
+              lang="ar"
+              dir="rtl"
+              className="font-arabic text-arabic-gold block text-3xl sm:text-4xl"
+            >
+              مِرْآة العُود
+            </span>
+            <h2 className="font-display text-3xl sm:text-5xl font-medium text-white leading-tight">
+              Prêt à découvrir votre prochaine{" "}
+              <span className="italic text-gold-gradient">signature orientale</span> ?
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300">
+              Créez votre Garde-Robe olfactive gratuite en 10 secondes ou testez dès maintenant le
+              Studio Prédictif CatBoost + SHAP.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                href="/connexion"
+                className="inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-7 py-3.5 text-sm font-semibold text-slate-950 shadow-[0_0_32px_-4px_rgba(245,158,11,0.65)] hover:from-amber-300 hover:to-amber-500 transition-all"
+              >
+                Créer mon compte gratuit
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/predicteur"
+                className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-7 py-3.5 text-sm font-medium text-white hover:border-amber-300/45 hover:text-amber-100 transition-all"
+              >
+                <FlaskConical className="h-4 w-4 text-amber-300" />
+                Lancer le Studio Prédictif IA
+              </Link>
+            </div>
+          </div>
+        </GlassCard>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,542 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Bookmark,
+  CheckCircle2,
+  GitCompareArrows,
+  Heart,
+  Loader2,
+  LogOut,
+  Sparkles,
+  Star,
+  Trash2,
+  User,
+} from "lucide-react";
+import type {
+  OlfactoryFamily,
+  SavedDupeRow,
+  SavedPerfumeRow,
+  UserProfile,
+} from "@/lib/types";
+import { OLFACTORY_FAMILY_LIST, getOlfactoryTheme } from "@/lib/olfactory";
+import { createClient } from "@/lib/supabase/client";
+import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
+import { GlassCard } from "@/components/glass/GlassCard";
+import { BottleSilhouette } from "@/components/glass/BottleSilhouette";
+import { DupeMatchRing } from "@/components/glass/DupeMatchRing";
+
+interface WardrobeClientProps {
+  userEmail: string;
+  userId: string;
+  initialProfile: UserProfile | null;
+  initialPerfumes: SavedPerfumeRow[];
+  initialDupes: SavedDupeRow[];
+}
+
+const STATUS_LABELS: Record<SavedPerfumeRow["collection_status"], string> = {
+  favorite: "Coup de cœur",
+  owned: "Possédé",
+  wishlist: "Wishlist",
+  tested: "Testé",
+};
+
+export function WardrobeClient({
+  userEmail,
+  userId,
+  initialProfile,
+  initialPerfumes,
+  initialDupes,
+}: WardrobeClientProps) {
+  const router = useRouter();
+
+  const [tab, setTab] = useState<"collection" | "dupes" | "profile">("collection");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  const [perfumes, setPerfumes] = useState<SavedPerfumeRow[]>(initialPerfumes);
+  const [dupes, setDupes] = useState<SavedDupeRow[]>(initialDupes);
+
+  // Profile form state
+  const [displayName, setDisplayName] = useState(initialProfile?.display_name ?? "");
+  const [username, setUsername] = useState(initialProfile?.username ?? "");
+  const [favoriteFamily, setFavoriteFamily] = useState<OlfactoryFamily>(
+    initialProfile?.favorite_family ?? "amber_oriental"
+  );
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileFeedback, setProfileFeedback] = useState<string | null>(null);
+
+  const theme = getOlfactoryTheme(favoriteFamily);
+
+  const filteredPerfumes = useMemo(() => {
+    if (statusFilter === "all") return perfumes;
+    return perfumes.filter((p) => p.collection_status === statusFilter);
+  }, [perfumes, statusFilter]);
+
+  async function handleSignOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/");
+    router.refresh();
+  }
+
+  async function handleUpdatePerfumeStatus(
+    rowId: number,
+    collection_status: SavedPerfumeRow["collection_status"]
+  ) {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("saved_perfumes")
+      .update({ collection_status })
+      .eq("id", rowId)
+      .eq("user_id", userId);
+    if (!error) {
+      setPerfumes((prev) =>
+        prev.map((row) => (row.id === rowId ? { ...row, collection_status } : row))
+      );
+    }
+  }
+
+  async function handleRatePerfume(rowId: number, personal_rating: number) {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("saved_perfumes")
+      .update({ personal_rating })
+      .eq("id", rowId)
+      .eq("user_id", userId);
+    if (!error) {
+      setPerfumes((prev) =>
+        prev.map((row) => (row.id === rowId ? { ...row, personal_rating } : row))
+      );
+    }
+  }
+
+  async function handleDeletePerfume(rowId: number) {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("saved_perfumes")
+      .delete()
+      .eq("id", rowId)
+      .eq("user_id", userId);
+    if (!error) {
+      setPerfumes((prev) => prev.filter((r) => r.id !== rowId));
+    }
+  }
+
+  async function handleDeleteDupe(rowId: number) {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("saved_dupes")
+      .delete()
+      .eq("id", rowId)
+      .eq("user_id", userId);
+    if (!error) {
+      setDupes((prev) => prev.filter((r) => r.id !== rowId));
+    }
+  }
+
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingProfile(true);
+    setProfileFeedback(null);
+
+    const supabase = createClient();
+    const { error } = await supabase.from("profiles").upsert({
+      id: userId,
+      display_name: displayName.trim() || null,
+      username: username.trim() || null,
+      favorite_family: favoriteFamily,
+    });
+    setSavingProfile(false);
+    if (error) {
+      setProfileFeedback("Impossible de mettre à jour le profil (vérifiez l'unicité du pseudo).");
+    } else {
+      setProfileFeedback("Profil olfactif mis à jour.");
+    }
+  }
+
+  return (
+    <div className="relative">
+      <AmbientOrbs family={favoriteFamily} />
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 space-y-8">
+        {/* Header Glass Panel */}
+        <GlassCard padding="lg" className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold"
+              style={{
+                backgroundColor: theme.badgeBg,
+                border: `1px solid ${theme.badgeBorder}`,
+                color: theme.badgeText,
+              }}
+            >
+              <Sparkles className="h-3 w-3" />
+              Signature : {theme.labelFr}
+            </span>
+            <h1 className="font-display text-4xl sm:text-5xl font-medium text-white">
+              Garde-Robe de{" "}
+              <span className="text-gold-gradient">
+                {displayName.trim() || userEmail.split("@")[0]}
+              </span>
+            </h1>
+            <p className="text-xs text-slate-400">{userEmail}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="glass-capsule rounded-2xl px-4 py-2.5 text-center">
+              <p className="text-xl font-bold text-white">{perfumes.length}</p>
+              <p className="text-[11px] text-slate-400">Parfums</p>
+            </div>
+            <div className="glass-capsule rounded-2xl px-4 py-2.5 text-center">
+              <p className="text-xl font-bold text-amber-200">{dupes.length}</p>
+              <p className="text-[11px] text-slate-400">Dupes sauvés</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2.5 text-xs font-medium text-slate-200 hover:border-rose-400/45 hover:text-rose-200 transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Déconnexion
+            </button>
+          </div>
+        </GlassCard>
+
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: "collection", label: `Ma Collection (${perfumes.length})`, icon: Heart },
+              { id: "dupes", label: `Mes Dupes Comparés (${dupes.length})`, icon: GitCompareArrows },
+              { id: "profile", label: "Mon Profil Olfactif", icon: User },
+            ] as const
+          ).map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                  active
+                    ? "border border-amber-300/50 bg-amber-400/20 text-amber-100"
+                    : "border border-white/12 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:text-white"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* TAB 1: COLLECTION */}
+        {tab === "collection" && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              {(["all", "favorite", "owned", "wishlist", "tested"] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    statusFilter === st
+                      ? "border border-amber-300/45 bg-amber-400/20 text-amber-100"
+                      : "border border-white/12 bg-white/[0.04] text-slate-300 hover:text-white"
+                  }`}
+                >
+                  {st === "all" ? "Tous" : STATUS_LABELS[st]}
+                </button>
+              ))}
+            </div>
+
+            {filteredPerfumes.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredPerfumes.map((row) => {
+                  const pTheme = getOlfactoryTheme(row.olfactory_family);
+                  return (
+                    <GlassCard key={row.id} padding="md" hoverable className="flex flex-col justify-between gap-4">
+                      <div className="flex items-start gap-3.5">
+                        <Link href={`/parfum/${row.perfume_id}`} className="shrink-0">
+                          <BottleSilhouette family={row.olfactory_family} size="sm" />
+                        </Link>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <span
+                            className="inline-block rounded-full px-2 py-0.5 text-[10px] font-medium"
+                            style={{
+                              backgroundColor: pTheme.badgeBg,
+                              border: `1px solid ${pTheme.badgeBorder}`,
+                              color: pTheme.badgeText,
+                            }}
+                          >
+                            {pTheme.labelFr}
+                          </span>
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-300/85 truncate">
+                            {row.brand_name}
+                          </p>
+                          <Link
+                            href={`/parfum/${row.perfume_id}`}
+                            className="block text-base font-semibold text-white hover:text-amber-200 transition-colors truncate"
+                          >
+                            {row.perfume_name}
+                          </Link>
+
+                          {/* Personal 1-5 Star Rating */}
+                          <div className="flex items-center gap-1 pt-1" aria-label="Ma note personnelle">
+                            {[1, 2, 3, 4, 5].map((star) => {
+                              const filled = (row.personal_rating ?? 0) >= star;
+                              return (
+                                <button
+                                  key={star}
+                                  type="button"
+                                  onClick={() => handleRatePerfume(row.id, star)}
+                                  aria-label={`Noter ${star} sur 5`}
+                                  className="cursor-pointer transition-transform hover:scale-110"
+                                >
+                                  <Star
+                                    className={`h-4 w-4 ${
+                                      filled ? "fill-amber-400 text-amber-300" : "text-slate-600"
+                                    }`}
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+                        <select
+                          aria-label={`Statut pour ${row.perfume_name}`}
+                          value={row.collection_status}
+                          onChange={(e) =>
+                            handleUpdatePerfumeStatus(
+                              row.id,
+                              e.target.value as SavedPerfumeRow["collection_status"]
+                            )
+                          }
+                          className="glass-input rounded-full px-3 py-1 text-xs cursor-pointer"
+                        >
+                          {Object.entries(STATUS_LABELS).map(([k, lbl]) => (
+                            <option key={k} value={k} className="bg-[#0d101b] text-white">
+                              {lbl}
+                            </option>
+                          ))}
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePerfume(row.id)}
+                          aria-label={`Supprimer ${row.perfume_name}`}
+                          className="rounded-full p-2 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </GlassCard>
+                  );
+                })}
+              </div>
+            ) : (
+              <GlassCard padding="lg" className="text-center space-y-3">
+                <Bookmark className="h-7 w-7 text-amber-300 mx-auto" />
+                <h2 className="text-lg font-semibold text-white">Votre collection est vide</h2>
+                <p className="text-sm text-slate-400 max-w-md mx-auto">
+                  Parcourez les 140 228 fragrances du catalogue et ajoutez vos coups de cœur, flacons possédés ou envies.
+                </p>
+                <Link
+                  href="/explorer"
+                  className="inline-flex items-center gap-2 rounded-full border border-amber-300/45 bg-amber-400/20 px-5 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-400/30 transition-colors"
+                >
+                  Explorer le catalogue →
+                </Link>
+              </GlassCard>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: SAVED DUPES */}
+        {tab === "dupes" && (
+          <div className="space-y-4">
+            {dupes.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {dupes.map((pair) => (
+                  <GlassCard key={pair.id} padding="md" hoverable className="space-y-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div>
+                          <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                            Parfum de référence
+                          </span>
+                          <Link
+                            href={`/parfum/${pair.reference_perfume_id}`}
+                            className="block text-sm font-semibold text-white hover:text-amber-200 truncate"
+                          >
+                            {pair.reference_perfume_name}{" "}
+                            <span className="text-slate-400 font-normal">• {pair.reference_brand}</span>
+                          </Link>
+                        </div>
+
+                        <div className="border-l-2 border-amber-400/50 pl-3">
+                          <span className="text-[10px] uppercase tracking-wider text-amber-300">
+                            Alternative Orientale
+                          </span>
+                          <Link
+                            href={`/parfum/${pair.dupe_perfume_id}`}
+                            className="block text-base font-semibold text-amber-100 hover:text-amber-200 truncate"
+                          >
+                            {pair.dupe_perfume_name}
+                          </Link>
+                          <p className="text-xs text-slate-400">{pair.dupe_brand}</p>
+                        </div>
+                      </div>
+
+                      {pair.similarity_score !== null && (
+                        <DupeMatchRing similarityScore={pair.similarity_score} size={62} />
+                      )}
+                    </div>
+
+                    {pair.shared_notes && pair.shared_notes.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {pair.shared_notes.slice(0, 6).map((note) => (
+                          <span
+                            key={note}
+                            className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] text-slate-200"
+                          >
+                            {note}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between border-t border-white/10 pt-3">
+                      <Link
+                        href={`/parfum/${pair.dupe_perfume_id}`}
+                        className="text-xs font-medium text-amber-200 hover:text-amber-100"
+                      >
+                        Voir la fiche du dupe →
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDupe(pair.id)}
+                        aria-label={`Supprimer la comparaison ${pair.dupe_perfume_name}`}
+                        className="rounded-full p-2 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </GlassCard>
+                ))}
+              </div>
+            ) : (
+              <GlassCard padding="lg" className="text-center space-y-3">
+                <GitCompareArrows className="h-7 w-7 text-amber-300 mx-auto" />
+                <h2 className="text-lg font-semibold text-white">Aucune comparaison sauvegardée</h2>
+                <p className="text-sm text-slate-400 max-w-md mx-auto">
+                  Ouvrez n&apos;importe quelle fiche parfum et cliquez sur « Sauvegarder ce dupe » pour constituer votre liste d&apos;alternatives orientales.
+                </p>
+                <Link
+                  href="/explorer"
+                  className="inline-flex items-center gap-2 rounded-full border border-amber-300/45 bg-amber-400/20 px-5 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-400/30 transition-colors"
+                >
+                  Trouver un Dupe Oriental →
+                </Link>
+              </GlassCard>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: PROFILE */}
+        {tab === "profile" && (
+          <GlassCard padding="lg" className="max-w-2xl space-y-5">
+            <div>
+              <h2 className="text-xl font-semibold text-white">Mon Profil Olfactif</h2>
+              <p className="mt-1 text-xs text-slate-400">
+                Votre famille signature adapte automatiquement l&apos;ambiance lumineuse de votre Garde-Robe.
+              </p>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="prof-display" className="block text-xs font-medium text-slate-200">
+                    Nom affiché
+                  </label>
+                  <input
+                    id="prof-display"
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Ex. Amaury"
+                    className="glass-input w-full rounded-xl px-4 py-2.5 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="prof-user" className="block text-xs font-medium text-slate-200">
+                    Pseudo unique (optionnel)
+                  </label>
+                  <input
+                    id="prof-user"
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="ex. nez_oriental"
+                    className="glass-input w-full rounded-xl px-4 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <span className="block text-xs font-medium text-slate-200">
+                  Famille olfactive signature
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {OLFACTORY_FAMILY_LIST.map((f) => {
+                    const active = favoriteFamily === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setFavoriteFamily(f.id)}
+                        className={`rounded-2xl p-3 text-left border transition-all cursor-pointer ${
+                          active
+                            ? "border-amber-300/60 bg-white/[0.12]"
+                            : "border-white/12 bg-white/[0.03] hover:border-white/25"
+                        }`}
+                      >
+                        <span
+                          className="inline-block h-2.5 w-2.5 rounded-full mb-1"
+                          style={{ backgroundColor: f.accentHex }}
+                        />
+                        <p className="text-xs font-semibold text-white">{f.labelFr}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {profileFeedback && (
+                <p className="text-xs text-emerald-300 flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {profileFeedback}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-500 to-amber-600 px-6 py-2.5 text-xs font-semibold text-slate-950 hover:from-amber-400 hover:to-amber-500 transition-all cursor-pointer disabled:opacity-60"
+              >
+                {savingProfile && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                Enregistrer mon profil
+              </button>
+            </form>
+          </GlassCard>
+        )}
+      </div>
+    </div>
+  );
+}

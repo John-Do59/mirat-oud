@@ -1,0 +1,304 @@
+"use client";
+
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Sparkles,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
+import { GlassCard } from "@/components/glass/GlassCard";
+import { BrandTitle } from "@/components/branding/BrandTitle";
+
+interface AuthFormProps {
+  nextPath?: string;
+}
+
+function sanitizeNextPath(raw?: string): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+    return "/garde-robe";
+  }
+  return raw;
+}
+
+export function AuthForm({ nextPath }: AuthFormProps) {
+  const router = useRouter();
+  const safeNext = sanitizeNextPath(nextPath);
+
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setSubmitting(true);
+
+    const supabase = createClient();
+
+    try {
+      if (mode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) {
+          setErrorMsg(
+            error.message === "Invalid login credentials"
+              ? "Adresse e-mail ou mot de passe incorrect."
+              : error.message
+          );
+          return;
+        }
+        router.push(safeNext);
+        router.refresh();
+      } else {
+        const origin = typeof window !== "undefined" ? window.location.origin : "";
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            emailRedirectTo: origin ? `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}` : undefined,
+            data: {
+              display_name: displayName.trim() || email.trim().split("@")[0],
+            },
+          },
+        });
+        if (error) {
+          setErrorMsg(error.message);
+          return;
+        }
+        if (data.session) {
+          router.push(safeNext);
+          router.refresh();
+        } else {
+          setInfoMsg(
+            "Compte créé ! Vérifiez votre boîte e-mail pour confirmer votre adresse puis accédez à votre Garde-Robe."
+          );
+        }
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="relative">
+      <AmbientOrbs family="amber_oriental" />
+
+      <div className="mx-auto max-w-md px-4 sm:px-6 pb-20 pt-4">
+        <GlassCard padding="lg" className="space-y-6">
+          <div className="text-center space-y-2">
+            <div className="flex justify-center">
+              <BrandTitle size="nav" />
+            </div>
+            <p className="text-xs text-slate-300">
+              Synchronisez votre Garde-Robe olfactive et vos comparaisons de dupes orientaux avec Supabase Auth.
+            </p>
+          </div>
+
+          {/* Mode Tabs */}
+          <div
+            role="tablist"
+            aria-label="Mode d'authentification"
+            className="grid grid-cols-2 rounded-full border border-white/12 bg-white/[0.04] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "login"}
+              onClick={() => {
+                setMode("login");
+                setErrorMsg(null);
+                setInfoMsg(null);
+              }}
+              className={`rounded-full py-2 text-xs font-semibold transition-all cursor-pointer ${
+                mode === "login"
+                  ? "bg-amber-400/25 text-amber-100 border border-amber-300/40"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              Connexion
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "signup"}
+              onClick={() => {
+                setMode("signup");
+                setErrorMsg(null);
+                setInfoMsg(null);
+              }}
+              className={`rounded-full py-2 text-xs font-semibold transition-all cursor-pointer ${
+                mode === "signup"
+                  ? "bg-amber-400/25 text-amber-100 border border-amber-300/40"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              Créer un compte
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === "signup" && (
+              <div className="space-y-1.5">
+                <label htmlFor="auth-display-name" className="block text-xs font-medium text-slate-200">
+                  Nom affiché (optionnel)
+                </label>
+                <p id="display-name-hint" className="text-[11px] text-slate-400">
+                  Visible uniquement dans votre espace personnel.
+                </p>
+                <input
+                  id="auth-display-name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  aria-describedby="display-name-hint"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Ex. Amaury"
+                  className="glass-input w-full rounded-xl px-4 py-2.5 text-sm placeholder:text-slate-500"
+                />
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label htmlFor="auth-email" className="block text-xs font-medium text-slate-200">
+                Adresse e-mail
+              </label>
+              <p id="email-hint" className="text-[11px] text-slate-400">
+                Utilisée pour retrouver votre collection sur tous vos appareils.
+              </p>
+              <input
+                id="auth-email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                spellCheck={false}
+                required
+                aria-describedby="email-hint email-error"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="vous@exemple.com"
+                className="glass-input w-full rounded-xl px-4 py-2.5 text-sm placeholder:text-slate-500"
+              />
+              <span
+                id="email-error"
+                className="field-error-msg items-center gap-1.5 text-[11px] text-rose-300"
+              >
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                Veuillez saisir une adresse e-mail valide.
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="auth-password" className="block text-xs font-medium text-slate-200">
+                  Mot de passe
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  className="inline-flex items-center gap-1 text-[11px] text-slate-300 hover:text-amber-200 transition-colors cursor-pointer"
+                >
+                  {showPassword ? (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" /> Masquer
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-3.5 w-3.5" /> Afficher
+                    </>
+                  )}
+                </button>
+              </div>
+              <p id="password-hint" className="text-[11px] text-slate-400">
+                {mode === "signup"
+                  ? "Au moins 8 caractères (gestionnaire de mots de passe et copier-coller pris en charge)."
+                  : "Saisissez le mot de passe associé à votre compte."}
+              </p>
+              <input
+                id="auth-password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                minLength={8}
+                required
+                aria-describedby="password-hint password-error"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="glass-input w-full rounded-xl px-4 py-2.5 text-sm placeholder:text-slate-500"
+              />
+              <span
+                id="password-error"
+                className="field-error-msg items-center gap-1.5 text-[11px] text-rose-300"
+              >
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                Le mot de passe doit contenir au moins 8 caractères.
+              </span>
+            </div>
+
+            {errorMsg && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-2xl border border-rose-400/35 bg-rose-500/15 p-3 text-xs text-rose-100"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-300 mt-0.5" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {infoMsg && (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-2xl border border-emerald-400/35 bg-emerald-500/15 p-3 text-xs text-emerald-100"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300 mt-0.5" />
+                <span>{infoMsg}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-500 to-amber-600 px-5 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_24px_rgba(245,158,11,0.3)] hover:from-amber-400 hover:to-amber-500 transition-all cursor-pointer disabled:opacity-60"
+            >
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : mode === "login" ? (
+                <Lock className="h-4 w-4" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              {mode === "login" ? "Se connecter" : "Créer mon espace Garde-Robe"}
+            </button>
+          </form>
+
+          <p className="text-center text-[11px] text-slate-400">
+            Données isolées par Row-Level Security (RLS) sur Supabase EU.{" "}
+            <Link href="/explorer" className="text-amber-200 hover:underline">
+              Continuer sans compte
+            </Link>
+          </p>
+        </GlassCard>
+      </div>
+    </div>
+  );
+}
