@@ -1,0 +1,245 @@
+export type OlfactoryFamily =
+  | "amber_oriental"
+  | "woody_spicy"
+  | "floral_powdery"
+  | "fresh_citrus"
+  | "gourmand";
+
+export type ConcentrationType =
+  | "extrait"
+  | "oil_attar"
+  | "elixir"
+  | "edp_intense"
+  | "parfum"
+  | "edp"
+  | "edt"
+  | "edc"
+  | "mist"
+  | "unknown";
+
+export interface AccordItem {
+  name: string;
+  strength: number;
+}
+
+export interface NoteItem {
+  name: string;
+  slug: string;
+  weight: number;
+  asset_path: string;
+}
+
+export interface OlfactoryPyramid {
+  has_tiered_notes: boolean;
+  notes_voted: boolean;
+  top: NoteItem[];
+  middle: NoteItem[];
+  base: NoteItem[];
+  flat: NoteItem[];
+}
+
+export interface CommunityMetrics {
+  rating_score: number | null;
+  rating_votes: number;
+  longevity_score: number | null;
+  longevity_votes: number;
+  sillage_score: number | null;
+  sillage_votes: number;
+  price_value_score: number | null;
+  price_value_votes: number;
+  popularity_magnitude: number;
+}
+
+export interface SeasonProfile {
+  winter_pct: number | null;
+  spring_pct: number | null;
+  summer_pct: number | null;
+  autumn_pct: number | null;
+  dominant_season: string | null;
+  day_pct: number | null;
+  night_pct: number | null;
+  dominant_daypart: string | null;
+  season_votes: number;
+}
+
+export interface PerfumeSummary {
+  perfume_id: string;
+  slug: string;
+  name: string;
+  brand: string;
+  year: number | null;
+  gender: string;
+  concentration_type: ConcentrationType;
+  is_oriental_house: boolean;
+  olfactory_family: OlfactoryFamily;
+  top_accords: string[];
+  rating_score: number | null;
+  rating_votes: number;
+  longevity_score: number | null;
+  sillage_score: number | null;
+  dominant_season: string | null;
+  popularity_magnitude: number;
+}
+
+export interface PerfumeDetail {
+  perfume_id: string;
+  slug: string;
+  name: string;
+  brand: string;
+  collection: string | null;
+  year: number | null;
+  gender: string;
+  concentration_type: ConcentrationType;
+  perfumers: string;
+  description: string;
+  source: string;
+  is_oriental_house: boolean;
+  olfactory_family: OlfactoryFamily;
+  accords: AccordItem[];
+  pyramid: OlfactoryPyramid;
+  community: CommunityMetrics;
+  seasonality: SeasonProfile;
+}
+
+export interface PaginatedPerfumesResponse {
+  query: string | null;
+  total: number;
+  limit: number;
+  offset: number;
+  items: PerfumeSummary[];
+}
+
+export interface DupeItem {
+  perfume_id: string;
+  slug: string;
+  name: string;
+  brand: string;
+  year: number | null;
+  gender: string;
+  concentration_type: ConcentrationType;
+  olfactory_family: OlfactoryFamily;
+  similarity_score: number;
+  shared_notes: string[];
+  shared_accords: string[];
+  rating_score: number | null;
+  longevity_score: number | null;
+  sillage_score: number | null;
+  community_validated: boolean;
+  community_up_votes: number;
+  community_approval_ratio: number | null;
+}
+
+export interface DupeSearchResponse {
+  reference_perfume_id: string;
+  dupes: DupeItem[];
+  total_candidates_scanned: number;
+  inference_ms: number;
+  cached: boolean;
+}
+
+export interface ShapDriver {
+  feature: string;
+  label: string;
+  shap_impact: number;
+  direction: "positive" | "negative";
+}
+
+export interface PerformanceScorePrediction {
+  score: number;
+  scale_min: number;
+  scale_max: number;
+  label: string;
+  base_value: number;
+  shap_drivers: ShapDriver[];
+}
+
+export interface SeasonalityPrediction {
+  winter_pct: number;
+  spring_pct: number;
+  summer_pct: number;
+  autumn_pct: number;
+  dominant_season: "winter" | "spring" | "summer" | "autumn";
+  day_pct: number;
+  night_pct: number;
+  dominant_daypart: "day" | "night";
+}
+
+export interface PerformancePredictResponse {
+  perfume_id: string | null;
+  perfume_name: string | null;
+  brand: string | null;
+  olfactory_family: OlfactoryFamily;
+  longevity: PerformanceScorePrediction;
+  sillage: PerformanceScorePrediction;
+  seasonality: SeasonalityPrediction;
+  inference_ms: number;
+  cached: boolean;
+}
+
+export interface FamilyDistributionItem {
+  olfactory_family: OlfactoryFamily;
+  perfume_count: number;
+  oriental_count: number;
+  avg_longevity: number | null;
+  avg_sillage: number | null;
+}
+
+export interface OrientalHouseSummary {
+  brand: string;
+  brand_normalized: string;
+  perfume_count: number;
+  avg_rating: number | null;
+  avg_longevity: number | null;
+  avg_sillage: number | null;
+  total_popularity: number;
+}
+
+export interface NoteCatalogItem {
+  note_name: string;
+  note_slug: string;
+  perfume_count: number;
+  top_count: number;
+  middle_count: number;
+  base_count: number;
+  primary_tier: string;
+  asset_path: string;
+}
+
+// Supabase user tables (aligned with supabase/migrations/001_init_schema.sql)
+export interface UserProfile {
+  id: string;
+  username: string | null;
+  display_name: string | null;
+  favorite_family: OlfactoryFamily | null;
+  preferred_notes: string[];
+  avatar_url: string | null;
+  created_at: string;
+}
+
+export interface SavedPerfumeRow {
+  id: number;
+  user_id: string;
+  perfume_id: string;
+  perfume_name: string;
+  brand_name: string;
+  olfactory_family: OlfactoryFamily | null;
+  collection_status: "favorite" | "owned" | "wishlist" | "tested";
+  personal_rating: number | null;
+  personal_notes: string | null;
+  created_at: string;
+}
+
+export interface SavedDupeRow {
+  id: number;
+  user_id: string;
+  reference_perfume_id: string;
+  reference_perfume_name: string;
+  reference_brand: string;
+  dupe_perfume_id: string;
+  dupe_perfume_name: string;
+  dupe_brand: string;
+  similarity_score: number | null;
+  shared_notes: string[];
+  personal_notes: string | null;
+  created_at: string;
+}

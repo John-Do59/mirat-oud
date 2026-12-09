@@ -1,0 +1,254 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #07090f;
+  --bg-canvas-deep: #0b0e17;
+  --glass-bg: rgba(255, 255, 255, 0.055);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.095);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-strong: rgba(255, 255, 255, 0.26);
+  --amber-gold: #fbbf24;
+  --amber-deep: #d97706;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.2);
+  --scrollbar-track: #07090f;
+
+  accent-color: var(--amber-gold);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
+
+html,
+body {
+  background:
+    radial-gradient(ellipse 80% 55% at 18% 8%, rgba(24, 30, 52, 0.72) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 50% at 85% 92%, rgba(28, 19, 14, 0.5) 0%, transparent 65%),
+    linear-gradient(180deg, #090b12 0%, #07090f 55%, #05070c 100%);
+  color: #f8fafc;
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  min-height: 100%;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Haute Parfumerie editorial display serif */
+.font-display {
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+}
+
+.font-arabic {
+  font-family: var(--font-amiri), "Amiri", "Noto Naskh Arabic", serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Neo-Glassmorphism / Liquid Glass Dark Mode v2
+ * - Multi-layer translucent blur & saturation
+ * - Directional specular rim (bright top-left -> subtle bottom-right)
+ * - Subtle crystalline micro-grain texture (prevents dark-mode banding)
+ * - Soft dual-layer shadow overlay for floating depth
+ */
+.glass-panel {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(19, 23, 36, 0.42) 48%,
+    rgba(255, 255, 255, 0.045) 100%
+  );
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 -18px 34px -22px rgba(0, 0, 0, 0.72),
+    0 2px 10px -2px rgba(0, 0, 0, 0.55),
+    0 28px 70px -26px rgba(0, 0, 0, 0.88);
+}
+
+/* Directional specular edge highlight */
+.glass-panel::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.30) 0%,
+    rgba(255, 255, 255, 0.09) 34%,
+    rgba(255, 255, 255, 0.025) 68%,
+    rgba(251, 191, 36, 0.14) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Subtle crystalline noise grain (2.5% opacity) + optional mouse liquid sheen */
+.glass-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image:
+    radial-gradient(
+      420px circle at var(--mx, 50%) var(--my, 0%),
+      rgba(255, 255, 255, var(--sheen, 0)),
+      transparent 60%
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+.glass-panel > * {
+  position: relative;
+  z-index: 2;
+}
+
+.glass-panel-hover {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms ease,
+    border-color 260ms ease;
+}
+
+.glass-panel-hover:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+    inset 0 -18px 34px -22px rgba(0, 0, 0, 0.78),
+    0 6px 18px -4px rgba(0, 0, 0, 0.65),
+    0 34px 80px -22px rgba(0, 0, 0, 0.94),
+    0 0 42px -14px rgba(217, 119, 6, 0.24);
+}
+
+/* Frosted Neo-Glass capsule for floating ingredients & metric pills */
+.glass-capsule {
+  position: relative;
+  background: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.095) 0%,
+    rgba(14, 18, 30, 0.48) 55%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -10px 22px -14px rgba(0, 0, 0, 0.72),
+    0 14px 34px -16px rgba(0, 0, 0, 0.78);
+}
+
+/* Subtle dark shadow overlay for staging luxury flacons and sections */
+.glass-alcove {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.055) 0%, rgba(7, 9, 15, 0.58) 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(5, 7, 12, 0.65) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -28px 50px -24px rgba(0, 0, 0, 0.85);
+}
+
+/* Full-width edge-to-edge Liquid Glass Header Bar */
+.liquid-navbar {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.065) 0%,
+    rgba(10, 13, 22, 0.44) 55%,
+    rgba(7, 9, 15, 0.56) 100%
+  );
+  backdrop-filter: blur(32px) saturate(195%);
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(251, 191, 36, 0.08),
+    0 14px 40px -14px rgba(0, 0, 0, 0.82),
+    0 2px 10px -2px rgba(0, 0, 0, 0.45);
+}
+
+/* Glass input fields with modern :user-invalid / :user-valid deferred validation */
+.glass-input {
+  background: rgba(11, 14, 24, 0.68);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #f8fafc;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.glass-input:focus {
+  outline: none;
+  border-color: rgba(251, 191, 36, 0.62);
+  background: rgba(13, 17, 29, 0.82);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(251, 191, 36, 0.14);
+}
+
+.glass-input:user-invalid {
+  border-color: rgba(248, 113, 113, 0.85);
+  background: rgba(127, 29, 29, 0.22);
+}
+
+.glass-input:user-invalid + .field-error-msg {
+  display: flex;
+}
+
+.glass-input:user-valid {
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.field-error-msg {
+  display: none;
+}
+
+/* Warm champagne-gold editorial gradient text */
+.text-gold-gradient {
+  background: linear-gradient(125deg, #fffbeb 0%, #f5d77f 35%, #d4a02c 72%, #b07a14 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Rich metallic gold-leaf finish for Arabic calligraphy */
+.text-arabic-gold {
+  background: linear-gradient(
+    180deg,
+    #fff7d6 0%,
+    #f5d26b 32%,
+    #d4a02c 68%,
+    #a87414 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(212, 160, 44, 0.42));
+}
