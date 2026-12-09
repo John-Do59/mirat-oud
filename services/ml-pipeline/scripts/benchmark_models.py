@@ -136,7 +136,7 @@ def benchmark_target(
     # Pre-encoded dense numeric views for sklearn models
     ohe_ct = ColumnTransformer(
         transformers=[
-            ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_cols),
+            ("cat", OneHotEncoder(handle_unknown="ignore", min_frequency=10, sparse_output=False), cat_cols),
             ("num", StandardScaler(), num_cols),
         ],
         remainder="drop",
@@ -228,14 +228,15 @@ def benchmark_target(
         )
     )
 
-    # 4. HistGradientBoostingRegressor
+    # 4. HistGradientBoostingRegressor (only low-cardinality categoricals <= 255 bins)
+    low_card_cat_indices = [i for i, c in enumerate(cat_cols) if c != "brand_grouped"]
     t0 = time.perf_counter()
     hgb = HistGradientBoostingRegressor(
         max_iter=500,
         learning_rate=0.05,
         max_leaf_nodes=63,
         l2_regularization=5.0,
-        categorical_features=[0, 1],
+        categorical_features=low_card_cat_indices,
         early_stopping=True,
         validation_fraction=0.1,
         n_iter_no_change=40,
@@ -400,7 +401,13 @@ def run_benchmark(
     val_df = df.iloc[val_idx].reset_index(drop=True)
     test_df = df.iloc[test_idx].reset_index(drop=True)
 
-    schema = fit_performance_feature_schema(train_df, top_n_accords=65, top_n_notes=250)
+    schema = fit_performance_feature_schema(
+        train_df,
+        top_n_accords=75,
+        top_n_notes=350,
+        min_brand_count=5,
+        include_brand=True,
+    )
     X_train_all = build_performance_feature_frame(train_df, schema)
     X_val_all = build_performance_feature_frame(val_df, schema)
     X_test_all = build_performance_feature_frame(test_df, schema)

@@ -28,7 +28,7 @@ from scipy.stats import spearmanr
 from sklearn.metrics import accuracy_score, mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.model_selection import train_test_split
 
-from config import GOLD_DATA_DIR, MODELS_DIR, RANDOM_SEED
+from config import BRONZE_DATA_DIR, GOLD_DATA_DIR, MODELS_DIR, RANDOM_SEED
 from features import (
     PerformanceFeatureSchema,
     build_performance_feature_frame,
@@ -49,6 +49,42 @@ SEASON_TARGET_COLS = [
     "night_pct",
 ]
 SEASON_LABELS = ["winter", "spring", "summer", "autumn"]
+
+
+def compute_noise_ceiling(
+    bronze_dir: Path,
+    test_perfume_ids: pd.Series,
+    bucket_cols: list[str],
+) -> dict[str, float]:
+    """Estimate exact sampling-noise floor & theoretical R² ceiling from raw vote histograms."""
+    bronze_path = bronze_dir / "perfumes.parquet"
+    if not bronze_path.exists():
+        return {}
+    bronze = pd.read_parquet(bronze_path, columns=["id", *bucket_cols])
+    bronze["perfume_id"] = bronze["id"].astype("int64").astype("string")
+    subset = bronze[bronze["perfume_id"].isin(set(test_perfume_ids.astype(str)))]
+    if subset.empty:
+        return {}
+
+    counts = subset[bucket_cols].fillna(0).clip(lower=0).to_numpy(dtype=np.float64)
+    n_i = counts.sum(axis=1)
+    valid = n_i >= 2
+    counts = counts[valid]
+    n_i = n_i[valid]
+    vals = np.arange(1, len(bucket_cols) + 1, dtype=np.float64)
+    mu_i = (counts @ vals) / n_i
+    within_var = np.sum(counts * (vals[None, :] - mu_i[:, None]) ** 2, axis=1) / (n_i - 1.0)
+
+    sampling_noise_var = float(np.mean(within_var / n_i))
+    total_var = float(np.var(mu_i))
+    ceiling_r2 = max(0.0, 1.0 - (sampling_noise_var / total_var)) if total_var > 0 else 0.0
+    return {
+        "total_target_variance": round(total_var, 4),
+        "sampling_noise_variance": round(sampling_noise_var, 4),
+        "min_theoretical_rmse": round(float(np.sqrt(sampling_noise_var)), 4),
+        "sampling_r2_ceiling": round(ceiling_r2, 4),
+        "avg_within_rater_sd": round(float(np.sqrt(np.mean(within_var))), 4),
+    }
 
 
 def compute_shap_summary(
@@ -334,19 +370,67 @@ def train_and_export_performance(
     val_df = df.iloc[val_idx].reset_index(drop=True)
     test_df = df.iloc[test_idx].reset_index(drop=True)
 
-    # Fit interpretable vocabulary strictly on train split (zero leakage)
-    logger.info("Fitting interpretable feature schema (top 65 accords + top 250 notes) on train split ...")
-    schema = fit_performance_feature_schema(train_df, top_n_accords=65, top_n_notes=250)
-    logger.info("Feature schema ready: %d total features.", len(schema.feature_names))
+    # Fit interpretable v2 vocabulary strictly on train split (zero leakage)
+    logger.info(
+        "Fitting v2 feature schema (top 75 accords + top 350 notes + concentration + brand_grouped) on train split ..."
+    )
+    schema = fit_performance_feature_schema(
+        train_df,
+        top_n_accords=75,
+        top_n_notes=350,
+        min_brand_count=5,
+        include_brand=True,
+    )
+    logger.info(
+        "Feature schema v2 ready: %d total features (%d known houses).",
+        len(schema.feature_names),
+        len(schema.known_brands),
+    )
 
     X_train_all = build_performance_feature_frame(train_df, schema)
     X_val_all = build_performance_feature_frame(val_df, schema)
     X_test_all = build_performance_feature_frame(test_df, schema)
 
-    # 1. Longevity model
+    # Compute exact Noise Ceiling on held-out test histograms
+    lon_te_ids = test_df.loc[test_df["is_valid_longevity_target"], "perfume_id"]
+    sil_te_ids = test_df.loc[test_df["is_valid_sillage_target"], "perfume_id"]
+    lon_ceiling = compute_noise_ceiling(
+        BRONZE_DATA_DIR, lon_te_ids, [f"longevity_b{i}" for i in range(1, 6)]
+    )
+    sil_ceiling = compute_noise_ceiling(
+        BRONZE_DATA_DIR, sil_te_ids, [f"sillage_b{i}" for i in range(1, 5)]
+    )
+
+    # Quick ablation: composition-only (no brand_grouped) vs full v2 (with brand_grouped)
+    schema_no_brand = fit_performance_feature_schema(
+        train_df,
+        top_n_accords=75,
+        top_n_notes=350,
+        min_brand_count=5,
+        include_brand=False,
+    )
+    X_tr_nb = X_train_all[schema_no_brand.feature_names]
+    X_va_nb = X_val_all[schema_no_brand.feature_names]
+    X_te_nb = X_test_all[schema_no_brand.feature_names]
+
+    # 1. Longevity model (full v2 + composition-only ablation)
     lon_tr_m = train_df["is_valid_longevity_target"].to_numpy(dtype=bool)
     lon_va_m = val_df["is_valid_longevity_target"].to_numpy(dtype=bool)
     lon_te_m = test_df["is_valid_longevity_target"].to_numpy(dtype=bool)
+    _, lon_nb_metrics = train_scalar_regressor(
+        name="longevity_composition_only",
+        X_train=X_tr_nb.loc[lon_tr_m].reset_index(drop=True),
+        y_train=train_df.loc[lon_tr_m, "longevity_score"].to_numpy(dtype=np.float32),
+        w_train=np.log1p(train_df.loc[lon_tr_m, "longevity_votes"].to_numpy(dtype=np.float32)),
+        X_val=X_va_nb.loc[lon_va_m].reset_index(drop=True),
+        y_val=val_df.loc[lon_va_m, "longevity_score"].to_numpy(dtype=np.float32),
+        w_val=np.log1p(val_df.loc[lon_va_m, "longevity_votes"].to_numpy(dtype=np.float32)),
+        X_test=X_te_nb.loc[lon_te_m].reset_index(drop=True),
+        y_test=test_df.loc[lon_te_m, "longevity_score"].to_numpy(dtype=np.float32),
+        schema=schema_no_brand,
+        clip_bounds=(1.0, 5.0),
+        iterations=iterations,
+    )
     lon_model, lon_metrics = train_scalar_regressor(
         name="longevity",
         X_train=X_train_all.loc[lon_tr_m].reset_index(drop=True),
@@ -361,11 +445,36 @@ def train_and_export_performance(
         clip_bounds=(1.0, 5.0),
         iterations=iterations,
     )
+    lon_metrics["noise_ceiling"] = lon_ceiling
+    if lon_ceiling.get("sampling_r2_ceiling"):
+        lon_metrics["pct_of_sampling_ceiling_r2"] = round(
+            (lon_metrics["test_r2"] / lon_ceiling["sampling_r2_ceiling"]) * 100.0, 2
+        )
+    lon_metrics["composition_only_ablation"] = {
+        "test_rmse": lon_nb_metrics["test_rmse"],
+        "test_mae": lon_nb_metrics["test_mae"],
+        "test_r2": lon_nb_metrics["test_r2"],
+        "test_spearman_rho": lon_nb_metrics["test_spearman_rho"],
+    }
 
-    # 2. Sillage model
+    # 2. Sillage model (full v2 + composition-only ablation)
     sil_tr_m = train_df["is_valid_sillage_target"].to_numpy(dtype=bool)
     sil_va_m = val_df["is_valid_sillage_target"].to_numpy(dtype=bool)
     sil_te_m = test_df["is_valid_sillage_target"].to_numpy(dtype=bool)
+    _, sil_nb_metrics = train_scalar_regressor(
+        name="sillage_composition_only",
+        X_train=X_tr_nb.loc[sil_tr_m].reset_index(drop=True),
+        y_train=train_df.loc[sil_tr_m, "sillage_score"].to_numpy(dtype=np.float32),
+        w_train=np.log1p(train_df.loc[sil_tr_m, "sillage_votes"].to_numpy(dtype=np.float32)),
+        X_val=X_va_nb.loc[sil_va_m].reset_index(drop=True),
+        y_val=val_df.loc[sil_va_m, "sillage_score"].to_numpy(dtype=np.float32),
+        w_val=np.log1p(val_df.loc[sil_va_m, "sillage_votes"].to_numpy(dtype=np.float32)),
+        X_test=X_te_nb.loc[sil_te_m].reset_index(drop=True),
+        y_test=test_df.loc[sil_te_m, "sillage_score"].to_numpy(dtype=np.float32),
+        schema=schema_no_brand,
+        clip_bounds=(1.0, 4.0),
+        iterations=iterations,
+    )
     sil_model, sil_metrics = train_scalar_regressor(
         name="sillage",
         X_train=X_train_all.loc[sil_tr_m].reset_index(drop=True),
@@ -380,6 +489,17 @@ def train_and_export_performance(
         clip_bounds=(1.0, 4.0),
         iterations=iterations,
     )
+    sil_metrics["noise_ceiling"] = sil_ceiling
+    if sil_ceiling.get("sampling_r2_ceiling"):
+        sil_metrics["pct_of_sampling_ceiling_r2"] = round(
+            (sil_metrics["test_r2"] / sil_ceiling["sampling_r2_ceiling"]) * 100.0, 2
+        )
+    sil_metrics["composition_only_ablation"] = {
+        "test_rmse": sil_nb_metrics["test_rmse"],
+        "test_mae": sil_nb_metrics["test_mae"],
+        "test_r2": sil_nb_metrics["test_r2"],
+        "test_spearman_rho": sil_nb_metrics["test_spearman_rho"],
+    }
 
     # 3. Seasonality + Daypart model
     sea_tr_m = (train_df["is_valid_season_target"] & train_df["is_valid_daypart_target"]).to_numpy(dtype=bool)

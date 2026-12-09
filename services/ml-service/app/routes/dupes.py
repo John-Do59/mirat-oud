@@ -7,7 +7,7 @@ import asyncio
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.dependencies import get_cache, get_dupe_engine
-from app.schemas import DupeSearchResponse, OlfactoryFamily
+from app.schemas import ConcentrationType, DupeSearchResponse, OlfactoryFamily
 from app.services.cache import RedisCache
 from app.services.dupe_engine import OrientalDupeEngine
 
@@ -24,10 +24,14 @@ async def get_oriental_dupes(
     limit: int = Query(default=10, ge=1, le=30),
     min_similarity: float = Query(default=0.0, ge=0.0, le=1.0),
     olfactory_family: OlfactoryFamily | None = Query(default=None),
+    concentration_type: ConcentrationType | None = Query(default=None),
     engine: OrientalDupeEngine = Depends(get_dupe_engine),
     cache: RedisCache = Depends(get_cache),
 ) -> DupeSearchResponse:
-    cache_key = f"ml:dupes:{perfume_id}:{limit}:{min_similarity:.2f}:{olfactory_family or 'all'}"
+    cache_key = (
+        f"ml:dupes:{perfume_id}:{limit}:{min_similarity:.2f}:"
+        f"{olfactory_family or 'all'}:{concentration_type or 'all'}"
+    )
     cached = await cache.get_json(cache_key)
     if cached is not None:
         cached["cached"] = True
@@ -39,6 +43,7 @@ async def get_oriental_dupes(
         limit=limit,
         min_similarity=min_similarity,
         olfactory_family=olfactory_family,
+        concentration_type=concentration_type,
     )
     if result is None:
         raise HTTPException(

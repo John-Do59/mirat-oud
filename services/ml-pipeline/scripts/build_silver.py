@@ -49,6 +49,36 @@ logger = logging.getLogger("mirat_oud.build_silver")
 _WHITESPACE_RE = re.compile(r"\s+")
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
+CONCENTRATION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("oil_attar", re.compile(r"\b(perfume oil|attar|concentrated perfume oil|cpo|mukhallat|huile de parfum)\b", re.I)),
+    ("extrait", re.compile(r"\b(extrait de parfum|extrait|pure perfume|pure parfum)\b", re.I)),
+    ("elixir", re.compile(r"\b(elixir|élixir|absolu|absolue|le parfum)\b", re.I)),
+    ("edp_intense", re.compile(r"\b(eau de parfum intense|edp intense|intense|extreme|extrême)\b", re.I)),
+    ("edp", re.compile(r"\b(eau de parfum|edp)\b", re.I)),
+    ("parfum", re.compile(r"\b(parfum|esprit de parfum)\b", re.I)),
+    ("mist", re.compile(r"\b(body mist|hair mist|fragrance mist|body spray|brume|splash)\b", re.I)),
+    ("edc", re.compile(r"\b(eau de cologne|cologne|edc|eau fraiche|eau fraîche)\b", re.I)),
+    ("edt", re.compile(r"\b(eau de toilette|edt)\b", re.I)),
+)
+_GENERIC_EAU_RE = re.compile(r"\b(eau de parfum|eau de toilette|eau de cologne)\b", re.I)
+
+
+def extract_concentration_type(name: object, description: object) -> str:
+    """Extract fragrance concentration class from perfume name and full description.
+
+    Prioritizes explicit matches in the title, then falls back to the full description.
+    Avoids false-positive 'parfum' matches when 'Eau de Parfum/Toilette/Cologne' appears.
+    """
+    for text in (str(name or ""), str(description or "")):
+        if not text.strip():
+            continue
+        for label, pattern in CONCENTRATION_PATTERNS:
+            if pattern.search(text):
+                if label == "parfum" and _GENERIC_EAU_RE.search(text):
+                    continue
+                return label
+    return "unknown"
+
 
 class CustomRelease(BaseModel):
     """Schema for manually curated recent oriental releases in custom_releases.json."""
@@ -211,6 +241,11 @@ def build_silver_perfumes(
     )
     df["perfumers"] = raw_df["perfumers"].fillna("").astype("string").str.strip()
     df["description"] = raw_df["description"].fillna("").astype("string").str.strip()
+    df["concentration_type"] = pd.Series(
+        [extract_concentration_type(n, d) for n, d in zip(df["name"], df["description"])],
+        index=df.index,
+        dtype="string",
+    )
     df["source"] = "kaggle_fragrantica"
 
     # Normalized search & brand keys
@@ -394,6 +429,7 @@ def build_silver_perfumes(
                     "gender": rel.gender,
                     "perfumers": "",
                     "description": rel.description or "",
+                    "concentration_type": extract_concentration_type(rel.name, rel.description or ""),
                     "source": "custom_releases",
                     "brand_normalized": brand_norm,
                     "name_normalized": name_norm,

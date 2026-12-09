@@ -102,15 +102,17 @@ class TestCatBoostPerformanceArtifacts:
         sil_m = report["models"]["sillage"]
         sea_m = report["models"]["seasonality"]
 
-        # Must substantially beat mean baseline
-        assert lon_m["test_rmse"] < lon_m["baseline_rmse"] * 0.90
-        assert sil_m["test_rmse"] < sil_m["baseline_rmse"] * 0.90
-        assert lon_m["test_r2"] >= 0.20
-        assert sil_m["test_r2"] >= 0.20
+        # Must substantially beat mean baseline (v2 targets with concentration + brand_grouped)
+        assert lon_m["test_rmse"] < lon_m["baseline_rmse"] * 0.75
+        assert sil_m["test_rmse"] < sil_m["baseline_rmse"] * 0.80
+        assert lon_m["test_r2"] >= 0.50
+        assert sil_m["test_r2"] >= 0.42
         assert sea_m["dominant_season_top1_accuracy"] >= 0.55
-        assert sea_m["dominant_daypart_accuracy"] >= 0.70
+        assert sea_m["dominant_daypart_accuracy"] >= 0.80
         assert lon_m["shap_additivity_max_error"] < 1e-4
         assert sil_m["shap_additivity_max_error"] < 1e-4
+        assert lon_m["noise_ceiling"]["sampling_r2_ceiling"] > 0.80
+        assert sil_m["noise_ceiling"]["sampling_r2_ceiling"] > 0.80
 
         # End-to-end load & single-perfume inference + exact TreeSHAP check
         schema = PerformanceFeatureSchema.from_dict(joblib.load(PERF_DIR / "feature_schema.joblib"))

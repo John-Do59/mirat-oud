@@ -102,6 +102,7 @@ def test_predict_performance_for_custom_olfactory_formula(client: TestClient) ->
         json={
             "olfactory_family": "amber_oriental",
             "gender": "unisex",
+            "concentration_type": "extrait",
             "is_oriental_house": True,
             "accords": {"oud": 100, "amber": 90, "warm spicy": 80, "sweet": 70},
             "top_notes": {"Saffron": 90, "Nutmeg": 60},
@@ -118,6 +119,7 @@ def test_predict_performance_for_custom_olfactory_formula(client: TestClient) ->
         json={
             "olfactory_family": "fresh_citrus",
             "gender": "unisex",
+            "concentration_type": "mist",
             "is_oriental_house": False,
             "accords": {"citrus": 100, "fresh": 90, "aquatic": 75},
             "top_notes": {"Lemon": 100, "Bergamot": 90},
@@ -134,6 +136,15 @@ def test_predict_performance_for_custom_olfactory_formula(client: TestClient) ->
     assert oud_data["sillage"]["score"] > citrus_data["sillage"]["score"]
     assert oud_data["seasonality"]["winter_pct"] > citrus_data["seasonality"]["winter_pct"]
     assert citrus_data["seasonality"]["summer_pct"] > oud_data["seasonality"]["summer_pct"]
+
+
+def test_get_dupes_supports_concentration_filter(client: TestClient) -> None:
+    # Creed Aventus (id=9828) filtered to Eau de Parfum oriental alternatives
+    resp = client.get("/api/v1/dupes/9828", params={"limit": 5, "concentration_type": "edp"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data["dupes"]) >= 1
+    assert all(d["concentration_type"] == "edp" for d in data["dupes"])
 
 
 def test_predict_performance_rejects_empty_payload(client: TestClient) -> None:
