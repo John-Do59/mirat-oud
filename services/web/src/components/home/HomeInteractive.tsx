@@ -226,8 +226,8 @@ export function HomeInteractive({
               <span className="font-semibold text-white">140 228 fragrances</span> pour dénicher les
               meilleures alternatives orientales en{" "}
               <span className="text-amber-200">Extrait</span> ou{" "}
-              <span className="text-amber-200">Eau de Parfum</span>, prédire leur tenue et révéler
-              l&apos;impact de chaque note grâce à notre{" "}
+              <span className="text-amber-200">Eau de Parfum</span>, prédire leur tenue et leur
+              sillage, et révéler l&apos;impact de chaque note grâce à notre{" "}
               <span className="text-white">IA olfactive</span>.
             </p>
 
@@ -281,7 +281,7 @@ export function HomeInteractive({
 
               {/* Live Instant Suggestions Dropdown */}
               {(suggestions.length > 0 || searching) && query.trim().length >= 2 && (
-                <div className="glass-panel absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl p-2">
+                <div className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-2">
                   {searching && suggestions.length === 0 ? (
                     <p className="px-4 py-3 text-xs text-slate-400">Recherche olfactive…</p>
                   ) : (

@@ -70,30 +70,45 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/*
- * Neo-Glassmorphism / Liquid Glass Dark Mode v2
- * - Multi-layer translucent blur & saturation
- * - Directional specular rim (bright top-left -> subtle bottom-right)
- * - Subtle crystalline micro-grain texture (prevents dark-mode banding)
- * - Soft dual-layer shadow overlay for floating depth
- */
-.glass-panel {
-  position: relative;
-  isolation: isolate;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.085) 0%,
-    rgba(19, 23, 36, 0.42) 48%,
-    rgba(255, 255, 255, 0.045) 100%
-  );
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
-    inset 0 -18px 34px -22px rgba(0, 0, 0, 0.72),
-    0 2px 10px -2px rgba(0, 0, 0, 0.55),
-    0 28px 70px -26px rgba(0, 0, 0, 0.88);
+@layer components {
+  /*
+   * Neo-Glassmorphism / Liquid Glass Dark Mode v2
+   * Wrapped in @layer components so Tailwind layout/positioning utilities (absolute, z-50, etc.) always take precedence.
+   */
+  .glass-panel {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.085) 0%,
+      rgba(19, 23, 36, 0.42) 48%,
+      rgba(255, 255, 255, 0.045) 100%
+    );
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+      inset 0 -18px 34px -22px rgba(0, 0, 0, 0.72),
+      0 2px 10px -2px rgba(0, 0, 0, 0.55),
+      0 28px 70px -26px rgba(0, 0, 0, 0.88);
+  }
+
+  /* Elevated floating autocomplete dropdown with crisp contrast above glass cards */
+  .glass-dropdown {
+    background: linear-gradient(
+      165deg,
+      rgba(18, 22, 36, 0.96) 0%,
+      rgba(10, 13, 22, 0.98) 100%
+    );
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 26px 70px -12px rgba(0, 0, 0, 0.96),
+      0 0 36px -14px rgba(245, 158, 11, 0.25);
+  }
 }
 
 /* Directional specular edge highlight */

@@ -35,6 +35,7 @@ import {
   getOrientalDupes,
   getPerfumeDetail,
   predictCustomFormula,
+  predictPerfumePerformance,
   searchPerfumes,
 } from "@/lib/api";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
@@ -169,6 +170,8 @@ export function PredictorClient() {
   const [refQuery, setRefQuery] = useState("");
   const [refSuggestions, setRefSuggestions] = useState<PerfumeSummary[]>([]);
   const [refSearching, setRefSearching] = useState(false);
+  const [refOpen, setRefOpen] = useState(false);
+  const [refActiveIdx, setRefActiveIdx] = useState(-1);
   const [selectedRef, setSelectedRef] = useState<PerfumeSummary | null>(null);
   const [refDupes, setRefDupes] = useState<DupeItem[]>([]);
   const [loadingRef, setLoadingRef] = useState(false);
@@ -177,8 +180,9 @@ export function PredictorClient() {
 
   useEffect(() => {
     const trimmed = refQuery.trim();
-    if (trimmed.length < 2) {
+    if (trimmed.length < 2 || selectedRef) {
       setRefSuggestions([]);
+      setRefActiveIdx(-1);
       return;
     }
     const timer = setTimeout(async () => {
@@ -186,25 +190,28 @@ export function PredictorClient() {
       try {
         const res = await searchPerfumes({ q: trimmed, limit: 6 });
         setRefSuggestions(res.items);
+        setRefActiveIdx(res.items.length > 0 ? 0 : -1);
       } catch {
         setRefSuggestions([]);
       } finally {
         setRefSearching(false);
       }
-    }, 220);
+    }, 180);
     return () => clearTimeout(timer);
-  }, [refQuery]);
+  }, [refQuery, selectedRef]);
 
   async function handleSelectReference(item: PerfumeSummary) {
     setSelectedRef(item);
     setRefQuery(`${item.name} — ${item.brand}`);
     setRefSuggestions([]);
+    setRefOpen(false);
     setLoadingRef(true);
     setError(null);
     try {
-      const [detail, dupesRes] = await Promise.all([
+      const [detail, dupesRes, predRes] = await Promise.all([
         getPerfumeDetail(item.perfume_id),
         getOrientalDupes(item.perfume_id, { limit: 4 }).catch(() => null),
+        predictPerfumePerformance(item.perfume_id, 8).catch(() => null),
       ]);
       if (detail) {
         setFamily(detail.olfactory_family);
@@ -231,6 +238,9 @@ export function PredictorClient() {
         );
       }
       setRefDupes(dupesRes?.dupes ?? []);
+      if (predRes) {
+        setPrediction(predRes);
+      }
     } finally {
       setLoadingRef(false);
     }
@@ -363,7 +373,7 @@ export function PredictorClient() {
         </div>
 
         {/* Reference Perfume Lookup -> Auto-fill Studio + Instant Oriental Dupes */}
-        <GlassCard padding="md" className="relative z-20 space-y-4 overflow-visible">
+        <GlassCard padding="md" className="relative z-30 space-y-4 overflow-visible">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-300/90">
@@ -393,31 +403,65 @@ export function PredictorClient() {
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-amber-300/80" />
             <input
               type="search"
+              role="combobox"
+              aria-expanded={refOpen && refQuery.trim().length >= 2}
+              aria-autocomplete="list"
               value={refQuery}
+              onFocus={() => setRefOpen(true)}
+              onBlur={() => setTimeout(() => setRefOpen(false), 200)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setRefOpen(false);
+                } else if (e.key === "ArrowDown" && refSuggestions.length > 0) {
+                  e.preventDefault();
+                  setRefActiveIdx((prev) => (prev + 1) % refSuggestions.length);
+                } else if (e.key === "ArrowUp" && refSuggestions.length > 0) {
+                  e.preventDefault();
+                  setRefActiveIdx((prev) => (prev <= 0 ? refSuggestions.length - 1 : prev - 1));
+                } else if (e.key === "Enter" && refActiveIdx >= 0 && refSuggestions[refActiveIdx]) {
+                  e.preventDefault();
+                  handleSelectReference(refSuggestions[refActiveIdx]);
+                }
+              }}
               onChange={(e) => {
                 setRefQuery(e.target.value);
+                setRefOpen(true);
                 if (selectedRef) setSelectedRef(null);
               }}
               placeholder="Tapez un parfum (ex. La Nuit de l'Homme Yves Saint Laurent, Bleu de Chanel, Aventus…)"
               className="glass-input w-full rounded-2xl pl-11 pr-4 py-3 text-sm placeholder:text-slate-400"
             />
 
-            {(refSuggestions.length > 0 || refSearching) && !selectedRef && refQuery.trim().length >= 2 && (
-              <div className="glass-panel absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-2xl p-2">
+            {refOpen && !selectedRef && refQuery.trim().length >= 2 && (
+              <div className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-2">
                 {refSearching && refSuggestions.length === 0 ? (
-                  <p className="px-4 py-2.5 text-xs text-slate-400">Recherche en cours…</p>
+                  <p className="flex items-center gap-2 px-4 py-3 text-xs text-slate-300">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-300" />
+                    Recherche dans les 140 228 fragrances…
+                  </p>
+                ) : refSuggestions.length === 0 ? (
+                  <p className="px-4 py-3 text-xs text-slate-400">
+                    Aucune référence trouvée pour « {refQuery.trim()} ». Essayez un nom ou une maison.
+                  </p>
                 ) : (
-                  <ul className="divide-y divide-white/[0.06]">
-                    {refSuggestions.map((item) => {
+                  <ul className="divide-y divide-white/[0.07]">
+                    {refSuggestions.map((item, idx) => {
                       const famTheme = OLFACTORY_THEMES[item.olfactory_family];
+                      const isHighlighted = idx === refActiveIdx;
                       return (
                         <li
                           key={item.perfume_id}
-                          className="flex items-center justify-between gap-3 rounded-xl px-3 py-2 hover:bg-white/[0.07] transition-colors"
+                          onMouseEnter={() => setRefActiveIdx(idx)}
+                          className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors ${
+                            isHighlighted ? "bg-amber-400/15" : "hover:bg-white/[0.08]"
+                          }`}
                         >
                           <button
                             type="button"
-                            onClick={() => handleSelectReference(item)}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              handleSelectReference(item);
+                            }}
                             className="min-w-0 flex-1 text-left cursor-pointer"
                           >
                             <p className="font-display text-lg font-medium text-white truncate">
@@ -439,10 +483,13 @@ export function PredictorClient() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => handleSelectReference(item)}
-                            className="shrink-0 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-400/25 cursor-pointer"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              handleSelectReference(item);
+                            }}
+                            className="shrink-0 rounded-full border border-amber-300/45 bg-amber-400/20 px-3 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-400/30 cursor-pointer"
                           >
-                            Charger &amp; Dupes
+                            Charger &amp; Estimer
                           </button>
                         </li>
                       );
@@ -584,7 +631,7 @@ export function PredictorClient() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div className="space-y-1.5">
                   <label htmlFor="pred-conc" className="block text-xs font-medium text-slate-200">
-                    Concentration (impact majeur sur la tenue)
+                    Concentration (impact majeur sur la tenue &amp; le sillage)
                   </label>
                   <select
                     id="pred-conc"
