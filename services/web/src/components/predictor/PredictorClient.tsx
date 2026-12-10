@@ -347,17 +347,33 @@ export function PredictorClient() {
       <AmbientOrbs family={family} />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 space-y-8">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-200">
+        {/* Editorial Hero Card — Oriental Perfumer's Organ */}
+        <div className="neo-visual-card group relative min-h-[210px] px-6 sm:px-8 py-7 sm:py-9 flex flex-col md:flex-row md:items-end justify-between gap-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/studio-perfumer-organ.webp"
+            alt="Laboratoire d'oud et orgue à parfums Mir'at Oud"
+            className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+          />
+          {/* Subtle left-to-right dark shadow overlay keeping the golden dropper luminous on the right */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07090f]/92 via-[#07090f]/68 to-[#07090f]/25"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07090f]/70 via-transparent to-transparent"
+          />
+
+          <div className="relative z-10 space-y-2.5 max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-[#07090f]/60 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-200 backdrop-blur-xl">
               <FlaskConical className="h-3.5 w-3.5" />
               Studio Prédictif IA • Laboratoire Olfactif
             </span>
-            <h1 className="font-display text-4xl sm:text-5xl font-medium tracking-[0.01em] text-white">
+            <h1 className="font-display text-4xl sm:text-5xl font-medium tracking-[0.01em] text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
               Simulez une <span className="italic text-gold-gradient">Formule Olfactive</span>
             </h1>
-            <p className="max-w-2xl text-sm text-slate-300">
+            <p className="text-sm text-slate-200/95">
               Composez votre pyramide, dosez les accords et choisissez la concentration (Extrait, EDP, Cologne…) pour estimer la tenue, le sillage, la saison idéale et le rôle de chaque ingrédient en temps réel.
             </p>
           </div>
@@ -365,7 +381,7 @@ export function PredictorClient() {
           <button
             type="button"
             onClick={resetFormula}
-            className="self-start md:self-auto inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-medium text-slate-300 hover:border-white/30 hover:text-white transition-colors cursor-pointer"
+            className="relative z-10 self-start md:self-auto inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#090c14]/70 px-4 py-2 text-xs font-medium text-slate-100 backdrop-blur-xl hover:border-amber-300/45 hover:text-amber-100 transition-colors cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Réinitialiser

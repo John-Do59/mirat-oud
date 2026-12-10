@@ -69,6 +69,8 @@ const SAAS_PILLARS = [
     ],
     href: "/parfum/84109#dupes-orientaux",
     cta: "Voir un duel en direct",
+    image: "/brand/hero-still-life.webp",
+    imageAlt: "Parfum oriental aux mystères d'ambre, oud, safran et rose de Taïf",
     icon: GitCompareArrows,
   },
   {
@@ -84,6 +86,8 @@ const SAAS_PILLARS = [
     ],
     href: "/predicteur",
     cta: "Ouvrir le Studio IA",
+    image: "/brand/studio-perfumer-organ.webp",
+    imageAlt: "Laboratoire d'oud aux lueurs dorées et pipette d'essence",
     icon: FlaskConical,
   },
   {
@@ -99,6 +103,8 @@ const SAAS_PILLARS = [
     ],
     href: "/garde-robe",
     cta: "Créer ma Garde-Robe",
+    image: "/brand/wardrobe-coffret-1.webp",
+    imageAlt: "Coffret de parfums orientaux en velours noir et arabesques dorées",
     icon: Heart,
   },
 ];
@@ -514,51 +520,73 @@ export function HomeInteractive({
           {SAAS_PILLARS.map((pillar) => {
             const Icon = pillar.icon;
             return (
-              <GlassCard
+              <div
                 key={pillar.num}
-                padding="lg"
-                hoverable
-                className="flex flex-col justify-between gap-6"
+                className="neo-visual-card group flex flex-col justify-between"
               >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-400/15 text-amber-200">
-                      <Icon className="h-5 w-5" />
+                {/* Top Editorial Visual with Soft Shadow Overlay */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={pillar.image}
+                    alt={pillar.imageAlt}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                  />
+                  {/* Subtle dark gradient shadow overlay preserving golden radiance */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090c14] via-[#090c14]/25 to-transparent"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 shadow-[inset_0_0_40px_rgba(0,0,0,0.45)]"
+                  />
+
+                  {/* Floating Pillar Badge & Icon */}
+                  <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-amber-300/40 bg-[#090c14]/65 text-amber-200 backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.65)]">
+                      <Icon className="h-4.5 w-4.5" />
                     </span>
-                    <span className="font-display text-3xl italic text-amber-300/40">
+                    <span className="rounded-full border border-white/15 bg-[#090c14]/65 px-3 py-1 font-display text-lg italic text-amber-200/90 backdrop-blur-xl">
                       {pillar.num}
                     </span>
                   </div>
-
-                  <div>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300/85">
-                      {pillar.badge}
-                    </span>
-                    <h3 className="font-display mt-1 text-2xl sm:text-[26px] font-medium leading-tight text-white">
-                      {pillar.title}
-                    </h3>
-                  </div>
-
-                  <p className="text-sm leading-relaxed text-slate-300">{pillar.description}</p>
-
-                  <ul className="space-y-2 pt-1">
-                    {pillar.highlights.map((item) => (
-                      <li key={item} className="flex items-start gap-2 text-xs text-slate-200">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-amber-300 mt-0.5" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
 
-                <Link
-                  href={pillar.href}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-200 hover:text-amber-100 border-t border-white/[0.08] pt-4 transition-colors"
-                >
-                  {pillar.cta}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </GlassCard>
+                {/* Card Body */}
+                <div className="flex flex-1 flex-col justify-between gap-6 p-6 sm:p-7 pt-4">
+                  <div className="space-y-3.5">
+                    <div>
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-300/90">
+                        {pillar.badge}
+                      </span>
+                      <h3 className="font-display mt-1 text-2xl sm:text-[26px] font-medium leading-tight text-white">
+                        {pillar.title}
+                      </h3>
+                    </div>
+
+                    <p className="text-sm leading-relaxed text-slate-300">{pillar.description}</p>
+
+                    <ul className="space-y-2 pt-1">
+                      {pillar.highlights.map((item) => (
+                        <li key={item} className="flex items-start gap-2 text-xs text-slate-200">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-amber-300 mt-0.5" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <Link
+                    href={pillar.href}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-200 hover:text-amber-100 border-t border-white/[0.08] pt-4 transition-colors"
+                  >
+                    {pillar.cta}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
             );
           })}
         </div>
@@ -749,13 +777,28 @@ export function HomeInteractive({
         </GlassCard>
       </section>
 
-      {/* 7. FINAL SAAS CONVERSION CTA */}
+      {/* 7. FINAL SAAS CONVERSION CTA — NOCTURNAL COLLECTOR COFFRET SHOWCASE */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-8">
-        <GlassCard
-          padding="lg"
-          className="relative overflow-hidden text-center py-12 sm:py-16"
-        >
-          <div className="mx-auto max-w-2xl space-y-5">
+        <div className="neo-visual-card group relative min-h-[380px] flex items-center justify-center text-center px-6 py-14 sm:py-18">
+          {/* Full-bleed nocturnal Oriental coffret visual */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/wardrobe-coffret-2.webp"
+            alt="Coffret nocturne Mir'at Oud aux arabesques dorées et croissant lunaire"
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+          />
+          {/* Balanced dark shadow overlay keeping lantern, moon & coffret luminous */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(7,9,15,0.68)_0%,rgba(7,9,15,0.82)_100%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07090f]/85 via-transparent to-[#07090f]/55"
+          />
+
+          <div className="relative z-10 mx-auto max-w-2xl space-y-5">
             <div className="flex justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -774,11 +817,11 @@ export function HomeInteractive({
             >
               مِرْآة العُود
             </span>
-            <h2 className="font-display text-3xl sm:text-5xl font-medium text-white leading-tight">
+            <h2 className="font-display text-3xl sm:text-5xl font-medium text-white leading-tight drop-shadow-[0_4px_18px_rgba(0,0,0,0.8)]">
               Prêt à découvrir votre prochaine{" "}
               <span className="italic text-gold-gradient">signature orientale</span> ?
             </h2>
-            <p className="text-sm sm:text-base text-slate-300">
+            <p className="text-sm sm:text-base text-slate-200/95">
               Créez votre Garde-Robe olfactive gratuite en 10 secondes ou testez dès maintenant le
               Studio Prédictif IA.
             </p>
@@ -792,14 +835,14 @@ export function HomeInteractive({
               </Link>
               <Link
                 href="/predicteur"
-                className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-7 py-3.5 text-sm font-medium text-white hover:border-amber-300/45 hover:text-amber-100 transition-all"
+                className="inline-flex items-center gap-2 rounded-full border border-white/22 bg-[#090c14]/65 px-7 py-3.5 text-sm font-medium text-white backdrop-blur-xl hover:border-amber-300/50 hover:text-amber-100 transition-all"
               >
                 <FlaskConical className="h-4 w-4 text-amber-300" />
                 Lancer le Studio Prédictif IA
               </Link>
             </div>
           </div>
-        </GlassCard>
+        </div>
       </section>
     </div>
   );

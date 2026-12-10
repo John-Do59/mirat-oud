@@ -161,11 +161,22 @@ export function WardrobeClient({
       <AmbientOrbs family={favoriteFamily} />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 space-y-8">
-        {/* Header Glass Panel */}
-        <GlassCard padding="lg" className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
+        {/* Header Neo-Visual Coffret Banner */}
+        <div className="neo-visual-card group relative px-6 sm:px-8 py-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/wardrobe-coffret-1.webp"
+            alt="Écrin de collectionneur Mir'at Oud"
+            className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07090f]/92 via-[#07090f]/70 to-[#07090f]/45"
+          />
+
+          <div className="relative z-10 space-y-2">
             <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur-xl"
               style={{
                 backgroundColor: theme.badgeBg,
                 border: `1px solid ${theme.badgeBorder}`,
@@ -175,34 +186,34 @@ export function WardrobeClient({
               <Sparkles className="h-3 w-3" />
               Signature : {theme.labelFr}
             </span>
-            <h1 className="font-display text-4xl sm:text-5xl font-medium text-white">
+            <h1 className="font-display text-4xl sm:text-5xl font-medium text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
               Garde-Robe de{" "}
               <span className="text-gold-gradient">
                 {displayName.trim() || userEmail.split("@")[0]}
               </span>
             </h1>
-            <p className="text-xs text-slate-400">{userEmail}</p>
+            <p className="text-xs text-slate-300">{userEmail}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="relative z-10 flex flex-wrap items-center gap-3">
             <div className="glass-capsule rounded-2xl px-4 py-2.5 text-center">
               <p className="text-xl font-bold text-white">{perfumes.length}</p>
-              <p className="text-[11px] text-slate-400">Parfums</p>
+              <p className="text-[11px] text-slate-300">Parfums</p>
             </div>
             <div className="glass-capsule rounded-2xl px-4 py-2.5 text-center">
               <p className="text-xl font-bold text-amber-200">{dupes.length}</p>
-              <p className="text-[11px] text-slate-400">Dupes sauvés</p>
+              <p className="text-[11px] text-slate-300">Dupes sauvés</p>
             </div>
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2.5 text-xs font-medium text-slate-200 hover:border-rose-400/45 hover:text-rose-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#090c14]/70 px-4 py-2.5 text-xs font-medium text-slate-100 backdrop-blur-xl hover:border-rose-400/45 hover:text-rose-200 transition-colors cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
               Déconnexion
             </button>
           </div>
-        </GlassCard>
+        </div>
 
         {/* Navigation Tabs */}
         <div className="flex flex-wrap items-center gap-2">

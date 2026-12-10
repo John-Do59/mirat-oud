@@ -100,8 +100,40 @@ export function AuthForm({ nextPath }: AuthFormProps) {
     <div className="relative">
       <AmbientOrbs family="amber_oriental" />
 
-      <div className="mx-auto max-w-md px-4 sm:px-6 pb-20 pt-4">
-        <GlassCard padding="lg" className="space-y-6">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 pb-20 pt-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Left Editorial Visual Showcase Card */}
+          <div className="neo-visual-card group lg:col-span-6 relative min-h-[240px] lg:min-h-[540px] flex flex-col justify-end p-7 sm:p-8">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/wardrobe-coffret-2.webp"
+              alt="Coffret nocturne Mir'at Oud aux arabesques dorées"
+              className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.04]"
+            />
+            {/* Soft bottom-up dark shadow overlay */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07090f]/95 via-[#07090f]/35 to-transparent"
+            />
+            <div className="relative z-10 space-y-2.5">
+              <span
+                lang="ar"
+                dir="rtl"
+                className="font-arabic text-arabic-gold block text-3xl"
+              >
+                مِرْآة العُود
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl font-medium text-white leading-tight">
+                Votre écrin olfactif <span className="italic text-gold-gradient">personnel</span>
+              </h2>
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-200/90 max-w-md">
+                Conservez vos flacons favoris, vos duels de dupes orientaux et retrouvez votre signature olfactive sur tous vos appareils.
+              </p>
+            </div>
+          </div>
+
+          {/* Right Auth Glass Card */}
+          <GlassCard padding="lg" className="lg:col-span-6 space-y-6 flex flex-col justify-center">
           <div className="text-center space-y-3">
             <div className="flex flex-col items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -306,6 +338,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
             </Link>
           </p>
         </GlassCard>
+        </div>
       </div>
     </div>
   );
