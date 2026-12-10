@@ -16,7 +16,7 @@ export function BrandTitle({ size = "nav", showSubtitle = false }: BrandTitlePro
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/mirat-oud-medallion.webp"
+            src="/brand/mirat-oud-medallion.webp?v=2"
             alt="Médaillon officiel Mir'at Oud — مِرْآة العُود"
             width={136}
             height={136}
@@ -53,7 +53,7 @@ export function BrandTitle({ size = "nav", showSubtitle = false }: BrandTitlePro
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/brand/mirat-oud-medallion-256.webp"
+          src="/brand/mirat-oud-medallion-256.webp?v=2"
           alt="Emblème Mir'at Oud"
           width={44}
           height={44}

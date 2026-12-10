@@ -193,7 +193,7 @@ export function HomeInteractive({
             />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brand/mirat-oud-medallion.webp"
+              src="/brand/mirat-oud-medallion.webp?v=2"
               alt="Emblème officiel Mir'at Oud — مِرْآة العُود"
               width={148}
               height={148}
@@ -802,7 +802,7 @@ export function HomeInteractive({
             <div className="flex justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/brand/mirat-oud-medallion-256.webp"
+                src="/brand/mirat-oud-medallion-256.webp?v=2"
                 alt="Emblème Mir'at Oud"
                 width={84}
                 height={84}

@@ -59,7 +59,7 @@ export default function RootLayout({
               <div className="flex items-center gap-2.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/brand/mirat-oud-medallion-256.webp"
+                  src="/brand/mirat-oud-medallion-256.webp?v=2"
                   alt="Mir'at Oud"
                   width={28}
                   height={28}

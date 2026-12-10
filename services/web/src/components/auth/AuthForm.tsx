@@ -15,7 +15,6 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
 import { GlassCard } from "@/components/glass/GlassCard";
-import { BrandTitle } from "@/components/branding/BrandTitle";
 
 interface AuthFormProps {
   nextPath?: string;
@@ -138,13 +137,25 @@ export function AuthForm({ nextPath }: AuthFormProps) {
             <div className="flex flex-col items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/brand/mirat-oud-medallion-256.webp"
+                src="/brand/mirat-oud-medallion-256.webp?v=2"
                 alt="Emblème officiel Mir'at Oud"
                 width={84}
                 height={84}
                 className="h-20 w-20 rounded-full object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.85)]"
               />
-              <BrandTitle size="nav" />
+              <div className="flex flex-col items-center leading-none">
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-display text-2xl font-medium tracking-[0.02em] text-white">
+                    Mir&apos;at <span className="italic text-amber-200/95">Oud</span>
+                  </span>
+                  <span lang="ar" dir="rtl" className="font-arabic text-arabic-gold text-xl">
+                    مِرْآة العُود
+                  </span>
+                </div>
+                <span className="mt-1 text-[9px] uppercase tracking-[0.26em] text-slate-400">
+                  by Mory AI Labs
+                </span>
+              </div>
             </div>
             <p className="text-xs text-slate-300">
               Synchronisez votre Garde-Robe olfactive et vos comparaisons de dupes orientaux en toute sécurité sur tous vos appareils.
