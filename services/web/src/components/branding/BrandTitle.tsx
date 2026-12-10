@@ -9,6 +9,20 @@ export function BrandTitle({ size = "nav", showSubtitle = false }: BrandTitlePro
   if (size === "hero") {
     return (
       <div className="flex flex-col items-center text-center">
+        <div className="relative mb-4">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-4 rounded-full bg-amber-400/20 blur-2xl"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/mirat-oud-medallion.webp"
+            alt="Médaillon officiel Mir'at Oud — مِرْآة العُود"
+            width={136}
+            height={136}
+            className="relative z-10 h-28 w-28 sm:h-36 sm:w-36 rounded-full object-contain drop-shadow-[0_18px_38px_rgba(0,0,0,0.85)]"
+          />
+        </div>
         <span
           lang="ar"
           dir="rtl"
@@ -31,32 +45,20 @@ export function BrandTitle({ size = "nav", showSubtitle = false }: BrandTitlePro
 
   return (
     <div className="flex items-center gap-3 group">
-      {/* Minimalist glowing mirror-drop emblem */}
-      <span
-        aria-hidden="true"
-        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-amber-300/30 bg-gradient-to-br from-amber-400/20 via-amber-600/10 to-transparent shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_0_22px_-4px_rgba(251,191,36,0.45)]"
-      >
-        <svg viewBox="0 0 28 28" className="h-5 w-5" fill="none">
-          <path
-            d="M14 3.2C14 3.2 7.5 11.4 7.5 16.7C7.5 20.5 10.4 23.6 14 23.6C17.6 23.6 20.5 20.5 20.5 16.7C20.5 11.4 14 3.2 14 3.2Z"
-            stroke="url(#miratGold)"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M11.6 16.5C11.6 14.3 13 11.9 14 10.4"
-            stroke="#FDE68A"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            opacity="0.85"
-          />
-          <defs>
-            <linearGradient id="miratGold" x1="8" y1="4" x2="20" y2="23" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#FEF3C7" />
-              <stop offset="0.5" stopColor="#FBBF24" />
-              <stop offset="1" stopColor="#D97706" />
-            </linearGradient>
-          </defs>
-        </svg>
+      {/* Official circular gold crescent, oud & Arabic calligraphy medallion */}
+      <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-full bg-amber-400/20 blur-md opacity-70 transition-opacity duration-300 group-hover:opacity-100"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/mirat-oud-medallion-256.webp"
+          alt="Emblème Mir'at Oud"
+          width={44}
+          height={44}
+          className="relative z-10 h-11 w-11 rounded-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.75)] transition-transform duration-300 group-hover:scale-105"
+        />
       </span>
       <div className="flex flex-col leading-none">
         <div className="flex items-baseline gap-2.5">

@@ -179,6 +179,22 @@ export function HomeInteractive({
           transition={{ duration: 0.5 }}
           className="flex flex-col items-center text-center mt-2 mb-12 sm:mb-16"
         >
+          {/* Official Circular Oriental Medallion (Crescent Moon, Oud & Gold Arabic Calligraphy) */}
+          <div className="relative mb-5">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-5 rounded-full bg-amber-400/20 blur-3xl"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/mirat-oud-medallion.webp"
+              alt="Emblème officiel Mir'at Oud — مِرْآة العُود"
+              width={148}
+              height={148}
+              className="relative z-10 h-28 w-28 sm:h-36 sm:w-36 md:h-40 md:w-40 rounded-full object-contain drop-shadow-[0_22px_46px_rgba(0,0,0,0.88)]"
+            />
+          </div>
+
           <span
             lang="ar"
             dir="rtl"
@@ -740,6 +756,17 @@ export function HomeInteractive({
           className="relative overflow-hidden text-center py-12 sm:py-16"
         >
           <div className="mx-auto max-w-2xl space-y-5">
+            <div className="flex justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/mirat-oud-medallion-256.webp"
+                alt="Emblème Mir'at Oud"
+                width={84}
+                height={84}
+                loading="lazy"
+                className="h-20 w-20 rounded-full object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.85)]"
+              />
+            </div>
             <span
               lang="ar"
               dir="rtl"

@@ -57,6 +57,15 @@ export default function RootLayout({
           <footer className="mt-24 border-t border-white/[0.08] bg-[#06080e]/75 backdrop-blur-2xl">
             <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-6 py-8 text-xs text-slate-400">
               <div className="flex items-center gap-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/mirat-oud-medallion-256.webp"
+                  alt="Mir'at Oud"
+                  width={28}
+                  height={28}
+                  loading="lazy"
+                  className="h-7 w-7 rounded-full object-contain"
+                />
                 <span className="font-display text-base font-medium tracking-wide text-slate-100">
                   Mir&apos;at Oud
                 </span>

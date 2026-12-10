@@ -102,8 +102,16 @@ export function AuthForm({ nextPath }: AuthFormProps) {
 
       <div className="mx-auto max-w-md px-4 sm:px-6 pb-20 pt-4">
         <GlassCard padding="lg" className="space-y-6">
-          <div className="text-center space-y-2">
-            <div className="flex justify-center">
+          <div className="text-center space-y-3">
+            <div className="flex flex-col items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/mirat-oud-medallion-256.webp"
+                alt="Emblème officiel Mir'at Oud"
+                width={84}
+                height={84}
+                className="h-20 w-20 rounded-full object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.85)]"
+              />
               <BrandTitle size="nav" />
             </div>
             <p className="text-xs text-slate-300">
