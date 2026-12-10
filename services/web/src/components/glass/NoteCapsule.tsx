@@ -212,7 +212,7 @@ const TIER_RING: Record<string, string> = {
  * Maps any of the 2,582 catalog note slugs to our 14 curated haute parfumerie
  * transparent-background studio macro WebP cutouts (zero 404s, uniform luxury lighting).
  */
-function resolveStudioIngredientPath(slug: string, originalPath: string): string {
+function resolveStudioIngredientPath(slug: string): string | null {
   const s = slug.toLowerCase();
 
   if (/(oud|agarwood|akigalawood|ebony|palisander)/.test(s)) return "/ingredients/oud.webp";
@@ -229,8 +229,10 @@ function resolveStudioIngredientPath(slug: string, originalPath: string): string
   if (/(bergamot|lemon|lime|citron|yuzu|grapefruit|mandarin|orange|citrus|petitgrain)/.test(s)) {
     return "/ingredients/bergamot.webp";
   }
-  if (/(cinnamon|nutmeg|clove|anise|spic)/.test(s)) return "/ingredients/cinnamon.webp";
-  if (/(cardamom|coriander|juniper|pistachio)/.test(s)) return "/ingredients/cardamom.webp";
+  if (/(cinnamon|nutmeg|clove|anise|caraway|cumin|spic)/.test(s)) return "/ingredients/cinnamon.webp";
+  if (/(cardamom|coriander|juniper|pistachio|fennel|sage|basil|mint|herbal|green)/.test(s)) {
+    return "/ingredients/cardamom.webp";
+  }
   if (/(tonka|cacao|chocolate|coffee|hazelnut|almond|date|dried-fruit|chestnut)/.test(s)) {
     return "/ingredients/tonka-bean.webp";
   }
@@ -248,17 +250,17 @@ function resolveStudioIngredientPath(slug: string, originalPath: string): string
     return "/ingredients/musk.webp";
   }
 
-  return originalPath;
+  return null;
 }
 
 /**
  * Frosted glass capsule containing a floating transparent-background studio macro ingredient visual.
- * Uses `/ingredients/<slug>.webp` studio cutouts with smart alias mapping and luminous SVG fallback.
+ * Maps to our 14 verified studio cutouts (zero 404 requests) with luminous SVG fallback for rare notes.
  */
 export function NoteCapsule({ note, tier = "base", showWeight = true }: NoteCapsuleProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const facet = getNoteFacetLabel(note.slug);
-  const resolvedSrc = resolveStudioIngredientPath(note.slug, note.asset_path);
+  const resolvedSrc = resolveStudioIngredientPath(note.slug);
 
   return (
     <div
@@ -270,7 +272,7 @@ export function NoteCapsule({ note, tier = "base", showWeight = true }: NoteCaps
           aria-hidden="true"
           className="pointer-events-none absolute inset-2 rounded-full bg-amber-300/[0.08] blur-lg transition-opacity duration-300 group-hover:opacity-100 opacity-60"
         />
-        {!imgFailed ? (
+        {resolvedSrc && !imgFailed ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={resolvedSrc}

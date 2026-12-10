@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
@@ -179,12 +178,7 @@ export function HomeInteractive({
       {/* 1. HERO SAAS — GRAND TITRE BILINGUE + SPLIT EDITORIAL + LIVE PRODUCT SHOWCASE */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-14">
         {/* Grand Brand Masthead right below the Liquid Glass navbar */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="flex flex-col items-center text-center mt-2 mb-12 sm:mb-16"
-        >
+        <div className="flex flex-col items-center text-center mt-2 mb-12 sm:mb-16">
           {/* Official Circular Oriental Medallion (Crescent Moon, Oud & Gold Arabic Calligraphy) */}
           <div className="relative mb-5">
             <div
@@ -218,16 +212,11 @@ export function HomeInteractive({
             </span>
             <span className="h-px w-12 sm:w-20 bg-gradient-to-l from-transparent to-amber-300/55" />
           </div>
-        </motion.div>
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* LEFT: Clear SaaS Value Proposition + Instant Search */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.08 }}
-            className="lg:col-span-7 space-y-6"
-          >
+          <div className="lg:col-span-7 space-y-6">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-400/12 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-200">
                 <Sparkles className="h-3.5 w-3.5" />
@@ -368,15 +357,10 @@ export function HomeInteractive({
                 ))}
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* RIGHT: Interactive Neo-Glass Product Showcase (Shows what the SaaS actually does) */}
-          <motion.div
-            initial={{ opacity: 0, y: 22 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.1 }}
-            className="lg:col-span-5"
-          >
+          <div className="lg:col-span-5">
             <GlassCard padding="lg" className="space-y-5">
               {/* Showcase Header */}
               <div className="flex items-center justify-between gap-2 border-b border-white/[0.09] pb-3.5">
@@ -484,7 +468,7 @@ export function HomeInteractive({
                 </Link>
               </div>
             </GlassCard>
-          </motion.div>
+          </div>
         </div>
 
         {/* 2. KEY METRICS CREDIBILITY BAR */}
