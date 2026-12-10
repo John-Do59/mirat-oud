@@ -47,6 +47,7 @@ async def search_perfumes(
     brand: str | None = Query(default=None, max_length=80),
     min_year: int | None = Query(default=None, ge=1700, le=2030),
     max_year: int | None = Query(default=None, ge=1700, le=2030),
+    max_price_eur: float | None = Query(default=None, ge=5.0, le=1000.0),
     sort_by: Literal["popularity", "rating", "longevity", "sillage", "year"] = Query(default="popularity"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -70,6 +71,7 @@ async def search_perfumes(
             "brand": brand,
             "min_year": min_year,
             "max_year": max_year,
+            "max_price_eur": max_price_eur,
             "sort_by": sort_by,
             "limit": limit,
             "offset": offset,
@@ -89,6 +91,7 @@ async def search_perfumes(
         brand=brand,
         min_year=min_year,
         max_year=max_year,
+        max_price_eur=max_price_eur,
         sort_by=sort_by,
         limit=limit,
         offset=offset,
@@ -184,18 +187,20 @@ async def get_perfume_dupes(
     min_similarity: float = Query(default=0.0, ge=0.0, le=1.0),
     olfactory_family: OlfactoryFamily | None = Query(default=None),
     concentration_type: ConcentrationType | None = Query(default=None),
+    max_price_eur: float | None = Query(default=None, ge=5.0, le=1000.0),
     repo: DuckDBCatalogRepository = Depends(get_catalog_repo),
     ml_client: MLServiceClient = Depends(get_ml_client),
     cache: RedisCache = Depends(get_cache),
 ) -> PerfumeDupesResponse:
     key = _cache_key(
-        "perfume_dupes",
+        "perfume_dupes_v3",
         {
             "perfume_id": perfume_id,
             "limit": limit,
             "min_similarity": min_similarity,
             "olfactory_family": olfactory_family,
             "concentration_type": concentration_type,
+            "max_price_eur": max_price_eur,
         },
     )
     cached = await cache.get_json(key)
@@ -217,6 +222,7 @@ async def get_perfume_dupes(
             min_similarity=min_similarity,
             olfactory_family=olfactory_family,
             concentration_type=concentration_type,
+            max_price_eur=max_price_eur,
         )
     except MLServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc

@@ -44,6 +44,7 @@ services/ml-pipeline/data/processed/*
 services/ml-pipeline/models/*
 !services/ml-pipeline/models/.gitkeep
 *.csv
+!services/ml-pipeline/data/reference/*.csv
 *.jsonl
 *.parquet
 *.duckdb

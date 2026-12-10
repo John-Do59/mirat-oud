@@ -34,6 +34,7 @@ class FakeMLClient:
         min_similarity: float = 0.0,
         olfactory_family: str | None = None,
         concentration_type: str | None = None,
+        max_price_eur: float | None = None,
     ) -> dict[str, Any]:
         return {
             "reference_perfume_id": perfume_id,

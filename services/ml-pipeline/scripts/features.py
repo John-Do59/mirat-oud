@@ -1,4 +1,4 @@
-"""Shared olfactory feature engineering for Mir'at Oud similarity & CatBoost v2 models.
+"""Shared olfactory feature engineering for Mir'at Oud similarity & CatBoost v3 models.
 
 Guarantees identical feature extraction between offline training (`ml-pipeline`)
 and online inference (`ml-service`), preventing training-serving skew.
@@ -8,14 +8,15 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from build_silver import normalize_text, slugify
-from config import OLFACTORY_FAMILIES, PYRAMID_WEIGHTS
+from config import NOTES_TAXONOMY_PATH, OLFACTORY_FAMILIES, PYRAMID_WEIGHTS
+from taxonomy import NoteTaxonomy, load_taxonomy
 
 CONCENTRATION_TYPES: tuple[str, ...] = (
     "extrait",
@@ -46,6 +47,7 @@ STRUCTURAL_NUMERIC_FEATURES = (
     "base_note_share",
     "top_note_share",
     "max_accord_strength",
+    "mean_note_volatility",
     "has_tiered_notes",
     "release_year_filled",
 )
@@ -111,6 +113,55 @@ def compute_pyramid_note_weights(
     return slug_weights, slug_display
 
 
+def compute_canonical_note_weights_and_volatility(
+    top_notes: dict[str, float],
+    middle_notes: dict[str, float],
+    base_notes: dict[str, float],
+    flat_notes: dict[str, float],
+    taxonomy: NoteTaxonomy,
+    notes_voted: bool | None = None,
+    pyramid_weights: dict[str, float] = PYRAMID_WEIGHTS,
+) -> tuple[dict[str, float], float]:
+    """Compute pyramid-weighted canonical concept strengths and weighted mean volatility."""
+    tiers = (
+        ("base", base_notes),
+        ("middle", middle_notes),
+        ("top", top_notes),
+        ("flat", flat_notes),
+    )
+    if notes_voted is None:
+        notes_voted = any(w > 0.0 for _, d in tiers for w in d.values())
+
+    canon_weights: dict[str, float] = {}
+    vol_num = 0.0
+    vol_den = 0.0
+
+    for tier_name, tier_dict in tiers:
+        tier_mult = pyramid_weights[tier_name]
+        for raw_name, raw_weight in tier_dict.items():
+            resolved = taxonomy.resolve(raw_name)
+            if notes_voted:
+                comm_factor = 0.25 + 0.75 * (max(0.0, min(100.0, float(raw_weight))) / 100.0)
+            else:
+                comm_factor = 0.65
+            combined = tier_mult * comm_factor
+
+            vol_num += combined * resolved.volatility_score
+            vol_den += combined
+
+            if resolved.is_mapped:
+                cid = resolved.canonical_id
+                if cid in canon_weights:
+                    canon_weights[cid] = max(canon_weights[cid], combined) + 0.15 * min(
+                        canon_weights[cid], combined
+                    )
+                else:
+                    canon_weights[cid] = combined
+
+    mean_vol = (vol_num / vol_den) if vol_den > 0.0 else 0.50
+    return canon_weights, float(mean_vol)
+
+
 def compute_accord_weights(accords: dict[str, float]) -> dict[str, float]:
     """Normalize accord strengths from [0, 100] into [0, 1]."""
     out: dict[str, float] = {}
@@ -127,7 +178,7 @@ def compute_accord_weights(accords: dict[str, float]) -> dict[str, float]:
 
 @dataclass
 class PerformanceFeatureSchema:
-    """Ordered schema persisted alongside CatBoost v2 models for SHAP & serving."""
+    """Ordered schema persisted alongside CatBoost v3 models for SHAP & serving."""
 
     accord_vocab: list[str]
     note_vocab: list[str]
@@ -137,22 +188,37 @@ class PerformanceFeatureSchema:
     categorical_features: list[str]
     human_labels: dict[str, str]
     median_release_year: float
+    canon_vocab: list[str] = field(default_factory=list)
+    taxonomy_payload: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "accord_vocab": self.accord_vocab,
             "note_vocab": self.note_vocab,
+            "canon_vocab": self.canon_vocab,
             "known_brands": self.known_brands,
             "note_display_names": self.note_display_names,
             "feature_names": self.feature_names,
             "categorical_features": self.categorical_features,
             "human_labels": self.human_labels,
             "median_release_year": self.median_release_year,
+            "taxonomy_payload": self.taxonomy_payload,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PerformanceFeatureSchema:
-        return cls(**data)
+        return cls(
+            accord_vocab=list(data["accord_vocab"]),
+            note_vocab=list(data["note_vocab"]),
+            known_brands=list(data["known_brands"]),
+            note_display_names=dict(data["note_display_names"]),
+            feature_names=list(data["feature_names"]),
+            categorical_features=list(data["categorical_features"]),
+            human_labels=dict(data["human_labels"]),
+            median_release_year=float(data["median_release_year"]),
+            canon_vocab=list(data.get("canon_vocab") or []),
+            taxonomy_payload=data.get("taxonomy_payload"),
+        )
 
 
 def fit_performance_feature_schema(
@@ -162,7 +228,10 @@ def fit_performance_feature_schema(
     min_brand_count: int = 5,
     include_brand: bool = True,
 ) -> PerformanceFeatureSchema:
-    """Fit accord, canonical note, and known-brand vocabularies strictly on the training split."""
+    """Fit accord, note, canonical concept, and brand vocabularies strictly on the training split."""
+    taxonomy = load_taxonomy(NOTES_TAXONOMY_PATH)
+    taxonomy_payload = json.loads(NOTES_TAXONOMY_PATH.read_text(encoding="utf-8"))
+
     accord_counts: Counter[str] = Counter()
     note_counts: Counter[str] = Counter()
     note_display_counts: dict[str, Counter[str]] = {}
@@ -184,6 +253,7 @@ def fit_performance_feature_schema(
 
     accord_vocab = [name for name, _ in accord_counts.most_common(top_n_accords)]
     note_vocab = [slug for slug, _ in note_counts.most_common(top_n_notes)]
+    canon_vocab = sorted(taxonomy.by_id.keys())
     note_display_names = {
         slug: note_display_counts[slug].most_common(1)[0][0]
         for slug in note_vocab
@@ -200,11 +270,13 @@ def fit_performance_feature_schema(
         else [c for c in CATEGORICAL_FEATURES if c != "brand_grouped"]
     )
     accord_cols = [f"accord:{name}" for name in accord_vocab]
+    canon_cols = [f"canon:{cid}" for cid in canon_vocab]
     note_cols = [f"note:{slug}" for slug in note_vocab]
     feature_names = (
         cat_features
         + list(STRUCTURAL_NUMERIC_FEATURES)
         + accord_cols
+        + canon_cols
         + note_cols
     )
 
@@ -222,11 +294,15 @@ def fit_performance_feature_schema(
         "base_note_share": "Part des notes de fond (%)",
         "top_note_share": "Part des notes de tête (%)",
         "max_accord_strength": "Intensité accord dominant",
+        "mean_note_volatility": "Volatilité moyenne de la formule",
         "has_tiered_notes": "Pyramide structurée",
         "release_year_filled": "Année de sortie",
     }
     for acc in accord_vocab:
         human_labels[f"accord:{acc}"] = f"Accord : {acc.title()}"
+    for cid in canon_vocab:
+        entry = taxonomy.by_id[cid]
+        human_labels[f"canon:{cid}"] = f"Famille de note : {entry.label_fr}"
     for slug in note_vocab:
         human_labels[f"note:{slug}"] = f"Note : {note_display_names[slug]}"
 
@@ -236,12 +312,14 @@ def fit_performance_feature_schema(
     return PerformanceFeatureSchema(
         accord_vocab=accord_vocab,
         note_vocab=note_vocab,
+        canon_vocab=canon_vocab,
         known_brands=known_brands,
         note_display_names=note_display_names,
         feature_names=feature_names,
         categorical_features=cat_features,
         human_labels=human_labels,
         median_release_year=median_year,
+        taxonomy_payload=taxonomy_payload,
     )
 
 
@@ -249,16 +327,20 @@ def build_performance_feature_frame(
     df: pd.DataFrame,
     schema: PerformanceFeatureSchema,
 ) -> pd.DataFrame:
-    """Transform a Gold-formatted DataFrame into the exact CatBoost v2 feature matrix."""
+    """Transform a Gold-formatted DataFrame into the exact CatBoost v3 feature matrix."""
     n_rows = len(df)
     n_accords = len(schema.accord_vocab)
+    n_canon = len(schema.canon_vocab)
     n_notes = len(schema.note_vocab)
 
+    taxonomy = load_taxonomy(NOTES_TAXONOMY_PATH)
     accord_to_idx = {name: i for i, name in enumerate(schema.accord_vocab)}
+    canon_to_idx = {cid: i for i, cid in enumerate(schema.canon_vocab)}
     note_to_idx = {slug: i for i, slug in enumerate(schema.note_vocab)}
     known_brand_set = set(schema.known_brands)
 
     accord_mat = np.zeros((n_rows, n_accords), dtype=np.float32)
+    canon_mat = np.zeros((n_rows, n_canon), dtype=np.float32)
     note_mat = np.zeros((n_rows, n_notes), dtype=np.float32)
     top_counts = np.zeros(n_rows, dtype=np.int32)
     mid_counts = np.zeros(n_rows, dtype=np.int32)
@@ -266,6 +348,7 @@ def build_performance_feature_frame(
     base_shares = np.zeros(n_rows, dtype=np.float32)
     top_shares = np.zeros(n_rows, dtype=np.float32)
     max_acc_strengths = np.zeros(n_rows, dtype=np.float32)
+    mean_volatilities = np.full(n_rows, 0.50, dtype=np.float32)
 
     for i, row in enumerate(df.itertuples(index=False)):
         accords = compute_accord_weights(parse_json_dict(row.accords_json))
@@ -289,13 +372,22 @@ def build_performance_feature_frame(
             base_shares[i] = bc / tiered_sum
             top_shares[i] = tc / tiered_sum
 
-        note_w, _ = compute_pyramid_note_weights(
-            t_d, m_d, b_d, f_d, notes_voted=bool(row.notes_voted)
-        )
+        voted = bool(row.notes_voted)
+        note_w, _ = compute_pyramid_note_weights(t_d, m_d, b_d, f_d, notes_voted=voted)
         for slug, val in note_w.items():
             j = note_to_idx.get(slug)
             if j is not None:
                 note_mat[i, j] = val
+
+        if n_canon > 0 or "mean_note_volatility" in schema.feature_names:
+            c_w, m_vol = compute_canonical_note_weights_and_volatility(
+                t_d, m_d, b_d, f_d, taxonomy=taxonomy, notes_voted=voted
+            )
+            mean_volatilities[i] = m_vol
+            for cid, val in c_w.items():
+                j = canon_to_idx.get(cid)
+                if j is not None:
+                    canon_mat[i, j] = val
 
     olf_fam = (
         df["olfactory_family"]
@@ -343,6 +435,7 @@ def build_performance_feature_frame(
         "base_note_share": base_shares,
         "top_note_share": top_shares,
         "max_accord_strength": max_acc_strengths,
+        "mean_note_volatility": mean_volatilities,
         "has_tiered_notes": df["has_tiered_notes"].astype(np.int8).to_numpy(),
         "release_year_filled": years,
     }
@@ -361,9 +454,13 @@ def build_performance_feature_frame(
             dtype=object,
         )
 
-    base_df = pd.DataFrame(base_dict)
-    accord_df = pd.DataFrame(accord_mat, columns=[f"accord:{a}" for a in schema.accord_vocab])
-    note_df = pd.DataFrame(note_mat, columns=[f"note:{n}" for n in schema.note_vocab])
+    frames = [
+        pd.DataFrame(base_dict),
+        pd.DataFrame(accord_mat, columns=[f"accord:{a}" for a in schema.accord_vocab]),
+    ]
+    if n_canon > 0:
+        frames.append(pd.DataFrame(canon_mat, columns=[f"canon:{c}" for c in schema.canon_vocab]))
+    frames.append(pd.DataFrame(note_mat, columns=[f"note:{n}" for n in schema.note_vocab]))
 
-    result = pd.concat([base_df, accord_df, note_df], axis=1)
+    result = pd.concat(frames, axis=1)
     return result[schema.feature_names]

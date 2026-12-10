@@ -253,14 +253,39 @@ function resolveStudioIngredientPath(slug: string): string | null {
   return null;
 }
 
+const VERIFIED_STUDIO_ASSETS = new Set([
+  "/ingredients/oud.webp",
+  "/ingredients/amber.webp",
+  "/ingredients/vanilla.webp",
+  "/ingredients/saffron.webp",
+  "/ingredients/rose.webp",
+  "/ingredients/bergamot.webp",
+  "/ingredients/cinnamon.webp",
+  "/ingredients/cardamom.webp",
+  "/ingredients/tonka-bean.webp",
+  "/ingredients/incense.webp",
+  "/ingredients/sandalwood.webp",
+  "/ingredients/tobacco.webp",
+  "/ingredients/jasmine.webp",
+  "/ingredients/musk.webp",
+]);
+
 /**
  * Frosted glass capsule containing a floating transparent-background studio macro ingredient visual.
- * Maps to our 14 verified studio cutouts (zero 404 requests) with luminous SVG fallback for rare notes.
+ * Uses canonical French taxonomy metadata from the catalog API with zero-404 verified studio cutouts.
  */
 export function NoteCapsule({ note, tier = "base", showWeight = true }: NoteCapsuleProps) {
   const [imgFailed, setImgFailed] = useState(false);
-  const facet = getNoteFacetLabel(note.slug);
-  const resolvedSrc = resolveStudioIngredientPath(note.slug);
+  const facet = note.facet_fr || getNoteFacetLabel(note.slug);
+  const resolvedSrc =
+    note.asset_path && VERIFIED_STUDIO_ASSETS.has(note.asset_path)
+      ? note.asset_path
+      : resolveStudioIngredientPath(note.slug);
+  const displayName = note.label_fr && note.label_fr !== note.name ? note.label_fr : note.name;
+  const subLabel =
+    note.label_fr && note.label_fr.toLowerCase() !== note.name.toLowerCase()
+      ? `${note.name} • ${facet}`
+      : facet;
 
   return (
     <div
@@ -270,13 +295,16 @@ export function NoteCapsule({ note, tier = "base", showWeight = true }: NoteCaps
         {/* Soft warm ambient back-glow inside the frosted capsule */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-2 rounded-full bg-amber-300/[0.08] blur-lg transition-opacity duration-300 group-hover:opacity-100 opacity-60"
+          className="pointer-events-none absolute inset-2 rounded-full blur-lg transition-opacity duration-300 group-hover:opacity-100 opacity-60"
+          style={{
+            backgroundColor: note.orb_color_hex ? `${note.orb_color_hex}22` : "rgba(252,211,77,0.08)",
+          }}
         />
         {resolvedSrc && !imgFailed ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={resolvedSrc}
-            alt={note.name}
+            alt={displayName}
             width={64}
             height={64}
             loading="lazy"
@@ -292,9 +320,9 @@ export function NoteCapsule({ note, tier = "base", showWeight = true }: NoteCaps
 
       <div className="mt-2 space-y-0.5">
         <span className="block text-xs font-semibold leading-tight text-slate-100 line-clamp-2">
-          {note.name}
+          {displayName}
         </span>
-        <span className="block text-[10px] italic text-slate-400/90 line-clamp-1">
+        <span className="block text-[10px] italic text-slate-400/90 line-clamp-1" title={subLabel}>
           {facet}
         </span>
       </div>

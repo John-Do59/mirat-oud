@@ -9,14 +9,22 @@ PIPELINE_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PIPELINE_ROOT / "data"
 
 RAW_DATA_DIR = Path(os.getenv("RAW_DATA_DIR", str(DATA_DIR / "raw")))
+RAW_OLGA_DIR = Path(os.getenv("RAW_OLGA_DIR", str(RAW_DATA_DIR / "fragrantica_olga")))
+RAW_ECOMMERCE_DIR = Path(os.getenv("RAW_ECOMMERCE_DIR", str(RAW_DATA_DIR / "ecommerce_prices")))
+REFERENCE_DATA_DIR = Path(os.getenv("REFERENCE_DATA_DIR", str(DATA_DIR / "reference")))
 BRONZE_DATA_DIR = Path(os.getenv("BRONZE_DATA_DIR", str(DATA_DIR / "bronze")))
 SILVER_DATA_DIR = Path(os.getenv("SILVER_DATA_DIR", str(DATA_DIR / "silver")))
 GOLD_DATA_DIR = Path(os.getenv("GOLD_DATA_DIR", str(DATA_DIR / "gold")))
 DUCKDB_PATH = Path(os.getenv("DUCKDB_PATH", str(GOLD_DATA_DIR / "mirat_oud.duckdb")))
 MODELS_DIR = Path(os.getenv("MODELS_DIR", str(PIPELINE_ROOT / "models")))
 CUSTOM_RELEASES_PATH = DATA_DIR / "custom_releases.json"
+NOTES_TAXONOMY_PATH = REFERENCE_DATA_DIR / "notes_taxonomy.json"
+CURATED_DUPES_PATH = REFERENCE_DATA_DIR / "oriental_dupes_ground_truth.csv"
+FX_RATES_PATH = REFERENCE_DATA_DIR / "fx_rates.json"
 
 KAGGLE_DATASET_SLUG = "ledecanteur/fragrantica-perfumes"
+KAGGLE_OLGA_SLUG = "olgagmiufana1/fragrantica-com-fragrance-dataset"
+KAGGLE_ECOMMERCE_SLUG = "kanchana1990/perfume-e-commerce-dataset-2024"
 RANDOM_SEED = 42
 
 # Standardized olfactory families matching supabase/migrations/001_init_schema.sql

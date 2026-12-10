@@ -44,11 +44,38 @@ class AccordItem(BaseModel):
     strength: float = Field(..., ge=0.0, le=100.0)
 
 
+PriceConfidence = Literal["high", "medium", "none"]
+CuratedMatchGrade = Literal["exact_clone", "close_twist", "inspired_by"]
+
+
+class PriceEstimate(BaseModel):
+    estimated_price_eur: float | None = None
+    price_per_100ml_eur: float | None = None
+    price_min_eur: float | None = None
+    price_max_eur: float | None = None
+    sample_count: int = 0
+    confidence: PriceConfidence = "none"
+
+
+class PriceComparison(BaseModel):
+    reference_price_100ml_eur: float | None = None
+    dupe_price_100ml_eur: float | None = None
+    price_ratio: float | None = None
+    estimated_savings_eur: float | None = None
+    savings_pct: float | None = None
+    confidence: PriceConfidence = "none"
+
+
 class NoteItem(BaseModel):
     name: str
     slug: str
     weight: float = Field(..., ge=0.0, le=100.0)
     asset_path: str
+    canonical_id: str | None = None
+    label_fr: str | None = None
+    facet_fr: str | None = None
+    olfactory_family: OlfactoryFamily | None = None
+    orb_color_hex: str | None = None
 
 
 class OlfactoryPyramid(BaseModel):
@@ -101,6 +128,7 @@ class PerfumeSummary(BaseModel):
     sillage_score: float | None = None
     dominant_season: str | None = None
     popularity_magnitude: int = 0
+    pricing: PriceEstimate | None = None
 
 
 class PerfumeDetail(BaseModel):
@@ -121,6 +149,7 @@ class PerfumeDetail(BaseModel):
     pyramid: OlfactoryPyramid
     community: CommunityMetrics
     seasonality: SeasonProfile
+    pricing: PriceEstimate | None = None
 
 
 class PaginatedPerfumesResponse(BaseModel):
@@ -150,6 +179,11 @@ class NoteCatalogItem(BaseModel):
     base_count: int
     primary_tier: str
     asset_path: str
+    canonical_id: str | None = None
+    label_fr: str | None = None
+    facet_fr: str | None = None
+    olfactory_family: OlfactoryFamily | None = None
+    orb_color_hex: str | None = None
 
 
 class FamilyDistributionItem(BaseModel):
@@ -178,6 +212,10 @@ class EnrichedDupeItem(BaseModel):
     community_validated: bool = False
     community_up_votes: int = 0
     community_approval_ratio: float | None = None
+    curated_grade: CuratedMatchGrade | None = None
+    price_per_100ml_eur: float | None = None
+    price_confidence: PriceConfidence = "none"
+    pricing_comparison: PriceComparison | None = None
 
 
 class PerfumeDupesResponse(BaseModel):

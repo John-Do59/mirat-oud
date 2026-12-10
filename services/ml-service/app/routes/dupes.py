@@ -25,12 +25,13 @@ async def get_oriental_dupes(
     min_similarity: float = Query(default=0.0, ge=0.0, le=1.0),
     olfactory_family: OlfactoryFamily | None = Query(default=None),
     concentration_type: ConcentrationType | None = Query(default=None),
+    max_price_eur: float | None = Query(default=None, ge=5.0, le=1000.0),
     engine: OrientalDupeEngine = Depends(get_dupe_engine),
     cache: RedisCache = Depends(get_cache),
 ) -> DupeSearchResponse:
     cache_key = (
-        f"ml:dupes:{perfume_id}:{limit}:{min_similarity:.2f}:"
-        f"{olfactory_family or 'all'}:{concentration_type or 'all'}"
+        f"ml:dupes:v3:{perfume_id}:{limit}:{min_similarity:.2f}:"
+        f"{olfactory_family or 'all'}:{concentration_type or 'all'}:{max_price_eur or 'any'}"
     )
     cached = await cache.get_json(cache_key)
     if cached is not None:
@@ -44,6 +45,7 @@ async def get_oriental_dupes(
         min_similarity=min_similarity,
         olfactory_family=olfactory_family,
         concentration_type=concentration_type,
+        max_price_eur=max_price_eur,
     )
     if result is None:
         raise HTTPException(

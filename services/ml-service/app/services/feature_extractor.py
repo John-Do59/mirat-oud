@@ -1,4 +1,4 @@
-"""Self-contained CatBoost v2 feature builder matching `ml-pipeline/scripts/features.py`."""
+"""Self-contained CatBoost v3 feature builder matching `ml-pipeline/scripts/features.py`."""
 
 from __future__ import annotations
 
@@ -50,6 +50,54 @@ def parse_json_dict(raw: Any) -> dict[str, float]:
         return {}
 
 
+class _EmbeddedTaxonomyResolver:
+    """Zero-dependency canonical note resolver hydrated from `feature_schema.joblib`."""
+
+    def __init__(self, payload: dict[str, Any] | None) -> None:
+        self._alias_map: dict[str, tuple[str, float]] = {}
+        self._rules: list[tuple[str, float, tuple[str, ...], tuple[str, ...]]] = []
+        if not payload:
+            return
+        for item in payload.get("notes") or []:
+            cid = str(item["canonical_id"])
+            vol = float(item.get("volatility_score", 0.50))
+            self._alias_map[normalize_text(cid.replace("_", " "))] = (cid, vol)
+            for alias in item.get("aliases") or []:
+                norm_a = normalize_text(alias)
+                if norm_a and norm_a not in self._alias_map:
+                    self._alias_map[norm_a] = (cid, vol)
+            subs = tuple(normalize_text(p) for p in (item.get("substring_patterns") or []) if normalize_text(p))
+            excs = tuple(normalize_text(p) for p in (item.get("exclude_patterns") or []) if normalize_text(p))
+            if subs:
+                self._rules.append((cid, vol, subs, excs))
+
+    def resolve(self, raw_note: str) -> tuple[str | None, float]:
+        norm = normalize_text(raw_note)
+        if not norm:
+            return None, 0.50
+        exact = self._alias_map.get(norm)
+        if exact is not None:
+            return exact[0], exact[1]
+        for cid, vol, subs, excs in self._rules:
+            if any(exc in norm for exc in excs):
+                continue
+            if any(pat in norm for pat in subs):
+                return cid, vol
+        return None, 0.50
+
+
+_RESOLVER_CACHE: dict[int, _EmbeddedTaxonomyResolver] = {}
+
+
+def _get_resolver(taxonomy_payload: dict[str, Any] | None) -> _EmbeddedTaxonomyResolver:
+    key = id(taxonomy_payload)
+    resolver = _RESOLVER_CACHE.get(key)
+    if resolver is None:
+        resolver = _EmbeddedTaxonomyResolver(taxonomy_payload)
+        _RESOLVER_CACHE[key] = resolver
+    return resolver
+
+
 def compute_pyramid_note_weights(
     top_notes: dict[str, float],
     middle_notes: dict[str, float],
@@ -88,6 +136,48 @@ def compute_pyramid_note_weights(
     return slug_weights
 
 
+def compute_canonical_note_weights_and_volatility(
+    top_notes: dict[str, float],
+    middle_notes: dict[str, float],
+    base_notes: dict[str, float],
+    flat_notes: dict[str, float],
+    resolver: _EmbeddedTaxonomyResolver,
+    notes_voted: bool | None = None,
+) -> tuple[dict[str, float], float]:
+    """Mirror `ml-pipeline/scripts/features.py` canonical & volatility aggregation exactly."""
+    tiers = (
+        ("base", base_notes),
+        ("middle", middle_notes),
+        ("top", top_notes),
+        ("flat", flat_notes),
+    )
+    if notes_voted is None:
+        notes_voted = any(w > 0.0 for _, d in tiers for w in d.values())
+
+    canon_weights: dict[str, float] = {}
+    vol_num = 0.0
+    vol_den = 0.0
+    for tier_name, tier_dict in tiers:
+        tier_mult = PYRAMID_WEIGHTS[tier_name]
+        for raw_name, raw_weight in tier_dict.items():
+            cid, vol = resolver.resolve(raw_name)
+            if notes_voted:
+                comm_factor = 0.25 + 0.75 * (max(0.0, min(100.0, float(raw_weight))) / 100.0)
+            else:
+                comm_factor = 0.65
+            combined = tier_mult * comm_factor
+            vol_num += combined * vol
+            vol_den += combined
+            if cid is not None:
+                if cid in canon_weights:
+                    canon_weights[cid] = max(canon_weights[cid], combined) + 0.15 * min(
+                        canon_weights[cid], combined
+                    )
+                else:
+                    canon_weights[cid] = combined
+    return canon_weights, float(vol_num / vol_den) if vol_den > 0.0 else 0.50
+
+
 def compute_accord_weights(accords: dict[str, float]) -> dict[str, float]:
     out: dict[str, float] = {}
     for raw_name, raw_strength in accords.items():
@@ -117,8 +207,9 @@ def build_single_feature_frame(
     notes_voted: bool | None,
     schema: dict[str, Any],
 ) -> pd.DataFrame:
-    """Build a 1-row DataFrame matching the exact ordered schema expected by CatBoost v2."""
+    """Build a 1-row DataFrame matching the exact ordered schema expected by CatBoost v3."""
     accord_vocab: list[str] = schema["accord_vocab"]
+    canon_vocab: list[str] = list(schema.get("canon_vocab") or [])
     note_vocab: list[str] = schema["note_vocab"]
     known_brands: set[str] = set(schema.get("known_brands") or [])
     feature_names: list[str] = schema["feature_names"]
@@ -127,6 +218,11 @@ def build_single_feature_frame(
     acc_weights = compute_accord_weights(accords)
     note_weights = compute_pyramid_note_weights(
         top_notes, middle_notes, base_notes, flat_notes, notes_voted=notes_voted
+    )
+
+    resolver = _get_resolver(schema.get("taxonomy_payload"))
+    canon_weights, mean_vol = compute_canonical_note_weights_and_volatility(
+        top_notes, middle_notes, base_notes, flat_notes, resolver=resolver, notes_voted=notes_voted
     )
 
     fam = olfactory_family if olfactory_family in _OLFACTORY_FAMILIES else "woody_spicy"
@@ -165,12 +261,15 @@ def build_single_feature_frame(
         "base_note_share": np.float32(base_share),
         "top_note_share": np.float32(top_share),
         "max_accord_strength": np.float32(max_acc_strength),
+        "mean_note_volatility": np.float32(mean_vol),
         "has_tiered_notes": np.int8(1 if (tc or mc or bc) else 0),
         "release_year_filled": np.float32(year if year is not None else median_year),
     }
 
     for acc in accord_vocab:
         row[f"accord:{acc}"] = np.float32(acc_weights.get(acc, 0.0))
+    for cid in canon_vocab:
+        row[f"canon:{cid}"] = np.float32(canon_weights.get(cid, 0.0))
     for slug in note_vocab:
         row[f"note:{slug}"] = np.float32(note_weights.get(slug, 0.0))
 

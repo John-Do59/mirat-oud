@@ -274,6 +274,15 @@ export function PerfumeDetailClient({
           dupe_brand: dupe.brand,
           similarity_score: dupe.similarity_score,
           shared_notes: dupe.shared_notes.slice(0, 12),
+          estimated_savings_eur:
+            dupe.pricing_comparison?.estimated_savings_eur &&
+            dupe.pricing_comparison.estimated_savings_eur > 0
+              ? dupe.pricing_comparison.estimated_savings_eur
+              : null,
+          price_ratio:
+            dupe.pricing_comparison?.price_ratio && dupe.pricing_comparison.price_ratio > 0
+              ? dupe.pricing_comparison.price_ratio
+              : null,
         },
         { onConflict: "user_id,reference_perfume_id,dupe_perfume_id" }
       );
@@ -415,6 +424,13 @@ export function PerfumeDetailClient({
                 <span className="rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-xs text-amber-200/90">
                   {wearingGuide.presenceLabel}
                 </span>
+                {perfume.pricing &&
+                  perfume.pricing.price_per_100ml_eur !== null &&
+                  perfume.pricing.confidence !== "none" && (
+                    <span className="tabular-nums rounded-full border border-amber-300/35 bg-amber-500/12 px-3 py-1 text-xs font-medium text-amber-100">
+                      Prix indicatif : ~{Math.round(perfume.pricing.price_per_100ml_eur)} € / 100 ml
+                    </span>
+                  )}
               </div>
 
               <div>
@@ -902,6 +918,36 @@ export function PerfumeDetailClient({
                             {champConc.label}
                           </span>
                         )}
+                        {champion.curated_grade === "exact_clone" && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/50 bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-100">
+                            <Award className="h-3.5 w-3.5" />
+                            Clone de référence
+                          </span>
+                        )}
+                        {champion.curated_grade === "close_twist" && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-400/12 px-2.5 py-0.5 text-[11px] font-medium text-amber-200">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            Proche interprétation
+                          </span>
+                        )}
+                        {champion.pricing_comparison &&
+                          champion.pricing_comparison.estimated_savings_eur !== null &&
+                          champion.pricing_comparison.estimated_savings_eur > 5 && (
+                            <span className="tabular-nums inline-flex items-center gap-1 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                              Économie estimée : ~{Math.round(champion.pricing_comparison.estimated_savings_eur)} €
+                              {champion.pricing_comparison.price_ratio &&
+                              champion.pricing_comparison.price_ratio >= 1.2
+                                ? ` (${champion.pricing_comparison.price_ratio.toFixed(1).replace(".", ",")}× moins cher)`
+                                : ""}
+                            </span>
+                          )}
+                        {!champion.pricing_comparison &&
+                          champion.price_per_100ml_eur !== null &&
+                          champion.price_per_100ml_eur !== undefined && (
+                            <span className="tabular-nums rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
+                              ~{Math.round(champion.price_per_100ml_eur)} € / 100 ml
+                            </span>
+                          )}
                         {champion.community_validated && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
                             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -1143,6 +1189,25 @@ export function PerfumeDetailClient({
                                 >
                                   {dupeTheme.labelFr}
                                 </span>
+                                {dupe.curated_grade === "exact_clone" && (
+                                  <span className="rounded-full border border-amber-300/45 bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold text-amber-100">
+                                    Clone de référence
+                                  </span>
+                                )}
+                                {dupe.pricing_comparison &&
+                                  dupe.pricing_comparison.estimated_savings_eur !== null &&
+                                  dupe.pricing_comparison.estimated_savings_eur > 5 && (
+                                    <span className="tabular-nums rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                                      ~{Math.round(dupe.pricing_comparison.estimated_savings_eur)} € d&apos;économie
+                                    </span>
+                                  )}
+                                {!dupe.pricing_comparison &&
+                                  dupe.price_per_100ml_eur !== null &&
+                                  dupe.price_per_100ml_eur !== undefined && (
+                                    <span className="tabular-nums rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-slate-200">
+                                      ~{Math.round(dupe.price_per_100ml_eur)} € / 100 ml
+                                    </span>
+                                  )}
                                 {dupe.community_validated && (
                                   <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
                                     <CheckCircle2 className="h-3 w-3" />

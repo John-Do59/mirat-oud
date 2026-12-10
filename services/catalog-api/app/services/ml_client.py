@@ -45,6 +45,7 @@ class MLServiceClient:
         min_similarity: float = 0.0,
         olfactory_family: str | None = None,
         concentration_type: str | None = None,
+        max_price_eur: float | None = None,
     ) -> dict[str, Any]:
         if self._client is None:
             raise MLServiceError(503, "ML service client is not initialized.")
@@ -54,6 +55,8 @@ class MLServiceClient:
             params["olfactory_family"] = olfactory_family
         if concentration_type:
             params["concentration_type"] = concentration_type
+        if max_price_eur is not None:
+            params["max_price_eur"] = max_price_eur
 
         try:
             resp = await self._client.get(f"/api/v1/dupes/{perfume_id}", params=params)
