@@ -231,6 +231,7 @@ async def get_perfume_dupes(
         reference=reference,
         dupes=[EnrichedDupeItem.model_validate(d) for d in ml_payload.get("dupes", [])],
         total_candidates_scanned=int(ml_payload.get("total_candidates_scanned", 0)),
+        reranked=bool(ml_payload.get("reranked", False)),
         cached=False,
     )
     await cache.set_json(key, response.model_dump(mode="json"), ttl=600)

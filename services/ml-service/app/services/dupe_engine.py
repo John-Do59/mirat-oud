@@ -10,10 +10,13 @@ from typing import Any
 
 import duckdb
 import joblib
+import lightgbm as lgb
 import numpy as np
+from catboost import CatBoostRanker
 from scipy import sparse
 
 from app.schemas import DupeItem, DupeSearchResponse, PriceComparison
+from app.services.reranker_features import compute_pair_features_for_query
 
 logger = logging.getLogger("mirat_oud.ml_service.dupe_engine")
 
@@ -43,6 +46,7 @@ class OrientalDupeEngine:
 
     def __init__(self, artifacts_dir: Path, duckdb_path: Path | None = None) -> None:
         self._sim_dir = artifacts_dir / "similarity"
+        self._rerank_dir = artifacts_dir / "reranker"
         self._duckdb_path = duckdb_path
         self._all_mat: sparse.csr_matrix | None = None
         self._ori_mat_T: sparse.csr_matrix | None = None
@@ -59,10 +63,20 @@ class OrientalDupeEngine:
         self._all_price_confidence: np.ndarray = np.array([])
         self._community_badges: dict[tuple[str, str], tuple[int, float]] = {}
         self._curated_grades: dict[tuple[str, str], str] = {}
+        # Optional Stage-2 Learning-to-Rank Re-ranker
+        self._reranker_model: Any = None
+        self._reranker_type: str | None = None
+        self._reranker_store: dict[str, Any] | None = None
+        self._reranker_include_priors: bool = True
+        self._reranker_top_m: int = 60
 
     @property
     def is_ready(self) -> bool:
         return self._all_mat is not None and self._ori_mat_T is not None
+
+    @property
+    def reranker_ready(self) -> bool:
+        return self._reranker_model is not None and self._reranker_store is not None
 
     @property
     def oriental_candidates_count(self) -> int:
@@ -148,13 +162,46 @@ class OrientalDupeEngine:
             except Exception as exc:
                 logger.warning("Could not load community/curated dupe badges from DuckDB: %s", exc)
 
+        # Optionally load Stage-2 Learning-to-Rank Re-ranker artifacts
+        store_path = self._rerank_dir / "reranker_store.joblib"
+        if store_path.exists():
+            try:
+                t_rr = time.perf_counter()
+                rr_meta = joblib.load(store_path)
+                rr_type = str(rr_meta.get("champion_type") or "")
+                model_file = self._rerank_dir / str(rr_meta.get("model_file") or "")
+                if model_file.exists():
+                    if rr_type == "catboost":
+                        cb = CatBoostRanker()
+                        cb.load_model(str(model_file))
+                        self._reranker_model = cb
+                    elif rr_type == "lightgbm" and model_file.suffix == ".txt":
+                        self._reranker_model = lgb.Booster(model_file=str(model_file))
+                    else:
+                        self._reranker_model = joblib.load(model_file)
+                    self._reranker_type = rr_type
+                    self._reranker_store = rr_meta["store"]
+                    self._reranker_include_priors = bool(rr_meta.get("include_catalog_priors", True))
+                    self._reranker_top_m = int(rr_meta.get("stage1_top_m", 60))
+                    logger.info(
+                        "Loaded Stage-2 Re-ranker (%s / %s) in %.2fs.",
+                        rr_meta.get("champion_name"),
+                        rr_type,
+                        time.perf_counter() - t_rr,
+                    )
+            except Exception as exc:
+                logger.warning("Could not load Stage-2 Re-ranker artifacts: %s", exc)
+                self._reranker_model = None
+                self._reranker_store = None
+
         logger.info(
-            "Loaded OrientalDupeEngine in %.2fs (%d perfumes, %d oriental candidates, %d community badges, %d curated pairs).",
+            "Loaded OrientalDupeEngine in %.2fs (%d perfumes, %d oriental candidates, %d community badges, %d curated pairs, reranker=%s).",
             time.perf_counter() - t0,
             self._all_mat.shape[0],
             len(self._oriental_candidates),
             len(self._community_badges),
             len(self._curated_grades),
+            self.reranker_ready,
         )
 
     def find_dupes(
@@ -202,11 +249,38 @@ class OrientalDupeEngine:
                 cached=False,
             )
 
-        if k < len(sims):
-            top_idx = np.argpartition(sims, -k)[-k:]
-            top_idx = top_idx[np.argsort(sims[top_idx])[::-1]]
+        # Stage 1: retrieve top-M pool (M=60 when Stage-2 reranker is active, else K)
+        use_reranker = self.reranker_ready and valid_count > 1
+        pool_k = min(max(self._reranker_top_m, k), valid_count) if use_reranker else k
+
+        if pool_k < len(sims):
+            pool_idx = np.argpartition(sims, -pool_k)[-pool_k:]
+            pool_idx = pool_idx[np.argsort(sims[pool_idx])[::-1]]
         else:
-            top_idx = np.argsort(sims)[::-1][:k]
+            pool_idx = np.argsort(sims)[::-1][:pool_k]
+
+        rerank_scores_by_idx: dict[int, float] = {}
+        did_rerank = False
+        if use_reranker and len(pool_idx) >= 2 and self._reranker_store is not None:
+            pool_sims = sims[pool_idx].astype(np.float32)
+            X_pair = compute_pair_features_for_query(
+                ref_row=row_idx,
+                cand_indices=pool_idx.astype(np.int32),
+                stage1_scores=pool_sims,
+                store=self._reranker_store,
+                include_catalog_priors=self._reranker_include_priors,
+            )
+            if self._reranker_type == "sklearn":
+                rr_scores = self._reranker_model.predict_proba(X_pair)[:, 1]
+            else:
+                rr_scores = self._reranker_model.predict(X_pair)
+            order = np.argsort(rr_scores)[::-1][:k]
+            top_idx = pool_idx[order]
+            for pos in order:
+                rerank_scores_by_idx[int(pool_idx[pos])] = round(float(rr_scores[pos]), 4)
+            did_rerank = True
+        else:
+            top_idx = pool_idx[:k]
 
         ref_notes = set(self._all_notes_list[row_idx])
         ref_accords = set(self._all_accords_list[row_idx])
@@ -264,6 +338,7 @@ class OrientalDupeEngine:
                     concentration_type=str(cand.get("concentration_type") or "unknown"),
                     olfactory_family=str(cand["olfactory_family"]),
                     similarity_score=round(min(1.0, max(0.0, score)), 4),
+                    rerank_score=rerank_scores_by_idx.get(int(idx)),
                     shared_notes=shared_notes,
                     shared_accords=shared_accords,
                     rating_score=_clean_float(cand.get("rating_score")),
@@ -283,6 +358,7 @@ class OrientalDupeEngine:
             reference_perfume_id=perfume_id,
             dupes=dupes,
             total_candidates_scanned=len(self._oriental_candidates),
+            reranked=did_rerank,
             inference_ms=round((time.perf_counter() - t0) * 1000.0, 2),
             cached=False,
         )

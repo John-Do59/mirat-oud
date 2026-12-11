@@ -95,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             version=cfg.service_version,
             artifacts_dir=str(cfg.model_artifacts_dir),
             similarity_ready=engine.is_ready,
+            reranker_ready=engine.reranker_ready,
             performance_ready=predictor.is_ready,
             duckdb_ready=predictor.duckdb_ready,
             redis_connected=redis_ok,

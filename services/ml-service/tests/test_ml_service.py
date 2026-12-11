@@ -42,6 +42,7 @@ def test_ml_health_reports_all_models_ready(client: TestClient) -> None:
     assert data["status"] == "ok"
     assert data["service"] == "ml-service"
     assert data["similarity_ready"] is True
+    assert data["reranker_ready"] is True
     assert data["performance_ready"] is True
     assert data["duckdb_ready"] is True
     assert data["oriental_candidates_count"] > 5_000
@@ -55,8 +56,11 @@ def test_get_dupes_returns_high_quality_oriental_alternatives_with_community_bad
     assert resp.status_code == 200
     data = resp.json()
     assert data["reference_perfume_id"] == "53641"
+    assert data["reranked"] is True
     assert len(data["dupes"]) == 5
     assert data["inference_ms"] < 50.0
+    assert data["dupes"][0]["rerank_score"] is not None
+    assert "oud for glory" in data["dupes"][0]["name"].lower()
 
     names = [d["name"].lower() for d in data["dupes"]]
     assert any("oud for glory" in name for name in names)

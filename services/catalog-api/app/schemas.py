@@ -204,6 +204,7 @@ class EnrichedDupeItem(BaseModel):
     concentration_type: ConcentrationType = "unknown"
     olfactory_family: OlfactoryFamily
     similarity_score: float = Field(..., ge=0.0, le=1.0)
+    rerank_score: float | None = None
     shared_notes: list[str] = Field(default_factory=list)
     shared_accords: list[str] = Field(default_factory=list)
     rating_score: float | None = None
@@ -222,4 +223,5 @@ class PerfumeDupesResponse(BaseModel):
     reference: PerfumeSummary
     dupes: list[EnrichedDupeItem]
     total_candidates_scanned: int
+    reranked: bool = False
     cached: bool = False
