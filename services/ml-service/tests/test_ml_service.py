@@ -196,3 +196,23 @@ def test_predict_performance_requires_valid_supabase_jwt(client: TestClient) -> 
 def test_predict_performance_rejects_empty_payload(client: TestClient) -> None:
     resp = client.post("/api/v1/predict/performance", headers=_make_auth_headers(), json={})
     assert resp.status_code == 422
+
+
+def test_prometheus_metrics_endpoint_tracks_ml_inference_and_drift_histograms(client: TestClient) -> None:
+    """Verify /metrics exposes ML inference latency, readiness gauges, and live score distributions."""
+    assert client.get("/health").status_code == 200
+    assert client.get("/api/v1/dupes/9828", params={"limit": 3}).status_code == 200
+    assert client.get("/api/v1/predict/performance/9828").status_code == 200
+
+    resp = client.get("/metrics")
+    assert resp.status_code == 200
+    assert "text/plain" in resp.headers["content-type"]
+    body = resp.text
+    assert "mirat_http_requests_total" in body
+    assert "mirat_ml_inference_duration_seconds_bucket" in body
+    assert "mirat_ml_predictions_total" in body
+    assert "mirat_ml_dupe_top1_similarity_score_bucket" in body
+    assert "mirat_ml_predicted_longevity_score_bucket" in body
+    assert "mirat_ml_predicted_sillage_score_bucket" in body
+    assert 'mirat_service_ready{component="reranker_v4",service="ml-service"} 1.0' in body
+    assert 'mirat_service_ready{component="performance_catboost_v3",service="ml-service"} 1.0' in body

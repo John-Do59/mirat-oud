@@ -302,3 +302,20 @@ def test_supabase_asymmetric_es256_jwks_verification(client: TestClient, monkeyp
     data = resp.json()
     assert data["user_id"] == "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
     assert data["app_role"] == "curator"
+
+
+def test_prometheus_metrics_endpoint_exposes_http_and_readiness(client: TestClient) -> None:
+    """Verify /metrics returns Prometheus exposition text with HTTP & component metrics."""
+    # Trigger a couple of endpoints first so counters/histograms are populated
+    assert client.get("/health").status_code == 200
+    assert client.get("/api/v1/perfumes/search", params={"q": "oud", "limit": 3}).status_code == 200
+
+    resp = client.get("/metrics")
+    assert resp.status_code == 200
+    assert "text/plain" in resp.headers["content-type"]
+    body = resp.text
+    assert "mirat_http_requests_total" in body
+    assert 'route="/api/v1/perfumes/search"' in body
+    assert "mirat_http_request_duration_seconds_bucket" in body
+    assert 'mirat_service_ready{component="duckdb",service="catalog-api"} 1.0' in body
+    assert "mirat_catalog_perfumes_total" in body

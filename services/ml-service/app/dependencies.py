@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import HTTPException, Request, status
 
+from app.metrics import MLServiceMetrics
 from app.services.cache import RedisCache
 from app.services.dupe_engine import OrientalDupeEngine
 from app.services.performance_predictor import PerformancePredictor
@@ -33,3 +34,7 @@ def get_performance_predictor(request: Request) -> PerformancePredictor:
 
 def get_cache(request: Request) -> RedisCache:
     return request.app.state.cache
+
+
+def get_metrics(request: Request) -> MLServiceMetrics:
+    return request.app.state.metrics

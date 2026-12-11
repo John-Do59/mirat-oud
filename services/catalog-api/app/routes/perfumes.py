@@ -9,7 +9,8 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.dependencies import get_cache, get_catalog_repo, get_ml_client
+from app.dependencies import get_cache, get_catalog_repo, get_metrics, get_ml_client
+from app.metrics import CatalogMetrics
 from app.schemas import (
     ConcentrationType,
     EnrichedDupeItem,
@@ -53,6 +54,7 @@ async def search_perfumes(
     offset: int = Query(default=0, ge=0),
     repo: DuckDBCatalogRepository = Depends(get_catalog_repo),
     cache: RedisCache = Depends(get_cache),
+    metrics: CatalogMetrics = Depends(get_metrics),
 ) -> PaginatedPerfumesResponse:
     if min_year is not None and max_year is not None and min_year > max_year:
         raise HTTPException(
@@ -79,7 +81,9 @@ async def search_perfumes(
     )
     cached = await cache.get_json(key)
     if cached is not None:
+        metrics.record_cache("search", hit=True)
         return PaginatedPerfumesResponse.model_validate(cached)
+    metrics.record_cache("search", hit=False)
 
     result = await asyncio.to_thread(
         repo.search_perfumes,
@@ -160,11 +164,14 @@ async def get_perfume_detail(
     perfume_id: str,
     repo: DuckDBCatalogRepository = Depends(get_catalog_repo),
     cache: RedisCache = Depends(get_cache),
+    metrics: CatalogMetrics = Depends(get_metrics),
 ) -> PerfumeDetail:
     key = f"catalog:detail:{perfume_id}"
     cached = await cache.get_json(key)
     if cached is not None:
+        metrics.record_cache("detail", hit=True)
         return PerfumeDetail.model_validate(cached)
+    metrics.record_cache("detail", hit=False)
 
     detail = await asyncio.to_thread(repo.get_perfume_detail, perfume_id)
     if detail is None:
@@ -191,6 +198,7 @@ async def get_perfume_dupes(
     repo: DuckDBCatalogRepository = Depends(get_catalog_repo),
     ml_client: MLServiceClient = Depends(get_ml_client),
     cache: RedisCache = Depends(get_cache),
+    metrics: CatalogMetrics = Depends(get_metrics),
 ) -> PerfumeDupesResponse:
     key = _cache_key(
         "perfume_dupes_v3",
@@ -205,8 +213,10 @@ async def get_perfume_dupes(
     )
     cached = await cache.get_json(key)
     if cached is not None:
+        metrics.record_cache("perfume_dupes", hit=True)
         cached["cached"] = True
         return PerfumeDupesResponse.model_validate(cached)
+    metrics.record_cache("perfume_dupes", hit=False)
 
     reference = await asyncio.to_thread(repo.get_perfume_summary, perfume_id)
     if reference is None:

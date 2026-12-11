@@ -1,0 +1,48 @@
+# Mir'at Oud — MLOps & API Alerting Rules (Prometheus)
+groups:
+  - name: mirat_oud_sla_and_mlops
+    rules:
+      - alert: MiratServiceDown
+        expr: up{job=~"catalog-api|ml-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mir'at Oud service {{ $labels.job }} is unreachable"
+          description: "Prometheus failed to scrape {{ $labels.instance }} for more than 1 minute."
+
+      - alert: MiratHighHttpErrorRate
+        expr: |
+          (
+            sum by (service) (rate(mirat_http_requests_total{status_code=~"5.."}[5m]))
+            /
+            clamp_min(sum by (service) (rate(mirat_http_requests_total[5m])), 1e-6)
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High 5xx error rate on {{ $labels.service }}"
+          description: "5xx error ratio exceeded 5% over the last 5 minutes."
+
+      - alert: MiratMLInferenceLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (model, le) (rate(mirat_ml_inference_duration_seconds_bucket[5m]))
+          ) > 0.5
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High P95 ML inference latency for {{ $labels.model }}"
+          description: "P95 inference duration exceeded 500ms for model {{ $labels.model }}."
+
+      - alert: MiratMLComponentNotReady
+        expr: mirat_service_ready{service="ml-service", component=~"similarity_v3|reranker_v4|performance_catboost_v3"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ML component {{ $labels.component }} is not ready"
+          description: "Core ML artifact {{ $labels.component }} reported readiness = 0."
