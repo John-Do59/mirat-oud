@@ -65,7 +65,7 @@ jobs:
       - name: Install ${{ matrix.service }} dependencies
         run: |
           uv venv .venv-svc
-          uv pip install --python .venv-svc/bin/python -r services/${{ matrix.service }}/requirements.txt pytest ruff
+          uv pip install --python .venv-svc/bin/python -r services/${{ matrix.service }}/requirements.txt pytest httpx ruff
 
       - name: Static syntax & undefined-name lint (ruff)
         run: .venv-svc/bin/ruff check --select E9,F63,F7,F82 services/${{ matrix.service }}/app services/${{ matrix.service }}/tests
@@ -122,6 +122,7 @@ jobs:
 
       - name: Validate Prometheus & Grafana JSON/YAML configs
         run: |
+          python3 -m pip install --quiet pyyaml
           python3 -c "
           import json, pathlib, yaml
           for p in pathlib.Path('infra/prometheus').glob('*.yml'):
