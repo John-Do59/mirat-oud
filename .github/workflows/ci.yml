@@ -1,0 +1,165 @@
+name: Mir'at Oud — CI Quality & Security Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ml-pipeline-and-quality-gate:
+    name: ML Pipeline, Drift & Quality Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv & Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "services/ml-pipeline/requirements.txt"
+
+      - name: Install ml-pipeline dependencies
+        run: |
+          uv venv .venv-ml
+          uv pip install --python .venv-ml/bin/python -r services/ml-pipeline/requirements.txt pytest ruff
+
+      - name: Static syntax & undefined-name lint (ruff)
+        run: .venv-ml/bin/ruff check --select E9,F63,F7,F82 services/ml-pipeline/scripts services/ml-pipeline/tests
+
+      - name: Run CI & ML Governance Quality Gate (references, notebooks, RGPD/RLS, secrets)
+        run: .venv-ml/bin/python services/ml-pipeline/scripts/ci_quality_gate.py
+
+      - name: Run ml-pipeline unit & MLOps tests (pytest)
+        run: .venv-ml/bin/pytest services/ml-pipeline/tests -v --tb=short
+
+  backend-microservices:
+    name: Backend FastAPI (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [catalog-api, ml-service]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv & Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "services/${{ matrix.service }}/requirements.txt"
+
+      - name: Install ${{ matrix.service }} dependencies
+        run: |
+          uv venv .venv-svc
+          uv pip install --python .venv-svc/bin/python -r services/${{ matrix.service }}/requirements.txt pytest ruff
+
+      - name: Static syntax & undefined-name lint (ruff)
+        run: .venv-svc/bin/ruff check --select E9,F63,F7,F82 services/${{ matrix.service }}/app services/${{ matrix.service }}/tests
+
+      - name: Run ${{ matrix.service }} unit tests (pytest)
+        run: .venv-svc/bin/pytest services/${{ matrix.service }}/tests -v --tb=short
+
+  web-frontend:
+    name: Web Frontend (Next.js Typecheck & Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "services/web/package-lock.json"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Production standalone Next.js build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_SUPABASE_URL: "https://ci-placeholder.supabase.co"
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_ci_placeholder"
+          NEXT_PUBLIC_API_URL: "http://localhost:8080/api/v1"
+        run: npm run build
+
+  docker-and-infra:
+    name: Docker Compose, Monitoring Config & Image Builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [ml-pipeline-and-quality-gate, backend-microservices, web-frontend]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose (default & monitoring profiles)
+        run: |
+          docker compose config --quiet
+          docker compose --profile monitoring config --quiet
+          docker compose --profile ml config --quiet
+
+      - name: Validate Prometheus & Grafana JSON/YAML configs
+        run: |
+          python3 -c "
+          import json, pathlib, yaml
+          for p in pathlib.Path('infra/prometheus').glob('*.yml'):
+              yaml.safe_load(p.read_text(encoding='utf-8'))
+          for p in pathlib.Path('infra/grafana/provisioning').rglob('*.yml'):
+              yaml.safe_load(p.read_text(encoding='utf-8'))
+          dash = json.loads(pathlib.Path('infra/grafana/dashboards/mirat-oud-mlops.json').read_text(encoding='utf-8'))
+          assert dash['uid'] == 'mirat-oud-mlops-v1' and len(dash['panels']) >= 6
+          print('Monitoring configs valid!')
+          "
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build catalog-api multi-stage image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./services/catalog-api
+          push: false
+          cache-from: type=gha,scope=catalog-api
+          cache-to: type=gha,mode=max,scope=catalog-api
+
+      - name: Build ml-service multi-stage image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./services/ml-service
+          push: false
+          cache-from: type=gha,scope=ml-service
+          cache-to: type=gha,mode=max,scope=ml-service
+
+      - name: Build web multi-stage standalone image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./services/web
+          push: false
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=https://ci-placeholder.supabase.co
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_placeholder
+            NEXT_PUBLIC_API_URL=http://localhost:8080/api/v1
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web

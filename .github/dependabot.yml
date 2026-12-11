@@ -1,0 +1,43 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "ci"]
+
+  - package-ecosystem: "npm"
+    directory: "/services/web"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "frontend"]
+
+  - package-ecosystem: "pip"
+    directory: "/services/catalog-api"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "backend"]
+
+  - package-ecosystem: "pip"
+    directory: "/services/ml-service"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "ml"]
+
+  - package-ecosystem: "docker"
+    directory: "/services/catalog-api"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "docker"]
+
+  - package-ecosystem: "docker"
+    directory: "/services/ml-service"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "docker"]
+
+  - package-ecosystem: "docker"
+    directory: "/services/web"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "docker"]

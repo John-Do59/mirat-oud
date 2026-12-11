@@ -229,96 +229,121 @@ def evaluate_data_contracts(duckdb_path: Path = DEFAULT_DUCKDB_PATH) -> DataCont
 
         # 5. Domain bounds on catalog_perfumes
         if "catalog_perfumes" in existing_tables:
-            # Olfactory families enum
-            obs_families = {
-                row[0]
-                for row in con.execute("SELECT DISTINCT olfactory_family FROM gold.catalog_perfumes").fetchall()
+            cat_cols = {row[0].lower() for row in con.execute("DESCRIBE gold.catalog_perfumes").fetchall()}
+            req_cat_cols = {
+                "olfactory_family",
+                "concentration_type",
+                "longevity_score",
+                "sillage_score",
+                "rating_score",
+                "price_per_100ml_eur",
+                "price_confidence",
+                "is_oriental_house",
             }
-            invalid_families = sorted(f for f in obs_families if f not in VALID_OLFACTORY_FAMILIES)
-            checks.append(
-                ContractCheck(
-                    check_id="domain_olfactory_family_enum",
-                    category="domain_bounds",
-                    table="gold.catalog_perfumes",
-                    passed=len(invalid_families) == 0,
-                    observed=sorted(str(f) for f in obs_families),
-                    expected=f"Subset of {sorted(VALID_OLFACTORY_FAMILIES)}",
-                    message="All olfactory families match canonical 5-family enum."
-                    if not invalid_families
-                    else f"Unexpected olfactory_family values: {invalid_families}",
+            missing_cat_cols = sorted(req_cat_cols - cat_cols)
+            if missing_cat_cols:
+                checks.append(
+                    ContractCheck(
+                        check_id="schema_catalog_perfumes_required_columns",
+                        category="schema",
+                        table="gold.catalog_perfumes",
+                        passed=False,
+                        observed=sorted(cat_cols),
+                        expected=f"Contains columns {sorted(req_cat_cols)}",
+                        message=f"Missing required columns in gold.catalog_perfumes: {missing_cat_cols}",
+                    )
                 )
-            )
+            else:
+                # Olfactory families enum
+                obs_families = {
+                    row[0]
+                    for row in con.execute("SELECT DISTINCT olfactory_family FROM gold.catalog_perfumes").fetchall()
+                }
+                invalid_families = sorted(f for f in obs_families if f not in VALID_OLFACTORY_FAMILIES)
+                checks.append(
+                    ContractCheck(
+                        check_id="domain_olfactory_family_enum",
+                        category="domain_bounds",
+                        table="gold.catalog_perfumes",
+                        passed=len(invalid_families) == 0,
+                        observed=sorted(str(f) for f in obs_families),
+                        expected=f"Subset of {sorted(VALID_OLFACTORY_FAMILIES)}",
+                        message="All olfactory families match canonical 5-family enum."
+                        if not invalid_families
+                        else f"Unexpected olfactory_family values: {invalid_families}",
+                    )
+                )
 
-            # Concentration types enum
-            obs_conc = {
-                row[0]
-                for row in con.execute("SELECT DISTINCT concentration_type FROM gold.catalog_perfumes").fetchall()
-            }
-            invalid_conc = sorted(c for c in obs_conc if c not in VALID_CONCENTRATION_TYPES)
-            checks.append(
-                ContractCheck(
-                    check_id="domain_concentration_type_enum",
-                    category="domain_bounds",
-                    table="gold.catalog_perfumes",
-                    passed=len(invalid_conc) == 0,
-                    observed=sorted(str(c) for c in obs_conc),
-                    expected=f"Subset of {sorted(VALID_CONCENTRATION_TYPES)}",
-                    message="All concentration_type values match canonical enum."
-                    if not invalid_conc
-                    else f"Unexpected concentration_type values: {invalid_conc}",
+                # Concentration types enum
+                obs_conc = {
+                    row[0]
+                    for row in con.execute("SELECT DISTINCT concentration_type FROM gold.catalog_perfumes").fetchall()
+                }
+                invalid_conc = sorted(c for c in obs_conc if c not in VALID_CONCENTRATION_TYPES)
+                checks.append(
+                    ContractCheck(
+                        check_id="domain_concentration_type_enum",
+                        category="domain_bounds",
+                        table="gold.catalog_perfumes",
+                        passed=len(invalid_conc) == 0,
+                        observed=sorted(str(c) for c in obs_conc),
+                        expected=f"Subset of {sorted(VALID_CONCENTRATION_TYPES)}",
+                        message="All concentration_type values match canonical enum."
+                        if not invalid_conc
+                        else f"Unexpected concentration_type values: {invalid_conc}",
+                    )
                 )
-            )
 
-            # Numerical bounds
-            bounds_sql = """
-                SELECT
-                    SUM(CASE WHEN longevity_score IS NOT NULL AND (longevity_score < 1.0 OR longevity_score > 5.0) THEN 1 ELSE 0 END) AS bad_longevity,
-                    SUM(CASE WHEN sillage_score IS NOT NULL AND (sillage_score < 1.0 OR sillage_score > 4.0) THEN 1 ELSE 0 END) AS bad_sillage,
-                    SUM(CASE WHEN rating_score IS NOT NULL AND (rating_score < 0.0 OR rating_score > 5.0) THEN 1 ELSE 0 END) AS bad_rating,
-                    SUM(CASE WHEN price_per_100ml_eur IS NOT NULL AND (price_per_100ml_eur < 5.0 OR price_per_100ml_eur > 1500.0) THEN 1 ELSE 0 END) AS bad_price,
-                    SUM(CASE WHEN price_confidence IS NOT NULL AND price_confidence NOT IN ('high', 'medium', 'low', 'none') THEN 1 ELSE 0 END) AS bad_price_conf
-                FROM gold.catalog_perfumes
-            """
-            b_lon, b_sil, b_rat, b_pri, b_conf = [int(v or 0) for v in con.execute(bounds_sql).fetchone()]
-            bound_violations = {
-                "longevity_out_of_1_5": b_lon,
-                "sillage_out_of_1_4": b_sil,
-                "rating_out_of_0_5": b_rat,
-                "price_100ml_out_of_5_1500": b_pri,
-                "invalid_price_confidence": b_conf,
-            }
-            total_violations = sum(bound_violations.values())
-            checks.append(
-                ContractCheck(
-                    check_id="domain_numeric_score_and_price_bounds",
-                    category="domain_bounds",
-                    table="gold.catalog_perfumes",
-                    passed=total_violations == 0,
-                    observed=bound_violations,
-                    expected="All violations == 0",
-                    message=(
-                        "All longevity [1,5], sillage [1,4], rating [0,5], and price [5,1500 EUR] values are in-bounds."
-                        if total_violations == 0
-                        else f"Found {total_violations} out-of-bounds records: {bound_violations}"
-                    ),
+                # Numerical bounds
+                bounds_sql = """
+                    SELECT
+                        SUM(CASE WHEN longevity_score IS NOT NULL AND (longevity_score < 1.0 OR longevity_score > 5.0) THEN 1 ELSE 0 END) AS bad_longevity,
+                        SUM(CASE WHEN sillage_score IS NOT NULL AND (sillage_score < 1.0 OR sillage_score > 4.0) THEN 1 ELSE 0 END) AS bad_sillage,
+                        SUM(CASE WHEN rating_score IS NOT NULL AND (rating_score < 0.0 OR rating_score > 5.0) THEN 1 ELSE 0 END) AS bad_rating,
+                        SUM(CASE WHEN price_per_100ml_eur IS NOT NULL AND (price_per_100ml_eur < 5.0 OR price_per_100ml_eur > 1500.0) THEN 1 ELSE 0 END) AS bad_price,
+                        SUM(CASE WHEN price_confidence IS NOT NULL AND price_confidence NOT IN ('high', 'medium', 'low', 'none') THEN 1 ELSE 0 END) AS bad_price_conf
+                    FROM gold.catalog_perfumes
+                """
+                b_lon, b_sil, b_rat, b_pri, b_conf = [int(v or 0) for v in con.execute(bounds_sql).fetchone()]
+                bound_violations = {
+                    "longevity_out_of_1_5": b_lon,
+                    "sillage_out_of_1_4": b_sil,
+                    "rating_out_of_0_5": b_rat,
+                    "price_100ml_out_of_5_1500": b_pri,
+                    "invalid_price_confidence": b_conf,
+                }
+                total_violations = sum(bound_violations.values())
+                checks.append(
+                    ContractCheck(
+                        check_id="domain_numeric_score_and_price_bounds",
+                        category="domain_bounds",
+                        table="gold.catalog_perfumes",
+                        passed=total_violations == 0,
+                        observed=bound_violations,
+                        expected="All violations == 0",
+                        message=(
+                            "All longevity [1,5], sillage [1,4], rating [0,5], and price [5,1500 EUR] values are in-bounds."
+                            if total_violations == 0
+                            else f"Found {total_violations} out-of-bounds records: {bound_violations}"
+                        ),
+                    )
                 )
-            )
 
-            # Oriental houses coverage
-            oriental_cnt = int(
-                con.execute("SELECT COUNT(*) FROM gold.catalog_perfumes WHERE is_oriental_house = TRUE").fetchone()[0]
-            )
-            checks.append(
-                ContractCheck(
-                    check_id="volume_oriental_houses_coverage",
-                    category="volume",
-                    table="gold.catalog_perfumes",
-                    passed=oriental_cnt >= 5_000,
-                    observed=oriental_cnt,
-                    expected=">= 5,000 Oriental house perfumes",
-                    message=f"Catalog contains {oriental_cnt:,} perfumes from Oriental houses.",
+                # Oriental houses coverage
+                oriental_cnt = int(
+                    con.execute("SELECT COUNT(*) FROM gold.catalog_perfumes WHERE is_oriental_house = TRUE").fetchone()[0]
                 )
-            )
+                checks.append(
+                    ContractCheck(
+                        check_id="volume_oriental_houses_coverage",
+                        category="volume",
+                        table="gold.catalog_perfumes",
+                        passed=oriental_cnt >= 5_000,
+                        observed=oriental_cnt,
+                        expected=">= 5,000 Oriental house perfumes",
+                        message=f"Catalog contains {oriental_cnt:,} perfumes from Oriental houses.",
+                    )
+                )
 
         # 6. Seasonality probability simplex check on ml_performance_dataset
         if "ml_performance_dataset" in existing_tables:
