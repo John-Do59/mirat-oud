@@ -6,11 +6,12 @@ import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import SupabaseJWTVerifier
 from app.config import Settings, get_settings
+from app.metrics import CatalogMetrics, PrometheusMiddleware
 from app.routes import auth, perfumes, taxonomy
 from app.schemas import HealthResponse
 from app.services.cache import RedisCache
@@ -26,6 +27,7 @@ logger = logging.getLogger("mirat_oud.catalog_api")
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or get_settings()
+    metrics = CatalogMetrics(service_name=cfg.service_name)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -49,6 +51,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.cache = cache
         app.state.ml_client = ml_client
         app.state.jwt_verifier = jwt_verifier
+        app.state.metrics = metrics
+
+        metrics.set_component_ready("duckdb", repo.is_ready)
+        metrics.set_component_ready("redis", await cache.is_healthy())
+        metrics.set_catalog_count(repo.catalog_count)
         logger.info("Catalog API startup complete.")
 
         try:
@@ -68,7 +75,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=cfg.service_version,
         lifespan=lifespan,
     )
+    app.state.metrics = metrics
 
+    app.add_middleware(PrometheusMiddleware, metrics=metrics)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origins,
@@ -82,6 +91,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         repo: DuckDBCatalogRepository = app.state.catalog_repo
         cache: RedisCache = app.state.cache
         redis_ok = await cache.is_healthy()
+        metrics.set_component_ready("duckdb", repo.is_ready)
+        metrics.set_component_ready("redis", redis_ok)
+        metrics.set_catalog_count(repo.catalog_count)
         status_str = "ok" if repo.is_ready else "degraded"
         return HealthResponse(
             status=status_str,
@@ -92,6 +104,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             catalog_count=repo.catalog_count,
             timestamp=datetime.now(timezone.utc),
         )
+
+    @app.get("/metrics", tags=["Observability"], include_in_schema=False)
+    async def prometheus_metrics() -> Response:
+        payload, content_type = metrics.render()
+        return Response(content=payload, media_type=content_type)
 
     app.include_router(auth.router)
     app.include_router(perfumes.router)

@@ -6,11 +6,12 @@ import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import SupabaseJWTVerifier
 from app.config import Settings, get_settings
+from app.metrics import MLServiceMetrics, PrometheusMiddleware
 from app.routes import dupes, predict
 from app.schemas import MLHealthResponse
 from app.services.cache import RedisCache
@@ -26,6 +27,7 @@ logger = logging.getLogger("mirat_oud.ml_service")
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or get_settings()
+    metrics = MLServiceMetrics(service_name=cfg.service_name)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -55,6 +57,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.performance_predictor = predictor
         app.state.cache = cache
         app.state.jwt_verifier = jwt_verifier
+        app.state.metrics = metrics
+
+        metrics.set_component_ready("similarity_v3", dupe_engine.is_ready)
+        metrics.set_component_ready("reranker_v4", dupe_engine.reranker_ready)
+        metrics.set_component_ready("performance_catboost_v3", predictor.is_ready)
+        metrics.set_component_ready("duckdb", predictor.duckdb_ready)
+        metrics.set_component_ready("redis", await cache.is_healthy())
+        metrics.oriental_candidates_indexed.set(float(dupe_engine.oriental_candidates_count))
         logger.info("ML Inference Service startup complete.")
 
         try:
@@ -73,7 +83,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=cfg.service_version,
         lifespan=lifespan,
     )
+    app.state.metrics = metrics
 
+    app.add_middleware(PrometheusMiddleware, metrics=metrics)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origins,
@@ -88,6 +100,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         predictor: PerformancePredictor = app.state.performance_predictor
         cache: RedisCache = app.state.cache
         redis_ok = await cache.is_healthy()
+        metrics.set_component_ready("similarity_v3", engine.is_ready)
+        metrics.set_component_ready("reranker_v4", engine.reranker_ready)
+        metrics.set_component_ready("performance_catboost_v3", predictor.is_ready)
+        metrics.set_component_ready("duckdb", predictor.duckdb_ready)
+        metrics.set_component_ready("redis", redis_ok)
         all_ready = engine.is_ready and predictor.is_ready
         return MLHealthResponse(
             status="ok" if all_ready else "degraded",
@@ -102,6 +119,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             oriental_candidates_count=engine.oriental_candidates_count,
             timestamp=datetime.now(timezone.utc),
         )
+
+    @app.get("/metrics", tags=["Observability"], include_in_schema=False)
+    async def prometheus_metrics() -> Response:
+        payload, content_type = metrics.render()
+        return Response(content=payload, media_type=content_type)
 
     app.include_router(dupes.router)
     app.include_router(predict.router)

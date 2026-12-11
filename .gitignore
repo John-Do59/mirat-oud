@@ -26,6 +26,9 @@ env/
 .ruff_cache/
 .ipynb_checkpoints/
 catboost_info/
+mlruns/
+mlartifacts/
+mlflow.db*
 *.egg-info/
 dist/
 build/

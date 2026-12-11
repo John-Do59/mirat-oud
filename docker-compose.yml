@@ -172,6 +172,7 @@ services:
       - SILVER_DATA_DIR=/pipeline/data/silver
       - GOLD_DATA_DIR=/pipeline/data/gold
       - MODELS_DIR=/pipeline/models
+      - MLFLOW_TRACKING_URI=${MLFLOW_TRACKING_URI:-sqlite:////pipeline/mlflow.db}
     volumes:
       - ./services/ml-pipeline/data:/pipeline/data
       - ./services/ml-pipeline/models:/pipeline/models
@@ -181,9 +182,67 @@ services:
     networks:
       - mirat-net
 
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v2.45.0
+    container_name: mirat-oud-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=15d"
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      catalog-api:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana-oss:10.0.3-ubuntu
+    container_name: mirat-oud-grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-mirat_oud_grafana}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
 networks:
   mirat-net:
     driver: bridge
 
 volumes:
   redis_data:
+  prometheus_data:
+  grafana_data:
