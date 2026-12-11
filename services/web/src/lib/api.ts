@@ -176,12 +176,14 @@ export interface CustomFormulaPredictPayload {
 }
 
 export async function predictCustomFormula(
-  payload: CustomFormulaPredictPayload
+  payload: CustomFormulaPredictPayload,
+  accessToken?: string | null
 ): Promise<PerformancePredictResponse> {
   return fetchJson<PerformancePredictResponse>(
     `${getMlBaseUrl()}/api/v1/predict/performance`,
     {
       method: "POST",
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
       body: JSON.stringify(payload),
     }
   );

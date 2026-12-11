@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { Amiri, Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
 import { LiquidGlassNavbar } from "@/components/branding/LiquidGlassNavbar";
@@ -77,9 +78,17 @@ export default function RootLayout({
                   by Mory AI Labs
                 </span>
               </div>
-              <p className="text-center sm:text-right text-slate-500">
-                140 228 fragrances • Maisons Orientales &amp; Haute Parfumerie • Intelligence Olfactive par Mory AI Labs
-              </p>
+              <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-1 text-slate-500">
+                <span>
+                  140 237 fragrances • Maisons Orientales &amp; Haute Parfumerie
+                </span>
+                <Link
+                  href="/confidentialite"
+                  className="text-slate-400 hover:text-amber-200 underline underline-offset-4 transition-colors"
+                >
+                  Confidentialité &amp; RGPD
+                </Link>
+              </div>
             </div>
           </footer>
         </div>

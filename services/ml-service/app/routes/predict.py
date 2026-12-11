@@ -8,6 +8,7 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from app.auth import AuthenticatedUser, get_current_user
 from app.dependencies import get_cache, get_performance_predictor
 from app.schemas import PerformancePredictRequest, PerformancePredictResponse
 from app.services.cache import RedisCache
@@ -22,15 +23,10 @@ def _request_cache_key(payload: PerformancePredictRequest) -> str:
     return f"ml:perf:{digest}"
 
 
-@router.post(
-    "/performance",
-    response_model=PerformancePredictResponse,
-    summary="Predict longevity, sillage, seasonality, and SHAP drivers for a perfume or custom formula",
-)
-async def predict_performance(
+async def _execute_prediction(
     payload: PerformancePredictRequest,
-    predictor: PerformancePredictor = Depends(get_performance_predictor),
-    cache: RedisCache = Depends(get_cache),
+    predictor: PerformancePredictor,
+    cache: RedisCache,
 ) -> PerformancePredictResponse:
     key = _request_cache_key(payload)
     cached = await cache.get_json(key)
@@ -49,6 +45,20 @@ async def predict_performance(
     return result
 
 
+@router.post(
+    "/performance",
+    response_model=PerformancePredictResponse,
+    summary="Predict longevity, sillage, seasonality, and SHAP drivers for a custom formula (Supabase JWT required)",
+)
+async def predict_performance(
+    payload: PerformancePredictRequest,
+    _current_user: AuthenticatedUser = Depends(get_current_user),
+    predictor: PerformancePredictor = Depends(get_performance_predictor),
+    cache: RedisCache = Depends(get_cache),
+) -> PerformancePredictResponse:
+    return await _execute_prediction(payload=payload, predictor=predictor, cache=cache)
+
+
 @router.get(
     "/performance/{perfume_id}",
     response_model=PerformancePredictResponse,
@@ -64,4 +74,4 @@ async def predict_performance_by_id(
         perfume_id=perfume_id,
         top_shap_drivers=top_shap_drivers,
     )
-    return await predict_performance(payload=payload, predictor=predictor, cache=cache)
+    return await _execute_prediction(payload=payload, predictor=predictor, cache=cache)

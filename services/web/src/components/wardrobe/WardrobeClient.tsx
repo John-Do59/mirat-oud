@@ -4,12 +4,15 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   Bookmark,
   CheckCircle2,
+  Download,
   GitCompareArrows,
   Heart,
   Loader2,
   LogOut,
+  ShieldCheck,
   Sparkles,
   Star,
   Trash2,
@@ -66,6 +69,13 @@ export function WardrobeClient({
   );
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState<string | null>(null);
+
+  // RGPD self-service state (Art. 15/20 Export & Art. 17 Erasure)
+  const [exportingData, setExportingData] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [rgpdError, setRgpdError] = useState<string | null>(null);
 
   const theme = getOlfactoryTheme(favoriteFamily);
 
@@ -153,6 +163,66 @@ export function WardrobeClient({
       setProfileFeedback("Impossible de mettre à jour le profil (vérifiez l'unicité du pseudo).");
     } else {
       setProfileFeedback("Profil olfactif mis à jour.");
+    }
+  }
+
+  async function handleExportMyData() {
+    setExportingData(true);
+    setRgpdError(null);
+    try {
+      const supabase = createClient();
+      const [profileRes, perfumesRes, dupesRes] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+        supabase.from("saved_perfumes").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+        supabase.from("saved_dupes").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      ]);
+
+      const exportBundle = {
+        exported_at_utc: new Date().toISOString(),
+        service: "Mir'at Oud — Mory AI Labs",
+        rgpd_article: "Articles 15 & 20 (Droit d'accès et portabilité)",
+        account: { user_id: userId, email: userEmail },
+        profile: profileRes.data ?? null,
+        saved_perfumes: perfumesRes.data ?? [],
+        saved_dupes: dupesRes.data ?? [],
+      };
+
+      const blob = new Blob([JSON.stringify(exportBundle, null, 2)], {
+        type: "application/json;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mirat-oud-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setRgpdError("Impossible d'exporter vos données pour le moment.");
+    } finally {
+      setExportingData(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (deleteConfirmText.trim().toUpperCase() !== "SUPPRIMER") return;
+    setDeletingAccount(true);
+    setRgpdError(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("delete_my_account");
+      if (error) {
+        setRgpdError("Erreur lors de la suppression du compte : " + error.message);
+        setDeletingAccount(false);
+        return;
+      }
+      await supabase.auth.signOut();
+      router.push("/");
+      router.refresh();
+    } catch {
+      setRgpdError("Erreur inattendue lors de la suppression du compte.");
+      setDeletingAccount(false);
     }
   }
 
@@ -552,6 +622,88 @@ export function WardrobeClient({
                 Enregistrer mon profil
               </button>
             </form>
+
+            {/* RGPD Self-Service Section: Art. 15/20 Export & Art. 17 Erasure */}
+            <div className="pt-6 mt-6 border-t border-white/10 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <ShieldCheck className="h-4 w-4 text-emerald-300" />
+                    Mes Données &amp; Confidentialité (RGPD)
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    Hébergement UE (Paris) • Zéro donnée personnelle utilisée dans les modèles IA.{" "}
+                    <Link href="/confidentialite" className="text-amber-200 underline underline-offset-2">
+                      Politique de confidentialité
+                    </Link>
+                  </p>
+                </div>
+              </div>
+
+              {rgpdError && (
+                <p className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-2 text-xs text-rose-100">
+                  {rgpdError}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleExportMyData}
+                  disabled={exportingData}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-4 py-2 text-xs font-medium text-slate-100 hover:border-amber-300/45 hover:text-amber-100 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {exportingData ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5 text-amber-300" />
+                  )}
+                  Exporter mes données (JSON)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDeleteConfirm((v) => !v);
+                    setDeleteConfirmText("");
+                    setRgpdError(null);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full border border-rose-400/35 bg-rose-500/10 px-4 py-2 text-xs font-medium text-rose-200 hover:bg-rose-500/20 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Supprimer mon compte
+                </button>
+              </div>
+
+              {showDeleteConfirm && (
+                <div className="rounded-2xl border border-rose-400/40 bg-rose-950/30 p-4 space-y-3">
+                  <div className="flex items-start gap-2 text-xs text-rose-100">
+                    <AlertTriangle className="h-4 w-4 text-rose-300 shrink-0 mt-0.5" />
+                    <p>
+                      Action irréversible : votre compte, votre profil, votre Garde-Robe et tous vos duels sauvegardés seront définitivement effacés en cascade. Tapez <strong className="text-white">SUPPRIMER</strong> pour confirmer.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <input
+                      type="text"
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      placeholder="Tapez SUPPRIMER"
+                      className="glass-input rounded-xl px-3.5 py-2 text-xs w-44"
+                    />
+                    <button
+                      type="button"
+                      disabled={deletingAccount || deleteConfirmText.trim().toUpperCase() !== "SUPPRIMER"}
+                      onClick={handleDeleteAccount}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/60 bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500 transition-colors cursor-pointer disabled:opacity-40"
+                    >
+                      {deletingAccount && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      Confirmer la suppression définitive
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </GlassCard>
         )}
       </div>

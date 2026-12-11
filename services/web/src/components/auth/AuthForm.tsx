@@ -36,6 +36,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [rgpdAccepted, setRgpdAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -66,6 +67,12 @@ export function AuthForm({ nextPath }: AuthFormProps) {
         router.push(safeNext);
         router.refresh();
       } else {
+        if (!rgpdAccepted) {
+          setErrorMsg(
+            "Veuillez accepter la politique de confidentialité pour créer votre espace personnel."
+          );
+          return;
+        }
         const origin = typeof window !== "undefined" ? window.location.origin : "";
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -74,6 +81,8 @@ export function AuthForm({ nextPath }: AuthFormProps) {
             emailRedirectTo: origin ? `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}` : undefined,
             data: {
               display_name: displayName.trim() || email.trim().split("@")[0],
+              consent_accepted_at: new Date().toISOString(),
+              consent_version: "2026-12",
             },
           },
         });
@@ -305,6 +314,32 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                 Le mot de passe doit contenir au moins 8 caractères.
               </span>
             </div>
+
+            {mode === "signup" && (
+              <label
+                htmlFor="auth-rgpd-consent"
+                className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-relaxed text-slate-300 cursor-pointer"
+              >
+                <input
+                  id="auth-rgpd-consent"
+                  type="checkbox"
+                  checked={rgpdAccepted}
+                  onChange={(e) => setRgpdAccepted(e.target.checked)}
+                  required
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/25 bg-white/10 accent-amber-400 cursor-pointer"
+                />
+                <span>
+                  J&apos;accepte la{" "}
+                  <Link
+                    href="/confidentialite"
+                    className="text-amber-200 underline underline-offset-2 hover:text-amber-100"
+                  >
+                    Politique de confidentialité (RGPD)
+                  </Link>{" "}
+                  et le traitement minimal de mes données pour mon espace Mir&apos;at Oud (exportables et supprimables à tout moment).
+                </span>
+              </label>
+            )}
 
             {errorMsg && (
               <div

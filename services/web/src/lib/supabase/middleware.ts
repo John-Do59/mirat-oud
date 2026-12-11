@@ -33,7 +33,9 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isProtectedRoute = request.nextUrl.pathname.startsWith("/garde-robe");
+  const isProtectedRoute =
+    request.nextUrl.pathname.startsWith("/garde-robe") ||
+    request.nextUrl.pathname.startsWith("/predicteur");
   if (!user && isProtectedRoute) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/connexion";
