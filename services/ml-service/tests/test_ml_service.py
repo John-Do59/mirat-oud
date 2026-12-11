@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 
@@ -12,12 +14,31 @@ SERVICE_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = SERVICE_ROOT.parent.parent
 MODELS_DIR = REPO_ROOT / "services" / "ml-pipeline" / "models"
 GOLD_DUCKDB = REPO_ROOT / "services" / "ml-pipeline" / "data" / "gold" / "mirat_oud.duckdb"
+TEST_JWT_SECRET = "super-secret-test-signing-key-32bytes!"
+TEST_SUPABASE_URL = "https://test-project.supabase.co"
 
 if str(SERVICE_ROOT) not in sys.path:
     sys.path.insert(0, str(SERVICE_ROOT))
 
 from app.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
+
+
+def _make_auth_headers(user_id: str = "11111111-2222-3333-4444-555555555555") -> dict[str, str]:
+    token = jwt.encode(
+        {
+            "sub": user_id,
+            "email": "studio@mirat-oud.test",
+            "role": "authenticated",
+            "aud": "authenticated",
+            "iss": f"{TEST_SUPABASE_URL}/auth/v1",
+            "exp": int(time.time()) + 3600,
+            "is_anonymous": False,
+        },
+        TEST_JWT_SECRET,
+        algorithm="HS256",
+    )
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture(scope="module")
@@ -29,6 +50,8 @@ def client() -> TestClient:
         model_artifacts_dir=MODELS_DIR,
         duckdb_path=GOLD_DUCKDB,
         redis_url="redis://127.0.0.1:6399/1",  # offline -> tests graceful fallback
+        supabase_url=TEST_SUPABASE_URL,
+        supabase_jwt_secret=TEST_JWT_SECRET,
     )
     app = create_app(settings=settings)
     with TestClient(app) as test_client:
@@ -42,6 +65,7 @@ def test_ml_health_reports_all_models_ready(client: TestClient) -> None:
     assert data["status"] == "ok"
     assert data["service"] == "ml-service"
     assert data["similarity_ready"] is True
+    assert data["reranker_ready"] is True
     assert data["performance_ready"] is True
     assert data["duckdb_ready"] is True
     assert data["oriental_candidates_count"] > 5_000
@@ -55,8 +79,11 @@ def test_get_dupes_returns_high_quality_oriental_alternatives_with_community_bad
     assert resp.status_code == 200
     data = resp.json()
     assert data["reference_perfume_id"] == "53641"
+    assert data["reranked"] is True
     assert len(data["dupes"]) == 5
     assert data["inference_ms"] < 50.0
+    assert data["dupes"][0]["rerank_score"] is not None
+    assert "oud for glory" in data["dupes"][0]["name"].lower()
 
     names = [d["name"].lower() for d in data["dupes"]]
     assert any("oud for glory" in name for name in names)
@@ -96,9 +123,11 @@ def test_predict_performance_by_existing_perfume_id_returns_shap_drivers(
 
 
 def test_predict_performance_for_custom_olfactory_formula(client: TestClient) -> None:
+    headers = _make_auth_headers()
     # Custom heavy Oud / Amber / Saffron oriental elixir vs light citrus cologne
     oud_resp = client.post(
         "/api/v1/predict/performance",
+        headers=headers,
         json={
             "olfactory_family": "amber_oriental",
             "gender": "unisex",
@@ -116,6 +145,7 @@ def test_predict_performance_for_custom_olfactory_formula(client: TestClient) ->
 
     citrus_resp = client.post(
         "/api/v1/predict/performance",
+        headers=headers,
         json={
             "olfactory_family": "fresh_citrus",
             "gender": "unisex",
@@ -147,6 +177,22 @@ def test_get_dupes_supports_concentration_filter(client: TestClient) -> None:
     assert all(d["concentration_type"] == "edp" for d in data["dupes"])
 
 
+def test_predict_performance_requires_valid_supabase_jwt(client: TestClient) -> None:
+    payload = {
+        "olfactory_family": "amber_oriental",
+        "accords": {"oud": 100, "amber": 80},
+    }
+    no_auth = client.post("/api/v1/predict/performance", json=payload)
+    assert no_auth.status_code == 401
+
+    bad_auth = client.post(
+        "/api/v1/predict/performance",
+        headers={"Authorization": "Bearer invalid.jwt.token"},
+        json=payload,
+    )
+    assert bad_auth.status_code == 401
+
+
 def test_predict_performance_rejects_empty_payload(client: TestClient) -> None:
-    resp = client.post("/api/v1/predict/performance", json={})
+    resp = client.post("/api/v1/predict/performance", headers=_make_auth_headers(), json={})
     assert resp.status_code == 422

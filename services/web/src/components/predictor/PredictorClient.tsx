@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   FlaskConical,
@@ -38,6 +39,7 @@ import {
   predictPerfumePerformance,
   searchPerfumes,
 } from "@/lib/api";
+import { createClient } from "@/lib/supabase/client";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { BottleSilhouette } from "@/components/glass/BottleSilhouette";
@@ -146,6 +148,7 @@ const QUICK_NOTES_BY_TIER: Record<"top" | "middle" | "base", string[]> = {
 };
 
 export function PredictorClient() {
+  const router = useRouter();
   const [family, setFamily] = useState<OlfactoryFamily>("amber_oriental");
   const [concentration, setConcentration] = useState<ConcentrationType>("extrait");
   const [gender, setGender] = useState<"male" | "female" | "unisex">("unisex");
@@ -316,21 +319,39 @@ export function PredictorClient() {
       Object.fromEntries(arr.map((n) => [n.toLowerCase(), weight]));
 
     try {
-      const res = await predictCustomFormula({
-        olfactory_family: family,
-        gender,
-        concentration_type: concentration,
-        brand: brand.trim() || null,
-        is_oriental_house: isOriental,
-        year: parsedYear && !Number.isNaN(parsedYear) ? parsedYear : null,
-        accords,
-        top_notes: toWeightMap(topNotes, 60),
-        middle_notes: toWeightMap(middleNotes, 75),
-        base_notes: toWeightMap(baseNotes, 90),
-        top_shap_drivers: 8,
-      });
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        router.push("/connexion?next=/predicteur");
+        return;
+      }
+
+      const res = await predictCustomFormula(
+        {
+          olfactory_family: family,
+          gender,
+          concentration_type: concentration,
+          brand: brand.trim() || null,
+          is_oriental_house: isOriental,
+          year: parsedYear && !Number.isNaN(parsedYear) ? parsedYear : null,
+          accords,
+          top_notes: toWeightMap(topNotes, 60),
+          middle_notes: toWeightMap(middleNotes, 75),
+          base_notes: toWeightMap(baseNotes, 90),
+          top_shap_drivers: 8,
+        },
+        session.access_token
+      );
       setPrediction(res);
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.includes("API 401")) {
+        router.push("/connexion?next=/predicteur");
+        return;
+      }
       setError(
         "Impossible de calculer l'estimation pour le moment. Veuillez réessayer dans un instant."
       );

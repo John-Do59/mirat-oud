@@ -35,6 +35,7 @@ class MLHealthResponse(BaseModel):
     version: str
     artifacts_dir: str
     similarity_ready: bool
+    reranker_ready: bool = False
     performance_ready: bool
     duckdb_ready: bool
     redis_connected: bool
@@ -65,6 +66,7 @@ class DupeItem(BaseModel):
     concentration_type: ConcentrationType = "unknown"
     olfactory_family: OlfactoryFamily
     similarity_score: float = Field(..., ge=0.0, le=1.0)
+    rerank_score: float | None = None
     shared_notes: list[str] = Field(default_factory=list)
     shared_accords: list[str] = Field(default_factory=list)
     rating_score: float | None = None
@@ -83,6 +85,7 @@ class DupeSearchResponse(BaseModel):
     reference_perfume_id: str
     dupes: list[DupeItem]
     total_candidates_scanned: int
+    reranked: bool = False
     inference_ms: float
     cached: bool = False
 
