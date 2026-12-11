@@ -22,11 +22,37 @@ export interface AccordItem {
   strength: number;
 }
 
+export type PriceConfidence = "high" | "medium" | "none";
+export type CuratedMatchGrade = "exact_clone" | "close_twist" | "inspired_by";
+
+export interface PriceEstimate {
+  estimated_price_eur: number | null;
+  price_per_100ml_eur: number | null;
+  price_min_eur: number | null;
+  price_max_eur: number | null;
+  sample_count: number;
+  confidence: PriceConfidence;
+}
+
+export interface PriceComparison {
+  reference_price_100ml_eur: number | null;
+  dupe_price_100ml_eur: number | null;
+  price_ratio: number | null;
+  estimated_savings_eur: number | null;
+  savings_pct: number | null;
+  confidence: PriceConfidence;
+}
+
 export interface NoteItem {
   name: string;
   slug: string;
   weight: number;
   asset_path: string;
+  canonical_id?: string | null;
+  label_fr?: string | null;
+  facet_fr?: string | null;
+  olfactory_family?: OlfactoryFamily | null;
+  orb_color_hex?: string | null;
 }
 
 export interface OlfactoryPyramid {
@@ -79,6 +105,7 @@ export interface PerfumeSummary {
   sillage_score: number | null;
   dominant_season: string | null;
   popularity_magnitude: number;
+  pricing?: PriceEstimate | null;
 }
 
 export interface PerfumeDetail {
@@ -99,6 +126,7 @@ export interface PerfumeDetail {
   pyramid: OlfactoryPyramid;
   community: CommunityMetrics;
   seasonality: SeasonProfile;
+  pricing?: PriceEstimate | null;
 }
 
 export interface PaginatedPerfumesResponse {
@@ -127,6 +155,10 @@ export interface DupeItem {
   community_validated: boolean;
   community_up_votes: number;
   community_approval_ratio: number | null;
+  curated_grade?: CuratedMatchGrade | null;
+  price_per_100ml_eur?: number | null;
+  price_confidence?: PriceConfidence;
+  pricing_comparison?: PriceComparison | null;
 }
 
 export interface DupeSearchResponse {
@@ -203,6 +235,11 @@ export interface NoteCatalogItem {
   base_count: number;
   primary_tier: string;
   asset_path: string;
+  canonical_id?: string | null;
+  label_fr?: string | null;
+  facet_fr?: string | null;
+  olfactory_family?: OlfactoryFamily | null;
+  orb_color_hex?: string | null;
 }
 
 // Supabase user tables (aligned with supabase/migrations/001_init_schema.sql)
@@ -240,6 +277,8 @@ export interface SavedDupeRow {
   dupe_brand: string;
   similarity_score: number | null;
   shared_notes: string[];
+  estimated_savings_eur?: number | null;
+  price_ratio?: number | null;
   personal_notes: string | null;
   created_at: string;
 }

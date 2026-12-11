@@ -42,6 +42,19 @@ class MLHealthResponse(BaseModel):
     timestamp: datetime
 
 
+PriceConfidence = Literal["high", "medium", "none"]
+CuratedMatchGrade = Literal["exact_clone", "close_twist", "inspired_by"]
+
+
+class PriceComparison(BaseModel):
+    reference_price_100ml_eur: float | None = None
+    dupe_price_100ml_eur: float | None = None
+    price_ratio: float | None = None
+    estimated_savings_eur: float | None = None
+    savings_pct: float | None = None
+    confidence: PriceConfidence = "none"
+
+
 class DupeItem(BaseModel):
     perfume_id: str
     slug: str
@@ -60,6 +73,10 @@ class DupeItem(BaseModel):
     community_validated: bool = False
     community_up_votes: int = 0
     community_approval_ratio: float | None = None
+    curated_grade: CuratedMatchGrade | None = None
+    price_per_100ml_eur: float | None = None
+    price_confidence: PriceConfidence = "none"
+    pricing_comparison: PriceComparison | None = None
 
 
 class DupeSearchResponse(BaseModel):

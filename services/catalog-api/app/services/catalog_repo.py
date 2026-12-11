@@ -23,6 +23,7 @@ from app.schemas import (
     PaginatedPerfumesResponse,
     PerfumeDetail,
     PerfumeSummary,
+    PriceEstimate,
     SeasonProfile,
 )
 
@@ -125,16 +126,51 @@ def _parse_json_dict(raw: Any) -> dict[str, float]:
         return {}
 
 
-def _build_note_items(notes_dict: dict[str, float]) -> list[NoteItem]:
+def _build_price_estimate(
+    estimated_price_eur: Any,
+    price_per_100ml_eur: Any,
+    price_min_eur: Any,
+    price_max_eur: Any,
+    sample_count: Any,
+    confidence: Any,
+) -> PriceEstimate | None:
+    p100 = _clean_float(price_per_100ml_eur)
+    conf = str(confidence or "none").lower()
+    if p100 is None or conf not in {"high", "medium"}:
+        return None
+    est = _clean_float(estimated_price_eur)
+    pmin = _clean_float(price_min_eur)
+    pmax = _clean_float(price_max_eur)
+    return PriceEstimate(
+        estimated_price_eur=round(est, 2) if est is not None else round(p100, 2),
+        price_per_100ml_eur=round(p100, 2),
+        price_min_eur=round(pmin, 2) if pmin is not None else None,
+        price_max_eur=round(pmax, 2) if pmax is not None else None,
+        sample_count=_clean_int(sample_count, 0),
+        confidence=conf,
+    )
+
+
+def _build_note_items(
+    notes_dict: dict[str, float],
+    notes_meta_by_slug: dict[str, dict[str, Any]] | None = None,
+) -> list[NoteItem]:
     items: list[NoteItem] = []
+    meta_map = notes_meta_by_slug or {}
     for name, weight in sorted(notes_dict.items(), key=lambda x: -x[1]):
         slug = _slugify(name)
+        meta = meta_map.get(slug)
         items.append(
             NoteItem(
                 name=name,
                 slug=slug,
                 weight=round(max(0.0, min(100.0, float(weight))), 2),
-                asset_path=f"/ingredients/{slug}.webp",
+                asset_path=str(meta["asset_path"]) if meta and meta.get("asset_path") else f"/ingredients/{slug}.webp",
+                canonical_id=meta.get("canonical_id") if meta else None,
+                label_fr=meta.get("label_fr") if meta else None,
+                facet_fr=meta.get("facet_fr") if meta else None,
+                olfactory_family=meta.get("olfactory_family") if meta else None,
+                orb_color_hex=meta.get("orb_color_hex") if meta else None,
             )
         )
     return items
@@ -151,6 +187,7 @@ class DuckDBCatalogRepository:
         self._duckdb_path = duckdb_path
         self._con: duckdb.DuckDBPyConnection | None = None
         self._catalog_count: int = 0
+        self._notes_meta_by_slug: dict[str, dict[str, Any]] = {}
 
     @property
     def is_ready(self) -> bool:
@@ -168,10 +205,33 @@ class DuckDBCatalogRepository:
         self._con = duckdb.connect(str(self._duckdb_path), read_only=True)
         row = self._con.execute("SELECT COUNT(*) FROM gold.catalog_perfumes;").fetchone()
         self._catalog_count = int(row[0]) if row else 0
+        self._notes_meta_by_slug = {}
+        try:
+            note_rows = self._con.execute(
+                """
+                SELECT
+                    note_slug, canonical_id, label_fr, facet_fr,
+                    olfactory_family, orb_color_hex, asset_path
+                FROM gold.notes_catalog;
+                """
+            ).fetchall()
+            for r in note_rows:
+                self._notes_meta_by_slug[str(r[0])] = {
+                    "canonical_id": str(r[1]) if r[1] else None,
+                    "label_fr": str(r[2]) if r[2] else None,
+                    "facet_fr": str(r[3]) if r[3] else None,
+                    "olfactory_family": str(r[4]) if r[4] else None,
+                    "orb_color_hex": str(r[5]) if r[5] else None,
+                    "asset_path": str(r[6]) if r[6] else None,
+                }
+        except Exception as exc:
+            logger.warning("Notes canonical metadata not available in DuckDB: %s", exc)
+
         logger.info(
-            "Connected to DuckDB warehouse %s (%d perfumes).",
+            "Connected to DuckDB warehouse %s (%d perfumes, %d canonical notes).",
             self._duckdb_path,
             self._catalog_count,
+            len(self._notes_meta_by_slug),
         )
 
     def close(self) -> None:
@@ -187,6 +247,11 @@ class DuckDBCatalogRepository:
     def _row_to_summary(self, row: tuple[Any, ...]) -> PerfumeSummary:
         accords_list = row[9] if isinstance(row[9], list) else []
         year_val = row[4]
+        pricing = (
+            _build_price_estimate(row[16], row[17], row[18], row[19], row[20], row[21])
+            if len(row) >= 22
+            else None
+        )
         return PerfumeSummary(
             perfume_id=str(row[0]),
             slug=str(row[1] or ""),
@@ -204,6 +269,7 @@ class DuckDBCatalogRepository:
             sillage_score=_clean_float(row[13]),
             dominant_season=str(row[14]) if row[14] is not None else None,
             popularity_magnitude=_clean_int(row[15]),
+            pricing=pricing,
         )
 
     def search_perfumes(
@@ -216,6 +282,7 @@ class DuckDBCatalogRepository:
         brand: str | None = None,
         min_year: int | None = None,
         max_year: int | None = None,
+        max_price_eur: float | None = None,
         sort_by: str = "popularity",
         limit: int = 20,
         offset: int = 0,
@@ -253,6 +320,12 @@ class DuckDBCatalogRepository:
             filter_clauses.append("year <= ?")
             filter_params.append(max_year)
 
+        if max_price_eur is not None:
+            filter_clauses.append(
+                "price_per_100ml_eur IS NOT NULL AND price_confidence IN ('high', 'medium') AND price_per_100ml_eur <= ?"
+            )
+            filter_params.append(max_price_eur)
+
         tokens = _normalize_query(q) if q else []
         clauses = list(filter_clauses)
         params = list(filter_params)
@@ -279,7 +352,9 @@ class DuckDBCatalogRepository:
                         perfume_id, slug, name, brand, year, gender, concentration_type,
                         is_oriental_house, olfactory_family, accord_names,
                         rating_score, rating_votes, longevity_score, sillage_score,
-                        dominant_season, popularity_magnitude
+                        dominant_season, popularity_magnitude,
+                        estimated_price_eur, price_per_100ml_eur, price_min_eur,
+                        price_max_eur, price_sample_count, price_confidence
                     FROM gold.catalog_perfumes
                     {where_sql}
                     ORDER BY {order_sql}
@@ -324,6 +399,8 @@ class DuckDBCatalogRepository:
                         is_oriental_house, olfactory_family, accord_names,
                         rating_score, rating_votes, longevity_score, sillage_score,
                         dominant_season, popularity_magnitude,
+                        estimated_price_eur, price_per_100ml_eur, price_min_eur,
+                        price_max_eur, price_sample_count, price_confidence,
                         replace(replace(search_text, '''', ' '), '-', ' ') AS st
                     FROM gold.catalog_perfumes
                     {base_where}
@@ -351,7 +428,9 @@ class DuckDBCatalogRepository:
                         perfume_id, slug, name, brand, year, gender, concentration_type,
                         is_oriental_house, olfactory_family, accord_names,
                         rating_score, rating_votes, longevity_score, sillage_score,
-                        dominant_season, popularity_magnitude
+                        dominant_season, popularity_magnitude,
+                        estimated_price_eur, price_per_100ml_eur, price_min_eur,
+                        price_max_eur, price_sample_count, price_confidence
                     FROM scored
                     WHERE match_score >= ?
                     ORDER BY match_score DESC, {order_sql}
@@ -379,7 +458,9 @@ class DuckDBCatalogRepository:
                     perfume_id, slug, name, brand, year, gender, concentration_type,
                     is_oriental_house, olfactory_family, accord_names,
                     rating_score, rating_votes, longevity_score, sillage_score,
-                    dominant_season, popularity_magnitude
+                    dominant_season, popularity_magnitude,
+                    estimated_price_eur, price_per_100ml_eur, price_min_eur,
+                    price_max_eur, price_sample_count, price_confidence
                 FROM gold.catalog_perfumes
                 WHERE perfume_id = ?
                 LIMIT 1;
@@ -405,7 +486,9 @@ class DuckDBCatalogRepository:
                     popularity_magnitude,
                     season_winter_pct, season_spring_pct, season_summer_pct, season_autumn_pct,
                     dominant_season, day_pct, night_pct, dominant_daypart, season_votes,
-                    concentration_type
+                    concentration_type,
+                    estimated_price_eur, price_per_100ml_eur, price_min_eur,
+                    price_max_eur, price_sample_count, price_confidence
                 FROM gold.catalog_perfumes
                 WHERE perfume_id = ?
                 LIMIT 1;
@@ -427,10 +510,10 @@ class DuckDBCatalogRepository:
         pyramid = OlfactoryPyramid(
             has_tiered_notes=bool(row[17]),
             notes_voted=bool(row[18]),
-            top=_build_note_items(_parse_json_dict(row[13])),
-            middle=_build_note_items(_parse_json_dict(row[14])),
-            base=_build_note_items(_parse_json_dict(row[15])),
-            flat=_build_note_items(_parse_json_dict(row[16])),
+            top=_build_note_items(_parse_json_dict(row[13]), self._notes_meta_by_slug),
+            middle=_build_note_items(_parse_json_dict(row[14]), self._notes_meta_by_slug),
+            base=_build_note_items(_parse_json_dict(row[15]), self._notes_meta_by_slug),
+            flat=_build_note_items(_parse_json_dict(row[16]), self._notes_meta_by_slug),
         )
 
         community = CommunityMetrics(
@@ -457,6 +540,8 @@ class DuckDBCatalogRepository:
             season_votes=_clean_int(row[36]),
         )
 
+        pricing = _build_price_estimate(row[38], row[39], row[40], row[41], row[42], row[43])
+
         year_val = row[5]
         return PerfumeDetail(
             perfume_id=str(row[0]),
@@ -476,6 +561,7 @@ class DuckDBCatalogRepository:
             pyramid=pyramid,
             community=community,
             seasonality=seasonality,
+            pricing=pricing,
         )
 
     def get_family_distribution(self) -> list[FamilyDistributionItem]:
@@ -573,7 +659,8 @@ class DuckDBCatalogRepository:
                 SELECT
                     note_name, note_slug, perfume_count,
                     top_count, middle_count, base_count,
-                    primary_tier, asset_path
+                    primary_tier, asset_path,
+                    canonical_id, label_fr, facet_fr, olfactory_family, orb_color_hex
                 FROM gold.notes_catalog
                 {where_sql}
                 ORDER BY perfume_count DESC
@@ -593,6 +680,11 @@ class DuckDBCatalogRepository:
                 base_count=int(r[5]),
                 primary_tier=str(r[6]),
                 asset_path=str(r[7]),
+                canonical_id=str(r[8]) if len(r) > 8 and r[8] else None,
+                label_fr=str(r[9]) if len(r) > 9 and r[9] else None,
+                facet_fr=str(r[10]) if len(r) > 10 and r[10] else None,
+                olfactory_family=str(r[11]) if len(r) > 11 and r[11] else None,
+                orb_color_hex=str(r[12]) if len(r) > 12 and r[12] else None,
             )
             for r in rows
         ]

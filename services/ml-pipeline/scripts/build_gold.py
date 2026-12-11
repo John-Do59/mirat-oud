@@ -1,16 +1,19 @@
-"""Step 3 (Gold Layer): Build consumer-ready Parquet data products for Mir'at Oud.
+"""Step 3 (Gold Layer): Build consumer-ready Parquet data products & DuckDB warehouse.
 
 Reads:
   - data/silver/perfumes_cleaned.parquet
   - data/silver/similar_edges_cleaned.parquet (optional)
+  - data/silver/curated_dupes_resolved.parquet (optional Brick 3)
 
 Writes:
-  - data/gold/catalog_perfumes.parquet        -> consumed by services/catalog-api
-  - data/gold/similarity_corpus.parquet       -> consumed by train_similarity.py & ml-service
-  - data/gold/ml_performance_dataset.parquet  -> consumed by train_performance.py (CatBoost + SHAP)
-  - data/gold/dupe_eval_ground_truth.parquet  -> offline Recall@K / NDCG@K dupe benchmark
-  - data/gold/notes_catalog.parquet           -> canonical ingredient vocabulary & UI asset slugs
-  - data/gold/quality_report.json             -> automated pipeline quality report
+  - data/gold/catalog_perfumes.parquet         -> consumed by services/catalog-api
+  - data/gold/similarity_corpus.parquet        -> consumed by train_similarity.py & ml-service
+  - data/gold/ml_performance_dataset.parquet   -> consumed by train_performance.py (CatBoost + SHAP)
+  - data/gold/dupe_eval_ground_truth.parquet   -> offline Recall@K / NDCG@K community benchmark
+  - data/gold/dupe_curated_ground_truth.parquet -> Brick 3 curated Oriental dupe benchmark (Precision@K / NDCG@K)
+  - data/gold/notes_catalog.parquet            -> canonical ingredient vocabulary & French UI metadata
+  - data/gold/mirat_oud.duckdb                 -> analytical DuckDB warehouse
+  - data/gold/quality_report.json              -> automated pipeline quality report
 """
 
 from __future__ import annotations
@@ -26,7 +29,8 @@ import duckdb
 import pandas as pd
 
 from build_silver import slugify
-from config import DUCKDB_PATH, GOLD_DATA_DIR, OLFACTORY_FAMILIES, SILVER_DATA_DIR
+from config import DUCKDB_PATH, GOLD_DATA_DIR, NOTES_TAXONOMY_PATH, OLFACTORY_FAMILIES, SILVER_DATA_DIR
+from taxonomy import load_taxonomy
 
 logging.basicConfig(
     level=logging.INFO,
@@ -49,6 +53,7 @@ CATALOG_COLUMNS = [
     "perfumers",
     "description",
     "source",
+    "source_lineage",
     "is_oriental_house",
     "olfactory_family",
     "accords_json",
@@ -56,6 +61,11 @@ CATALOG_COLUMNS = [
     "middle_notes_json",
     "base_notes_json",
     "flat_notes_json",
+    "canonical_top_notes_json",
+    "canonical_middle_notes_json",
+    "canonical_base_notes_json",
+    "canonical_flat_notes_json",
+    "canonical_note_ids",
     "accord_names",
     "top_note_names",
     "middle_note_names",
@@ -74,6 +84,12 @@ CATALOG_COLUMNS = [
     "sillage_votes",
     "price_value_score",
     "price_value_votes",
+    "estimated_price_eur",
+    "price_per_100ml_eur",
+    "price_min_eur",
+    "price_max_eur",
+    "price_sample_count",
+    "price_confidence",
     "season_winter_pct",
     "season_spring_pct",
     "season_summer_pct",
@@ -97,6 +113,7 @@ SIMILARITY_COLUMNS = [
     "year",
     "gender",
     "concentration_type",
+    "source_lineage",
     "is_oriental_house",
     "olfactory_family",
     "accords_json",
@@ -104,6 +121,11 @@ SIMILARITY_COLUMNS = [
     "middle_notes_json",
     "base_notes_json",
     "flat_notes_json",
+    "canonical_top_notes_json",
+    "canonical_middle_notes_json",
+    "canonical_base_notes_json",
+    "canonical_flat_notes_json",
+    "canonical_note_ids",
     "all_note_names",
     "accord_names",
     "has_tiered_notes",
@@ -112,6 +134,9 @@ SIMILARITY_COLUMNS = [
     "rating_votes",
     "longevity_score",
     "sillage_score",
+    "estimated_price_eur",
+    "price_per_100ml_eur",
+    "price_confidence",
     "popularity_magnitude",
 ]
 
@@ -122,6 +147,7 @@ ML_PERFORMANCE_COLUMNS = [
     "year",
     "gender",
     "concentration_type",
+    "source_lineage",
     "is_oriental_house",
     "olfactory_family",
     "accords_json",
@@ -129,6 +155,10 @@ ML_PERFORMANCE_COLUMNS = [
     "middle_notes_json",
     "base_notes_json",
     "flat_notes_json",
+    "canonical_top_notes_json",
+    "canonical_middle_notes_json",
+    "canonical_base_notes_json",
+    "canonical_flat_notes_json",
     "note_count",
     "accord_count",
     "has_tiered_notes",
@@ -154,8 +184,13 @@ ML_PERFORMANCE_COLUMNS = [
 ]
 
 
-def build_notes_catalog(silver_df: pd.DataFrame) -> pd.DataFrame:
-    """Aggregate distinct fragrance notes grouped by canonical `note_slug` (merging casing/punctuation variants)."""
+def build_notes_catalog(
+    silver_df: pd.DataFrame,
+    taxonomy_path: Path = NOTES_TAXONOMY_PATH,
+) -> pd.DataFrame:
+    """Aggregate distinct notes by slug and enrich with Brick 3 canonical French UI metadata."""
+    taxonomy = load_taxonomy(taxonomy_path)
+
     total_counter: Counter[str] = Counter()
     top_counter: Counter[str] = Counter()
     middle_counter: Counter[str] = Counter()
@@ -173,7 +208,6 @@ def build_notes_catalog(silver_df: pd.DataFrame) -> pd.DataFrame:
     for notes in silver_df["flat_note_names"]:
         flat_counter.update(notes)
 
-    # Group spelling variants (e.g., "Ylang-Ylang" vs "Ylang Ylang", "Plum" vs "plum") by slug
     by_slug: dict[str, dict[str, object]] = {}
     for note_name, freq in total_counter.most_common():
         slug = slugify(note_name)
@@ -206,10 +240,19 @@ def build_notes_catalog(silver_df: pd.DataFrame) -> pd.DataFrame:
             "base": int(entry["base_count"]),
         }
         primary_tier = max(tier_counts.items(), key=lambda x: x[1])[0]
+        resolved = taxonomy.resolve(str(entry["note_name"]))
+        asset_path = resolved.asset_path or f"/ingredients/{entry['note_slug']}.webp"
         rows.append(
             {
                 "note_name": entry["note_name"],
                 "note_slug": entry["note_slug"],
+                "canonical_id": resolved.canonical_id,
+                "label_fr": resolved.label_fr,
+                "facet_fr": resolved.facet_fr,
+                "volatility_score": resolved.volatility_score,
+                "olfactory_family": resolved.olfactory_family,
+                "orb_color_hex": resolved.orb_color_hex,
+                "is_taxonomy_mapped": resolved.is_mapped,
                 "aliases": entry["aliases"],
                 "perfume_count": int(entry["perfume_count"]),
                 "top_count": int(entry["top_count"]),
@@ -217,7 +260,7 @@ def build_notes_catalog(silver_df: pd.DataFrame) -> pd.DataFrame:
                 "base_count": int(entry["base_count"]),
                 "flat_count": int(entry["flat_count"]),
                 "primary_tier": primary_tier,
-                "asset_path": f"/ingredients/{entry['note_slug']}.webp",
+                "asset_path": asset_path,
             }
         )
 
@@ -238,9 +281,12 @@ def build_dupe_ground_truth(
                 "reference_perfume_id",
                 "reference_brand",
                 "reference_name",
+                "reference_is_oriental",
+                "reference_family",
                 "dupe_perfume_id",
                 "dupe_brand",
                 "dupe_name",
+                "dupe_family",
                 "up_votes",
                 "down_votes",
                 "net_votes",
@@ -249,8 +295,6 @@ def build_dupe_ground_truth(
         )
 
     edges = pd.read_parquet(edges_path)
-    # Keep high-confidence community votes pointing to an Oriental house
-    # (exclude same-brand flankers so we evaluate true cross-house dupe discovery)
     mask = (
         edges["target_is_oriental"]
         & (edges["source_brand"].str.lower() != edges["target_brand"].str.lower())
@@ -292,6 +336,34 @@ def build_dupe_ground_truth(
     )
 
 
+def build_curated_dupe_ground_truth(silver_dir: Path) -> pd.DataFrame:
+    """Load Brick 3 resolved curated Oriental dupe pairs for Gold materialization."""
+    curated_path = silver_dir / "curated_dupes_resolved.parquet"
+    if not curated_path.exists():
+        return pd.DataFrame(
+            columns=[
+                "pair_id",
+                "reference_perfume_id",
+                "reference_brand",
+                "reference_name",
+                "reference_family",
+                "dupe_perfume_id",
+                "dupe_brand",
+                "dupe_name",
+                "dupe_family",
+                "dupe_concentration",
+                "match_grade",
+                "relevance_score",
+                "verified_source",
+                "notes_comment",
+                "reference_price_100ml_eur",
+                "dupe_price_100ml_eur",
+            ]
+        )
+    df = pd.read_parquet(curated_path)
+    return df.sort_values(["relevance_score", "pair_id"], ascending=[False, True]).reset_index(drop=True)
+
+
 def build_gold_duckdb_warehouse(
     gold_dir: Path = GOLD_DATA_DIR,
     duckdb_path: Path = DUCKDB_PATH,
@@ -311,6 +383,7 @@ def build_gold_duckdb_warehouse(
         "similarity_corpus": gold_dir / "similarity_corpus.parquet",
         "ml_performance_dataset": gold_dir / "ml_performance_dataset.parquet",
         "dupe_eval_ground_truth": gold_dir / "dupe_eval_ground_truth.parquet",
+        "dupe_curated_ground_truth": gold_dir / "dupe_curated_ground_truth.parquet",
         "notes_catalog": gold_dir / "notes_catalog.parquet",
     }
 
@@ -343,10 +416,16 @@ def build_gold_duckdb_warehouse(
             "CREATE INDEX idx_catalog_oriental ON gold.catalog_perfumes(is_oriental_house);"
         )
         con.execute(
+            "CREATE INDEX idx_catalog_price_100ml ON gold.catalog_perfumes(price_per_100ml_eur);"
+        )
+        con.execute(
             "CREATE UNIQUE INDEX idx_notes_slug ON gold.notes_catalog(note_slug);"
         )
+        con.execute(
+            "CREATE INDEX idx_notes_canonical_id ON gold.notes_catalog(canonical_id);"
+        )
 
-        # Analytical views for EDA, dashboards, and API stats
+        # Analytical views
         con.execute(
             """
             CREATE OR REPLACE VIEW gold.v_oriental_houses_summary AS
@@ -357,6 +436,7 @@ def build_gold_duckdb_warehouse(
                 ROUND(AVG(CASE WHEN rating_votes >= 5 THEN rating_score END), 3) AS avg_rating,
                 ROUND(AVG(CASE WHEN longevity_votes >= 10 THEN longevity_score END), 3) AS avg_longevity,
                 ROUND(AVG(CASE WHEN sillage_votes >= 10 THEN sillage_score END), 3) AS avg_sillage,
+                ROUND(AVG(CASE WHEN price_confidence IN ('high', 'medium') THEN price_per_100ml_eur END), 2) AS avg_price_100ml_eur,
                 SUM(popularity_magnitude) AS total_popularity
             FROM gold.catalog_perfumes
             WHERE is_oriental_house = TRUE
@@ -407,6 +487,34 @@ def build_gold_duckdb_warehouse(
             """
         )
 
+        con.execute(
+            """
+            CREATE OR REPLACE VIEW gold.v_best_value_dupes AS
+            SELECT
+                c.pair_id,
+                c.reference_perfume_id,
+                c.reference_brand,
+                c.reference_name,
+                c.dupe_perfume_id,
+                c.dupe_brand,
+                c.dupe_name,
+                c.match_grade,
+                c.relevance_score,
+                r.price_per_100ml_eur AS reference_price_100ml_eur,
+                d.price_per_100ml_eur AS dupe_price_100ml_eur,
+                ROUND(r.price_per_100ml_eur / NULLIF(d.price_per_100ml_eur, 0), 2) AS price_ratio,
+                ROUND(r.price_per_100ml_eur - d.price_per_100ml_eur, 2) AS estimated_savings_100ml_eur,
+                ROUND((1.0 - d.price_per_100ml_eur / NULLIF(r.price_per_100ml_eur, 0)) * 100, 1) AS savings_pct
+            FROM gold.dupe_curated_ground_truth c
+            JOIN gold.catalog_perfumes r ON c.reference_perfume_id = r.perfume_id
+            JOIN gold.catalog_perfumes d ON c.dupe_perfume_id = d.perfume_id
+            WHERE r.price_per_100ml_eur IS NOT NULL
+              AND d.price_per_100ml_eur IS NOT NULL
+              AND r.price_per_100ml_eur > d.price_per_100ml_eur
+            ORDER BY estimated_savings_100ml_eur DESC;
+            """
+        )
+
         con.execute("CHECKPOINT;")
     finally:
         con.close()
@@ -414,7 +522,7 @@ def build_gold_duckdb_warehouse(
     tmp_path.replace(duckdb_path)
     size_mb = round(duckdb_path.stat().st_size / 1e6, 2)
     logger.info(
-        "Wrote DuckDB Gold warehouse -> %s (%.2f MB, %d tables, 3 views)",
+        "Wrote DuckDB Gold warehouse -> %s (%.2f MB, %d tables, 4 views)",
         duckdb_path,
         size_mb,
         len(table_counts),
@@ -428,6 +536,7 @@ def build_gold_duckdb_warehouse(
             "v_oriental_houses_summary",
             "v_family_season_profile",
             "v_top_community_dupes",
+            "v_best_value_dupes",
         ],
     }
 
@@ -436,8 +545,9 @@ def run_gold(
     silver_dir: Path = SILVER_DATA_DIR,
     gold_dir: Path = GOLD_DATA_DIR,
     duckdb_path: Path = DUCKDB_PATH,
+    taxonomy_path: Path = NOTES_TAXONOMY_PATH,
 ) -> dict[str, object]:
-    """Build all Gold Parquet data products and write an automated quality report."""
+    """Build all Gold Parquet data products, DuckDB warehouse, and quality report."""
     silver_path = silver_dir / "perfumes_cleaned.parquet"
     if not silver_path.exists():
         raise FileNotFoundError(f"Silver perfumes parquet not found: {silver_path}")
@@ -446,7 +556,7 @@ def run_gold(
     silver_df = pd.read_parquet(silver_path)
     gold_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Catalog Perfumes (sorted by popularity for fast default search ranking)
+    # 1. Catalog Perfumes
     catalog_df = (
         silver_df[CATALOG_COLUMNS]
         .sort_values("popularity_magnitude", ascending=False)
@@ -461,7 +571,7 @@ def run_gold(
         catalog_path.stat().st_size / 1e6,
     )
 
-    # 2. Similarity Corpus (requires olfactory features for TF-IDF / Cosine k-NN)
+    # 2. Similarity Corpus
     similarity_df = (
         silver_df.loc[silver_df["has_olfactory_features"], SIMILARITY_COLUMNS]
         .reset_index(drop=True)
@@ -476,7 +586,7 @@ def run_gold(
         similarity_path.stat().st_size / 1e6,
     )
 
-    # 3. ML Performance Dataset (CatBoost + SHAP supervision)
+    # 3. ML Performance Dataset
     ml_mask = silver_df["has_olfactory_features"] & (
         silver_df["is_valid_longevity_target"]
         | silver_df["is_valid_sillage_target"]
@@ -497,29 +607,43 @@ def run_gold(
     gt_path = gold_dir / "dupe_eval_ground_truth.parquet"
     gt_df.to_parquet(gt_path, index=False, engine="pyarrow", compression="snappy")
     logger.info(
-        "Wrote Gold dupe_eval_ground_truth: %d validated pairs (%d unique references, %d unique dupes) -> %s",
+        "Wrote Gold dupe_eval_ground_truth: %d validated pairs (%d unique refs, %d unique dupes) -> %s",
         len(gt_df),
         gt_df["reference_perfume_id"].nunique() if len(gt_df) else 0,
         gt_df["dupe_perfume_id"].nunique() if len(gt_df) else 0,
         gt_path,
     )
 
-    # 5. Notes Catalog (for ML vocab inspection & transparent UI ingredient assets)
-    notes_df = build_notes_catalog(silver_df)
+    # 5. Brick 3: Curated Oriental Dupe Ground Truth
+    curated_gt_df = build_curated_dupe_ground_truth(silver_dir)
+    curated_gt_path = gold_dir / "dupe_curated_ground_truth.parquet"
+    curated_gt_df.to_parquet(curated_gt_path, index=False, engine="pyarrow", compression="snappy")
+    logger.info(
+        "Wrote Gold dupe_curated_ground_truth: %d curated pairs (%d unique refs, %d unique dupes) -> %s",
+        len(curated_gt_df),
+        curated_gt_df["reference_perfume_id"].nunique() if len(curated_gt_df) else 0,
+        curated_gt_df["dupe_perfume_id"].nunique() if len(curated_gt_df) else 0,
+        curated_gt_path,
+    )
+
+    # 6. Brick 3: Enriched Notes Catalog
+    notes_df = build_notes_catalog(silver_df, taxonomy_path=taxonomy_path)
     notes_path = gold_dir / "notes_catalog.parquet"
     notes_df.to_parquet(notes_path, index=False, engine="pyarrow", compression="snappy")
     logger.info(
-        "Wrote Gold notes_catalog: %d unique notes -> %s",
+        "Wrote Gold notes_catalog: %d unique notes (%d mapped to canonical taxonomy) -> %s",
         len(notes_df),
+        int(notes_df["is_taxonomy_mapped"].sum()),
         notes_path,
     )
 
-    # 6. Materialize DuckDB Gold Warehouse (for catalog-api & OLAP notebooks)
+    # 7. Materialize DuckDB Gold Warehouse
     duckdb_info = build_gold_duckdb_warehouse(gold_dir=gold_dir, duckdb_path=duckdb_path)
 
-    # 7. Automated Quality Report
+    # 8. Automated Quality Report
     lon_valid = ml_df.loc[ml_df["is_valid_longevity_target"], "longevity_score"]
     sil_valid = ml_df.loc[ml_df["is_valid_sillage_target"], "sillage_score"]
+    priced_valid = catalog_df.loc[catalog_df["price_per_100ml_eur"].notna(), "price_per_100ml_eur"]
 
     report = {
         "layer": "gold",
@@ -531,6 +655,13 @@ def run_gold(
                 "size_mb": round(catalog_path.stat().st_size / 1e6, 2),
                 "oriental_house_count": int(catalog_df["is_oriental_house"].sum()),
                 "unique_brands": int(catalog_df["brand_normalized"].nunique()),
+                "source_lineage_distribution": {
+                    str(k): int(v) for k, v in catalog_df["source_lineage"].value_counts().items()
+                },
+                "priced_perfumes_count": int(len(priced_valid)),
+                "price_confidence_distribution": {
+                    str(k): int(v) for k, v in catalog_df["price_confidence"].value_counts().items()
+                },
                 "olfactory_family_distribution": {
                     fam: int((catalog_df["olfactory_family"] == fam).sum())
                     for fam in OLFACTORY_FAMILIES
@@ -567,8 +698,20 @@ def run_gold(
                 "unique_references": int(gt_df["reference_perfume_id"].nunique()) if len(gt_df) else 0,
                 "unique_oriental_dupes": int(gt_df["dupe_perfume_id"].nunique()) if len(gt_df) else 0,
             },
+            "dupe_curated_ground_truth": {
+                "rows": int(len(curated_gt_df)),
+                "unique_references": int(curated_gt_df["reference_perfume_id"].nunique()) if len(curated_gt_df) else 0,
+                "unique_oriental_dupes": int(curated_gt_df["dupe_perfume_id"].nunique()) if len(curated_gt_df) else 0,
+                "grade_distribution": {
+                    str(k): int(v) for k, v in curated_gt_df["match_grade"].value_counts().items()
+                }
+                if len(curated_gt_df)
+                else {},
+            },
             "notes_catalog": {
                 "unique_notes": int(len(notes_df)),
+                "taxonomy_mapped_notes": int(notes_df["is_taxonomy_mapped"].sum()),
+                "unique_canonical_concepts": int(notes_df["canonical_id"].nunique()),
                 "top_10_notes": notes_df["note_name"].head(10).tolist(),
             },
         },
@@ -590,9 +733,19 @@ def run_gold(
             )
             if len(sil_valid)
             else True,
+            "price_bounds_valid": bool(
+                (priced_valid >= 10.0).all() and (priced_valid <= 900.0).all()
+            )
+            if len(priced_valid)
+            else True,
+            "canonical_notes_populated": bool(
+                (similarity_df["canonical_note_ids"].map(len) > 0).mean() > 0.90
+            ),
+            "curated_ground_truth_resolved": bool(len(curated_gt_df) >= 100),
             "duckdb_warehouse_ready": bool(
                 duckdb_path.exists()
                 and duckdb_info["tables"]["catalog_perfumes"] == len(catalog_df)
+                and duckdb_info["tables"]["dupe_curated_ground_truth"] == len(curated_gt_df)
             ),
         },
     }

@@ -13,7 +13,7 @@ import joblib
 import numpy as np
 from scipy import sparse
 
-from app.schemas import DupeItem, DupeSearchResponse
+from app.schemas import DupeItem, DupeSearchResponse, PriceComparison
 
 logger = logging.getLogger("mirat_oud.ml_service.dupe_engine")
 
@@ -54,7 +54,11 @@ class OrientalDupeEngine:
         self._ori_brands_norm: np.ndarray = np.array([])
         self._ori_families: np.ndarray = np.array([])
         self._ori_concentrations: np.ndarray = np.array([])
+        self._ori_prices_100ml: np.ndarray = np.array([])
+        self._all_prices_100ml: np.ndarray = np.array([])
+        self._all_price_confidence: np.ndarray = np.array([])
         self._community_badges: dict[tuple[str, str], tuple[int, float]] = {}
+        self._curated_grades: dict[tuple[str, str], str] = {}
 
     @property
     def is_ready(self) -> bool:
@@ -94,8 +98,23 @@ class OrientalDupeEngine:
             [str(c.get("concentration_type") or "unknown") for c in self._oriental_candidates],
             dtype=object,
         )
+        self._ori_prices_100ml = np.asarray(
+            [
+                float(c["price_per_100ml_eur"])
+                if c.get("price_per_100ml_eur") is not None and not math.isnan(float(c["price_per_100ml_eur"]))
+                else np.nan
+                for c in self._oriental_candidates
+            ],
+            dtype=np.float32,
+        )
+        if "all_prices_100ml" in meta:
+            self._all_prices_100ml = np.asarray(meta["all_prices_100ml"], dtype=np.float32)
+            self._all_price_confidence = np.asarray(meta["all_price_confidence"], dtype=object)
+        else:
+            self._all_prices_100ml = np.full(self._all_mat.shape[0], np.nan, dtype=np.float32)
+            self._all_price_confidence = np.full(self._all_mat.shape[0], "none", dtype=object)
 
-        # Optionally load community-validated dupe pairs for UI badges
+        # Optionally load community-validated + curated dupe pairs for UI badges
         if self._duckdb_path and self._duckdb_path.exists():
             try:
                 con = duckdb.connect(str(self._duckdb_path), read_only=True)
@@ -106,21 +125,36 @@ class OrientalDupeEngine:
                         FROM gold.dupe_eval_ground_truth;
                         """
                     ).fetchall()
+                    curated_rows = []
+                    try:
+                        curated_rows = con.execute(
+                            """
+                            SELECT reference_perfume_id, dupe_perfume_id, match_grade
+                            FROM gold.dupe_curated_ground_truth;
+                            """
+                        ).fetchall()
+                    except Exception:
+                        curated_rows = []
                 finally:
                     con.close()
                 self._community_badges = {
                     (str(r[0]), str(r[1])): (int(r[2]), round(float(r[3]), 4))
                     for r in rows
                 }
+                self._curated_grades = {
+                    (str(r[0]), str(r[1])): str(r[2])
+                    for r in curated_rows
+                }
             except Exception as exc:
-                logger.warning("Could not load community dupe badges from DuckDB: %s", exc)
+                logger.warning("Could not load community/curated dupe badges from DuckDB: %s", exc)
 
         logger.info(
-            "Loaded OrientalDupeEngine in %.2fs (%d perfumes, %d oriental candidates, %d community badges).",
+            "Loaded OrientalDupeEngine in %.2fs (%d perfumes, %d oriental candidates, %d community badges, %d curated pairs).",
             time.perf_counter() - t0,
             self._all_mat.shape[0],
             len(self._oriental_candidates),
             len(self._community_badges),
+            len(self._curated_grades),
         )
 
     def find_dupes(
@@ -130,6 +164,7 @@ class OrientalDupeEngine:
         min_similarity: float = 0.0,
         olfactory_family: str | None = None,
         concentration_type: str | None = None,
+        max_price_eur: float | None = None,
     ) -> DupeSearchResponse | None:
         if not self.is_ready:
             raise RuntimeError("OrientalDupeEngine is not loaded.")
@@ -152,6 +187,10 @@ class OrientalDupeEngine:
         if concentration_type is not None:
             sims[self._ori_concentrations != concentration_type] = -1.0
 
+        if max_price_eur is not None:
+            over_or_unknown = np.isnan(self._ori_prices_100ml) | (self._ori_prices_100ml > max_price_eur)
+            sims[over_or_unknown] = -1.0
+
         valid_count = int(np.sum(sims >= max(0.0, min_similarity)))
         k = min(limit, valid_count)
         if k <= 0:
@@ -171,6 +210,8 @@ class OrientalDupeEngine:
 
         ref_notes = set(self._all_notes_list[row_idx])
         ref_accords = set(self._all_accords_list[row_idx])
+        ref_price = _clean_float(self._all_prices_100ml[row_idx]) if len(self._all_prices_100ml) > row_idx else None
+        ref_price_conf = str(self._all_price_confidence[row_idx]) if len(self._all_price_confidence) > row_idx else "none"
 
         dupes: list[DupeItem] = []
         for idx in top_idx:
@@ -190,6 +231,28 @@ class OrientalDupeEngine:
             shared_accords = sorted(ref_accords.intersection(set(cand_accords)))
 
             badge = self._community_badges.get((perfume_id, cand_id))
+            curated_grade = self._curated_grades.get((perfume_id, cand_id))
+
+            dupe_price = _clean_float(cand.get("price_per_100ml_eur"))
+            dupe_conf = str(cand.get("price_confidence") or "none")
+            if dupe_price is None:
+                dupe_conf = "none"
+
+            pricing_cmp: PriceComparison | None = None
+            if ref_price is not None and dupe_price is not None and dupe_price > 0:
+                savings = round(ref_price - dupe_price, 2)
+                ratio = round(ref_price / dupe_price, 2)
+                savings_pct = round((1.0 - dupe_price / ref_price) * 100.0, 1) if ref_price > 0 else None
+                cmp_conf = "high" if (ref_price_conf == "high" and dupe_conf == "high") else "medium"
+                pricing_cmp = PriceComparison(
+                    reference_price_100ml_eur=round(ref_price, 2),
+                    dupe_price_100ml_eur=round(dupe_price, 2),
+                    price_ratio=ratio,
+                    estimated_savings_eur=savings,
+                    savings_pct=savings_pct,
+                    confidence=cmp_conf,
+                )
+
             dupes.append(
                 DupeItem(
                     perfume_id=cand_id,
@@ -209,6 +272,10 @@ class OrientalDupeEngine:
                     community_validated=badge is not None,
                     community_up_votes=badge[0] if badge else 0,
                     community_approval_ratio=badge[1] if badge else None,
+                    curated_grade=curated_grade,
+                    price_per_100ml_eur=round(dupe_price, 2) if dupe_price is not None else None,
+                    price_confidence=dupe_conf,
+                    pricing_comparison=pricing_cmp,
                 )
             )
 

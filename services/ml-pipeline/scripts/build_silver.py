@@ -1,13 +1,18 @@
-"""Step 2 (Silver Layer): Clean, normalize, enrich, and merge custom releases.
+"""Step 2 (Silver Layer): Clean, normalize, enrich (3 Bricks), and merge custom releases.
 
 Reads:
   - data/bronze/perfumes.parquet
   - data/bronze/similar_edges.parquet (optional)
+  - data/bronze/perfumes_olga.parquet (optional Brick 1)
+  - data/bronze/ecommerce_listings.parquet (optional Brick 2)
+  - data/reference/notes_taxonomy.json (Brick 3)
+  - data/reference/oriental_dupes_ground_truth.csv (Brick 3)
   - data/custom_releases.json
 
 Writes:
   - data/silver/perfumes_cleaned.parquet
   - data/silver/similar_edges_cleaned.parquet
+  - data/silver/curated_dupes_resolved.parquet
   - data/silver/silver_metadata.json
 """
 
@@ -20,7 +25,7 @@ import re
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -29,16 +34,21 @@ from pydantic import BaseModel, Field
 from config import (
     ACCORD_TO_FAMILY,
     BRONZE_DATA_DIR,
+    CURATED_DUPES_PATH,
     CUSTOM_RELEASES_PATH,
+    FX_RATES_PATH,
     MIN_DAYPART_VOTES,
     MIN_LONGEVITY_VOTES,
     MIN_RATING_VOTES,
     MIN_SEASON_VOTES,
     MIN_SILLAGE_VOTES,
+    NOTES_TAXONOMY_PATH,
     OLFACTORY_FAMILIES,
     ORIENTAL_HOUSES,
     SILVER_DATA_DIR,
 )
+from price_matcher import match_prices_to_perfumes
+from taxonomy import NoteTaxonomy, load_taxonomy
 
 logging.basicConfig(
     level=logging.INFO,
@@ -203,12 +213,320 @@ def load_custom_releases(custom_path: Path = CUSTOM_RELEASES_PATH) -> list[Custo
     return validated
 
 
+def _enrich_with_olga(
+    df: pd.DataFrame,
+    accords_dicts: list[dict[str, float]],
+    top_dicts: list[dict[str, float]],
+    mid_dicts: list[dict[str, float]],
+    base_dicts: list[dict[str, float]],
+    flat_dicts: list[dict[str, float]],
+    bronze_dir: Path,
+) -> tuple[
+    pd.DataFrame,
+    list[dict[str, float]],
+    list[dict[str, float]],
+    list[dict[str, float]],
+    list[dict[str, float]],
+    list[dict[str, float]],
+    dict[str, int],
+]:
+    """Brick 1: Gap-fill missing accords/pyramids/metadata and union unique Olga perfumes."""
+    olga_path = bronze_dir / "perfumes_olga.parquet"
+    stats = {
+        "olga_rows_loaded": 0,
+        "matched_by_id": 0,
+        "accords_filled": 0,
+        "pyramids_upgraded_to_tiered": 0,
+        "years_filled": 0,
+        "perfumers_filled": 0,
+        "descriptions_filled": 0,
+        "net_new_perfumes_added": 0,
+        "net_new_oriental_added": 0,
+    }
+    if not olga_path.exists():
+        logger.info("No Bronze perfumes_olga.parquet found; skipping Brick 1 enrichment.")
+        return df, accords_dicts, top_dicts, mid_dicts, base_dicts, flat_dicts, stats
+
+    olga_df = pd.read_parquet(olga_path)
+    stats["olga_rows_loaded"] = int(len(olga_df))
+    logger.info("Brick 1: Applying Olga enrichment from %d unique Olga IDs ...", len(olga_df))
+
+    # Build fast lookup maps by exact Fragrantica numeric ID
+    olga_by_id: dict[str, dict[str, Any]] = {}
+    for row in olga_df.itertuples(index=False):
+        pid_str = str(int(row.olga_id))
+        olga_by_id[pid_str] = {
+            "olga_id": int(row.olga_id),
+            "name": str(row.name or "").strip(),
+            "brand": str(row.brand or "").strip(),
+            "gender": str(row.gender or "unisex").strip().lower(),
+            "year": int(row.year) if pd.notna(row.year) else None,
+            "rating_value": float(row.rating_value) if pd.notna(row.rating_value) else np.nan,
+            "rating_count": int(row.rating_count) if pd.notna(row.rating_count) else 0,
+            "perfumers": str(row.perfumers or "").strip(),
+            "description": str(row.description or "").strip(),
+            "accords": parse_weighted_pipe_field(row.accords),
+            "top": parse_weighted_pipe_field(row.notes_top),
+            "middle": parse_weighted_pipe_field(row.notes_middle),
+            "base": parse_weighted_pipe_field(row.notes_base),
+        }
+
+    existing_ids: set[str] = set(df["perfume_id"].astype(str))
+    existing_brand_name: set[tuple[str, str]] = set(
+        zip(df["brand_normalized"].astype(str), df["name_normalized"].astype(str))
+    )
+
+    lineages = list(df["source_lineage"])
+    years = list(df["year"])
+    perfumers_list = list(df["perfumers"])
+    descriptions_list = list(df["description"])
+    conc_list = list(df["concentration_type"])
+
+    for idx, pid in enumerate(df["perfume_id"].astype(str)):
+        olga_rec = olga_by_id.get(pid)
+        if olga_rec is None:
+            continue
+        stats["matched_by_id"] += 1
+        enriched_any = False
+
+        # 1. Fill missing accords
+        if not accords_dicts[idx] and olga_rec["accords"]:
+            accords_dicts[idx] = olga_rec["accords"]
+            stats["accords_filled"] += 1
+            enriched_any = True
+
+        # 2. Upgrade flat-only or empty pyramids to tiered Top/Middle/Base
+        has_tiered = bool(top_dicts[idx] or mid_dicts[idx] or base_dicts[idx])
+        olga_has_tiered = bool(olga_rec["top"] or olga_rec["middle"] or olga_rec["base"])
+        if not has_tiered and olga_has_tiered:
+            top_dicts[idx] = olga_rec["top"]
+            mid_dicts[idx] = olga_rec["middle"]
+            base_dicts[idx] = olga_rec["base"]
+            stats["pyramids_upgraded_to_tiered"] += 1
+            enriched_any = True
+
+        # 3. Fill missing year (if plausible)
+        if pd.isna(years[idx]) and olga_rec["year"] is not None and 1700 <= olga_rec["year"] <= 2030:
+            years[idx] = olga_rec["year"]
+            stats["years_filled"] += 1
+            enriched_any = True
+
+        # 4. Fill missing perfumers
+        if not str(perfumers_list[idx] or "").strip() and olga_rec["perfumers"]:
+            perfumers_list[idx] = olga_rec["perfumers"]
+            stats["perfumers_filled"] += 1
+            enriched_any = True
+
+        # 5. Fill missing description & recover concentration if unknown
+        if not str(descriptions_list[idx] or "").strip() and olga_rec["description"]:
+            descriptions_list[idx] = olga_rec["description"]
+            stats["descriptions_filled"] += 1
+            enriched_any = True
+            if conc_list[idx] == "unknown":
+                conc_list[idx] = extract_concentration_type(df["name"].iat[idx], olga_rec["description"])
+
+        if enriched_any:
+            lineages[idx] = "ledecanteur+olga"
+
+    df["source_lineage"] = pd.Series(lineages, index=df.index, dtype="string")
+    df["year"] = pd.Series(years, index=df.index, dtype="Int64")
+    df["perfumers"] = pd.Series(perfumers_list, index=df.index, dtype="string")
+    df["description"] = pd.Series(descriptions_list, index=df.index, dtype="string")
+    df["concentration_type"] = pd.Series(conc_list, index=df.index, dtype="string")
+
+    # Append genuinely new perfumes present only in Olga (not in ledecanteur by ID or brand+name)
+    new_rows: list[dict[str, Any]] = []
+    for pid_str, rec in olga_by_id.items():
+        if pid_str in existing_ids:
+            continue
+        if not rec["name"] or not rec["brand"]:
+            continue
+        has_olfactory = bool(rec["accords"] or rec["top"] or rec["middle"] or rec["base"])
+        if not has_olfactory:
+            continue
+        b_norm = normalize_text(rec["brand"])
+        n_norm = normalize_text(rec["name"])
+        if (b_norm, n_norm) in existing_brand_name:
+            continue
+
+        existing_ids.add(pid_str)
+        existing_brand_name.add((b_norm, n_norm))
+
+        is_oriental = b_norm in ORIENTAL_HOUSES
+        year_v = rec["year"] if (rec["year"] is not None and 1700 <= rec["year"] <= 2030) else pd.NA
+        gender_v = rec["gender"] if rec["gender"] in {"male", "female", "unisex"} else "unisex"
+
+        new_rows.append(
+            {
+                "perfume_id": pid_str,
+                "kaggle_id": rec["olga_id"],
+                "slug": f"{slugify(rec['brand'])}/{slugify(rec['name'])}",
+                "name": rec["name"],
+                "brand": rec["brand"],
+                "collection": pd.NA,
+                "year": year_v,
+                "gender": gender_v,
+                "perfumers": rec["perfumers"],
+                "description": rec["description"],
+                "concentration_type": extract_concentration_type(rec["name"], rec["description"]),
+                "source": "fragrantica_olga",
+                "source_lineage": "olga_only",
+                "brand_normalized": b_norm,
+                "name_normalized": n_norm,
+                "search_text": f"{b_norm} {n_norm}".strip(),
+                "is_oriental_house": is_oriental,
+                "rating_score": round(rec["rating_value"], 4) if pd.notna(rec["rating_value"]) and 1.0 <= rec["rating_value"] <= 5.0 else np.nan,
+                "rating_votes": max(0, int(rec["rating_count"])),
+                "longevity_score": np.nan,
+                "longevity_votes": 0,
+                "sillage_score": np.nan,
+                "sillage_votes": 0,
+                "price_value_score": np.nan,
+                "price_value_votes": 0,
+                "season_votes": 0,
+                "season_winter_pct": np.nan,
+                "season_spring_pct": np.nan,
+                "season_summer_pct": np.nan,
+                "season_autumn_pct": np.nan,
+                "dominant_season": pd.NA,
+                "daypart_votes": 0,
+                "day_pct": np.nan,
+                "night_pct": np.nan,
+                "dominant_daypart": pd.NA,
+                "have_count": 0,
+                "had_count": 0,
+                "want_count": 0,
+                "people_count": 0,
+                "popularity_magnitude": max(0, int(rec["rating_count"])),
+            }
+        )
+        accords_dicts.append(rec["accords"])
+        top_dicts.append(rec["top"])
+        mid_dicts.append(rec["middle"])
+        base_dicts.append(rec["base"])
+        flat_dicts.append({})
+        stats["net_new_perfumes_added"] += 1
+        if is_oriental:
+            stats["net_new_oriental_added"] += 1
+
+    if new_rows:
+        new_df = pd.DataFrame(new_rows)
+        df = pd.concat([df, new_df], ignore_index=True)
+
+    logger.info(
+        "Brick 1 summary: matched_id=%d | accords_filled=%d | pyramids_upgraded=%d | "
+        "years_filled=%d | perfumers_filled=%d | net_new=%d (oriental=%d)",
+        stats["matched_by_id"],
+        stats["accords_filled"],
+        stats["pyramids_upgraded_to_tiered"],
+        stats["years_filled"],
+        stats["perfumers_filled"],
+        stats["net_new_perfumes_added"],
+        stats["net_new_oriental_added"],
+    )
+    return df, accords_dicts, top_dicts, mid_dicts, base_dicts, flat_dicts, stats
+
+
+def _attach_olfactory_and_canonical_columns(
+    df: pd.DataFrame,
+    accords_dicts: list[dict[str, float]],
+    top_dicts: list[dict[str, float]],
+    mid_dicts: list[dict[str, float]],
+    base_dicts: list[dict[str, float]],
+    flat_dicts: list[dict[str, float]],
+    taxonomy: NoteTaxonomy,
+) -> dict[str, Any]:
+    """Serialize raw + canonical note pyramids and compute olfactory summary metrics."""
+    df["accords_json"] = [json.dumps(d, ensure_ascii=False) for d in accords_dicts]
+    df["top_notes_json"] = [json.dumps(d, ensure_ascii=False) for d in top_dicts]
+    df["middle_notes_json"] = [json.dumps(d, ensure_ascii=False) for d in mid_dicts]
+    df["base_notes_json"] = [json.dumps(d, ensure_ascii=False) for d in base_dicts]
+    df["flat_notes_json"] = [json.dumps(d, ensure_ascii=False) for d in flat_dicts]
+
+    df["accord_names"] = [list(d.keys()) for d in accords_dicts]
+    df["top_note_names"] = [list(d.keys()) for d in top_dicts]
+    df["middle_note_names"] = [list(d.keys()) for d in mid_dicts]
+    df["base_note_names"] = [list(d.keys()) for d in base_dicts]
+    df["flat_note_names"] = [list(d.keys()) for d in flat_dicts]
+
+    # Brick 3: Canonicalize every tier with Notes Taxonomy
+    canon_top_jsons: list[str] = []
+    canon_mid_jsons: list[str] = []
+    canon_base_jsons: list[str] = []
+    canon_flat_jsons: list[str] = []
+    canon_all_ids: list[list[str]] = []
+
+    all_note_names: list[list[str]] = []
+    notes_voted_flags: list[bool] = []
+    has_tiered_flags: list[bool] = []
+    note_counts: list[int] = []
+    total_note_mentions = 0
+    mapped_note_mentions = 0
+
+    for t_d, m_d, b_d, f_d in zip(top_dicts, mid_dicts, base_dicts, flat_dicts):
+        tiered = bool(t_d or m_d or b_d)
+        has_tiered_flags.append(tiered)
+        seen: dict[str, float] = {}
+        for d in (t_d, m_d, b_d, f_d):
+            for k, w in d.items():
+                if k not in seen or w > seen[k]:
+                    seen[k] = w
+        all_note_names.append(list(seen.keys()))
+        note_counts.append(len(seen))
+        notes_voted_flags.append(any(w > 0.0 for w in seen.values()))
+
+        ct = taxonomy.canonicalize_dict(t_d)
+        cm = taxonomy.canonicalize_dict(m_d)
+        cb = taxonomy.canonicalize_dict(b_d)
+        cf = taxonomy.canonicalize_dict(f_d)
+        canon_top_jsons.append(json.dumps(ct, ensure_ascii=False))
+        canon_mid_jsons.append(json.dumps(cm, ensure_ascii=False))
+        canon_base_jsons.append(json.dumps(cb, ensure_ascii=False))
+        canon_flat_jsons.append(json.dumps(cf, ensure_ascii=False))
+
+        c_seen: dict[str, None] = {}
+        for raw_note in seen:
+            res = taxonomy.resolve(raw_note)
+            total_note_mentions += 1
+            if res.is_mapped:
+                mapped_note_mentions += 1
+            c_seen[res.canonical_id] = None
+        canon_all_ids.append(list(c_seen.keys()))
+
+    df["all_note_names"] = all_note_names
+    df["canonical_top_notes_json"] = canon_top_jsons
+    df["canonical_middle_notes_json"] = canon_mid_jsons
+    df["canonical_base_notes_json"] = canon_base_jsons
+    df["canonical_flat_notes_json"] = canon_flat_jsons
+    df["canonical_note_ids"] = canon_all_ids
+    df["note_count"] = pd.Series(note_counts, index=df.index, dtype="int32")
+    df["accord_count"] = pd.Series([len(d) for d in accords_dicts], index=df.index, dtype="int32")
+    df["has_tiered_notes"] = has_tiered_flags
+    df["notes_voted"] = notes_voted_flags
+    df["olfactory_family"] = [classify_olfactory_family(d) for d in accords_dicts]
+
+    coverage_pct = round(100.0 * mapped_note_mentions / max(1, total_note_mentions), 2)
+    logger.info(
+        "Brick 3 taxonomy canonicalization: %d / %d note mentions mapped to 45 canonical concepts (%.2f%%).",
+        mapped_note_mentions,
+        total_note_mentions,
+        coverage_pct,
+    )
+    return {
+        "total_note_mentions": total_note_mentions,
+        "mapped_note_mentions": mapped_note_mentions,
+        "canonical_mention_coverage_pct": coverage_pct,
+    }
+
+
 def build_silver_perfumes(
     bronze_dir: Path = BRONZE_DATA_DIR,
     silver_dir: Path = SILVER_DATA_DIR,
     custom_releases_path: Path = CUSTOM_RELEASES_PATH,
-) -> pd.DataFrame:
-    """Clean, normalize, enrich Bronze perfumes, and merge custom releases."""
+    taxonomy_path: Path = NOTES_TAXONOMY_PATH,
+    fx_rates_path: Path = FX_RATES_PATH,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Clean, normalize, enrich Bronze perfumes (Bricks 1-3), and merge custom releases."""
     bronze_path = bronze_dir / "perfumes.parquet"
     if not bronze_path.exists():
         raise FileNotFoundError(f"Bronze perfumes parquet not found: {bronze_path}")
@@ -225,7 +543,6 @@ def build_silver_perfumes(
     df["brand"] = raw_df["brand"].fillna("").astype("string").str.strip()
     df["collection"] = raw_df["collection"].astype("string").str.strip()
     df["year"] = pd.to_numeric(raw_df["year"], errors="coerce").astype("Int64")
-    # Clean implausible release years (keep null if outside [1700, 2030])
     invalid_year_mask = df["year"].notna() & ((df["year"] < 1700) | (df["year"] > 2030))
     if invalid_year_mask.any():
         logger.info("Nullifying %d out-of-range release years.", int(invalid_year_mask.sum()))
@@ -247,6 +564,7 @@ def build_silver_perfumes(
         dtype="string",
     )
     df["source"] = "kaggle_fragrantica"
+    df["source_lineage"] = pd.Series(["ledecanteur"] * len(df), index=df.index, dtype="string")
 
     # Normalized search & brand keys
     df["brand_normalized"] = [normalize_text(b) for b in df["brand"]]
@@ -256,56 +574,10 @@ def build_silver_perfumes(
     ).str.strip()
     df["is_oriental_house"] = df["brand_normalized"].isin(ORIENTAL_HOUSES)
 
-    # 2. Parse accords and notes pyramids (handling SCHEMA.md all-zero weight rule)
-    logger.info("Parsing accords and olfactory pyramids for %d perfumes ...", len(raw_df))
-    accords_dicts = [parse_weighted_pipe_field(v) for v in raw_df["accords"]]
-    top_dicts = [parse_weighted_pipe_field(v) for v in raw_df["notes_top"]]
-    mid_dicts = [parse_weighted_pipe_field(v) for v in raw_df["notes_middle"]]
-    base_dicts = [parse_weighted_pipe_field(v) for v in raw_df["notes_base"]]
-    flat_dicts = [parse_weighted_pipe_field(v) for v in raw_df["notes_flat"]]
-
-    df["accords_json"] = [json.dumps(d, ensure_ascii=False) for d in accords_dicts]
-    df["top_notes_json"] = [json.dumps(d, ensure_ascii=False) for d in top_dicts]
-    df["middle_notes_json"] = [json.dumps(d, ensure_ascii=False) for d in mid_dicts]
-    df["base_notes_json"] = [json.dumps(d, ensure_ascii=False) for d in base_dicts]
-    df["flat_notes_json"] = [json.dumps(d, ensure_ascii=False) for d in flat_dicts]
-
-    df["accord_names"] = [list(d.keys()) for d in accords_dicts]
-    df["top_note_names"] = [list(d.keys()) for d in top_dicts]
-    df["middle_note_names"] = [list(d.keys()) for d in mid_dicts]
-    df["base_note_names"] = [list(d.keys()) for d in base_dicts]
-    df["flat_note_names"] = [list(d.keys()) for d in flat_dicts]
-
-    all_note_names: list[list[str]] = []
-    notes_voted_flags: list[bool] = []
-    has_tiered_flags: list[bool] = []
-    note_counts: list[int] = []
-    for t_d, m_d, b_d, f_d in zip(top_dicts, mid_dicts, base_dicts, flat_dicts):
-        tiered = bool(t_d or m_d or b_d)
-        has_tiered_flags.append(tiered)
-        seen: dict[str, float] = {}
-        for d in (t_d, m_d, b_d, f_d):
-            for k, w in d.items():
-                if k not in seen or w > seen[k]:
-                    seen[k] = w
-        all_note_names.append(list(seen.keys()))
-        note_counts.append(len(seen))
-        notes_voted_flags.append(any(w > 0.0 for w in seen.values()))
-
-    df["all_note_names"] = all_note_names
-    df["note_count"] = pd.Series(note_counts, dtype="int32")
-    df["accord_count"] = pd.Series([len(d) for d in accords_dicts], dtype="int32")
-    df["has_tiered_notes"] = has_tiered_flags
-    df["notes_voted"] = notes_voted_flags
-
-    # 3. Classify into the 5 standardized Supabase olfactory families
-    df["olfactory_family"] = [classify_olfactory_family(d) for d in accords_dicts]
-
-    # 4. Recompute exact community performance scores from histograms
+    # 2. Recompute exact community performance scores from histograms
     rating_score, rating_votes = compute_weighted_histogram_average(
         raw_df, ["rating_b1", "rating_b2", "rating_b3", "rating_b4", "rating_b5"]
     )
-    # Fallback to index rating_avg only when histogram is empty and rating_avg > 0
     raw_rating_avg = pd.to_numeric(raw_df["rating_avg"], errors="coerce")
     df["rating_score"] = rating_score.fillna(raw_rating_avg.where(raw_rating_avg > 0, np.nan)).round(4)
     df["rating_votes"] = rating_votes
@@ -337,7 +609,7 @@ def build_silver_perfumes(
     df["price_value_score"] = price_value_score
     df["price_value_votes"] = price_value_votes
 
-    # 5. Seasonality & Day/Night normalized proportions
+    # Seasonality & Day/Night normalized proportions
     season_cols = ["winter", "spring", "summer", "autumn"]
     season_counts = raw_df[season_cols].fillna(0).clip(lower=0).astype("float64")
     season_total = season_counts.sum(axis=1)
@@ -380,7 +652,7 @@ def build_silver_perfumes(
         dtype="string",
     )
 
-    # 6. Popularity & engagement signals
+    # Popularity & engagement signals
     df["have_count"] = raw_df["have"].fillna(0).clip(lower=0).astype("int64")
     df["had_count"] = raw_df["had"].fillna(0).clip(lower=0).astype("int64")
     df["want_count"] = raw_df["want"].fillna(0).clip(lower=0).astype("int64")
@@ -389,7 +661,26 @@ def build_silver_perfumes(
         pd.to_numeric(raw_df["magnitude"], errors="coerce").fillna(0).clip(lower=0).astype("int64")
     )
 
-    # 7. Quality / ML eligibility flags
+    # 3. Parse accords and notes pyramids
+    logger.info("Parsing accords and olfactory pyramids for %d perfumes ...", len(raw_df))
+    accords_dicts = [parse_weighted_pipe_field(v) for v in raw_df["accords"]]
+    top_dicts = [parse_weighted_pipe_field(v) for v in raw_df["notes_top"]]
+    mid_dicts = [parse_weighted_pipe_field(v) for v in raw_df["notes_middle"]]
+    base_dicts = [parse_weighted_pipe_field(v) for v in raw_df["notes_base"]]
+    flat_dicts = [parse_weighted_pipe_field(v) for v in raw_df["notes_flat"]]
+
+    # 4. Brick 1: Olga gap-filling & deduplicated union
+    df, accords_dicts, top_dicts, mid_dicts, base_dicts, flat_dicts, brick1_stats = _enrich_with_olga(
+        df, accords_dicts, top_dicts, mid_dicts, base_dicts, flat_dicts, bronze_dir
+    )
+
+    # 5. Brick 3: Attach raw + canonical olfactory columns
+    taxonomy = load_taxonomy(taxonomy_path)
+    brick3_stats = _attach_olfactory_and_canonical_columns(
+        df, accords_dicts, top_dicts, mid_dicts, base_dicts, flat_dicts, taxonomy
+    )
+
+    # 6. Quality / ML eligibility flags
     df["is_valid_longevity_target"] = (
         df["longevity_votes"] >= MIN_LONGEVITY_VOTES
     ) & df["longevity_score"].notna()
@@ -401,7 +692,7 @@ def build_silver_perfumes(
     df["is_valid_rating"] = (df["rating_votes"] >= MIN_RATING_VOTES) & df["rating_score"].notna()
     df["has_olfactory_features"] = (df["note_count"] > 0) | (df["accord_count"] > 0)
 
-    # 8. Merge custom oriental releases (if any)
+    # 7. Merge custom oriental releases (if any)
     custom_releases = load_custom_releases(custom_releases_path)
     if custom_releases:
         custom_rows: list[dict[str, object]] = []
@@ -417,6 +708,11 @@ def build_silver_perfumes(
             family = rel.olfactory_family or classify_olfactory_family(rel.accords)
             brand_norm = normalize_text(rel.brand)
             name_norm = normalize_text(rel.name)
+            ct = taxonomy.canonicalize_dict(rel.notes_top)
+            cm = taxonomy.canonicalize_dict(rel.notes_middle)
+            cb = taxonomy.canonicalize_dict(rel.notes_base)
+            cf = taxonomy.canonicalize_dict(rel.notes_flat)
+            c_ids = taxonomy.canonicalize_list(all_notes)
             custom_rows.append(
                 {
                     "perfume_id": rel.perfume_id,
@@ -431,6 +727,7 @@ def build_silver_perfumes(
                     "description": rel.description or "",
                     "concentration_type": extract_concentration_type(rel.name, rel.description or ""),
                     "source": "custom_releases",
+                    "source_lineage": "custom_releases",
                     "brand_normalized": brand_norm,
                     "name_normalized": name_norm,
                     "search_text": f"{brand_norm} {name_norm}".strip(),
@@ -440,6 +737,11 @@ def build_silver_perfumes(
                     "middle_notes_json": json.dumps(rel.notes_middle, ensure_ascii=False),
                     "base_notes_json": json.dumps(rel.notes_base, ensure_ascii=False),
                     "flat_notes_json": json.dumps(rel.notes_flat, ensure_ascii=False),
+                    "canonical_top_notes_json": json.dumps(ct, ensure_ascii=False),
+                    "canonical_middle_notes_json": json.dumps(cm, ensure_ascii=False),
+                    "canonical_base_notes_json": json.dumps(cb, ensure_ascii=False),
+                    "canonical_flat_notes_json": json.dumps(cf, ensure_ascii=False),
+                    "canonical_note_ids": c_ids,
                     "accord_names": list(rel.accords.keys()),
                     "top_note_names": list(rel.notes_top.keys()),
                     "middle_note_names": list(rel.notes_middle.keys()),
@@ -487,11 +789,53 @@ def build_silver_perfumes(
                 }
             )
         custom_df = pd.DataFrame(custom_rows)
-        # Ensure custom_releases override if an identical perfume_id exists
         df = pd.concat(
             [df[~df["perfume_id"].isin(custom_df["perfume_id"])], custom_df],
             ignore_index=True,
         )
+
+    # 8. Brick 2: Conservative e-commerce pricing join (NULL / 'none' when unmatched)
+    df["estimated_price_eur"] = np.nan
+    df["price_per_100ml_eur"] = np.nan
+    df["price_min_eur"] = np.nan
+    df["price_max_eur"] = np.nan
+    df["price_sample_count"] = pd.Series(0, index=df.index, dtype="int32")
+    df["price_confidence"] = pd.Series("none", index=df.index, dtype="string")
+
+    brick2_stats: dict[str, int] = {
+        "matched_perfumes": 0,
+        "high_confidence": 0,
+        "medium_confidence": 0,
+        "oriental_matched": 0,
+        "concentrations_recovered": 0,
+    }
+    ecom_path = bronze_dir / "ecommerce_listings.parquet"
+    if ecom_path.exists():
+        ecom_raw = pd.read_parquet(ecom_path)
+        price_matches = match_prices_to_perfumes(df, ecom_raw, fx_rates_path=fx_rates_path)
+        if not price_matches.empty:
+            pm_indexed = price_matches.set_index("perfume_id")
+            matched_mask = df["perfume_id"].isin(pm_indexed.index)
+            matched_ids = df.loc[matched_mask, "perfume_id"]
+            df.loc[matched_mask, "estimated_price_eur"] = matched_ids.map(pm_indexed["estimated_price_eur"]).to_numpy(dtype=float)
+            df.loc[matched_mask, "price_per_100ml_eur"] = matched_ids.map(pm_indexed["price_per_100ml_eur"]).to_numpy(dtype=float)
+            df.loc[matched_mask, "price_min_eur"] = matched_ids.map(pm_indexed["price_min_eur"]).to_numpy(dtype=float)
+            df.loc[matched_mask, "price_max_eur"] = matched_ids.map(pm_indexed["price_max_eur"]).to_numpy(dtype=float)
+            df.loc[matched_mask, "price_sample_count"] = matched_ids.map(pm_indexed["price_sample_count"]).to_numpy(dtype="int32")
+            df.loc[matched_mask, "price_confidence"] = matched_ids.map(pm_indexed["price_confidence"]).astype("string").to_numpy()
+
+            # Recover missing concentration when high-confidence e-commerce listings agree
+            inferred_conc = matched_ids.map(pm_indexed["inferred_concentration"])
+            can_recover = (df.loc[matched_mask, "concentration_type"] == "unknown") & inferred_conc.notna()
+            if can_recover.any():
+                recover_idx = can_recover[can_recover].index
+                df.loc[recover_idx, "concentration_type"] = inferred_conc.loc[recover_idx].astype("string")
+                brick2_stats["concentrations_recovered"] = int(len(recover_idx))
+
+            brick2_stats["matched_perfumes"] = int(matched_mask.sum())
+            brick2_stats["high_confidence"] = int((df["price_confidence"] == "high").sum())
+            brick2_stats["medium_confidence"] = int((df["price_confidence"] == "medium").sum())
+            brick2_stats["oriental_matched"] = int((matched_mask & df["is_oriental_house"]).sum())
 
     # Final safety checks
     df = df[df["name"].str.len() > 0].reset_index(drop=True)
@@ -504,13 +848,19 @@ def build_silver_perfumes(
     out_path = silver_dir / "perfumes_cleaned.parquet"
     df.to_parquet(out_path, index=False, engine="pyarrow", compression="snappy")
     logger.info(
-        "Wrote Silver perfumes_cleaned: %d rows (%d oriental houses) -> %s (%.2f MB)",
+        "Wrote Silver perfumes_cleaned: %d rows (%d oriental houses, %d priced) -> %s (%.2f MB)",
         len(df),
         int(df["is_oriental_house"].sum()),
+        brick2_stats["matched_perfumes"],
         out_path,
         out_path.stat().st_size / 1e6,
     )
-    return df
+    enrichment_stats = {
+        "brick1_olga": brick1_stats,
+        "brick2_pricing": brick2_stats,
+        "brick3_taxonomy": brick3_stats,
+    }
+    return df, enrichment_stats
 
 
 def build_silver_similar_edges(
@@ -525,7 +875,6 @@ def build_silver_similar_edges(
         return None
 
     edges = pd.read_parquet(bronze_edges_path)
-    # Remove self-loops and keep max vote record on duplicates
     edges = edges[edges["source_id"] != edges["target_id"]].copy()
     edges["total_votes"] = edges["up_votes"] + edges["down_votes"]
     edges = (
@@ -543,7 +892,6 @@ def build_silver_similar_edges(
         0.0,
     ).round(4)
 
-    # Join perfume attributes to flag Oriental dupe targets
     lookup = silver_perfumes[
         ["perfume_id", "brand", "name", "is_oriental_house", "olfactory_family"]
     ]
@@ -585,14 +933,105 @@ def build_silver_similar_edges(
     return out_path
 
 
+def build_silver_curated_dupes(
+    silver_perfumes: pd.DataFrame,
+    curated_dupes_path: Path = CURATED_DUPES_PATH,
+    silver_dir: Path = SILVER_DATA_DIR,
+) -> tuple[Path | None, dict[str, int]]:
+    """Brick 3: Validate and resolve curated Oriental dupe ground truth against Silver catalog."""
+    stats = {"total_rows": 0, "resolved_rows": 0, "unique_references": 0, "unique_dupes": 0}
+    if not curated_dupes_path.exists():
+        logger.warning("Curated dupes CSV not found at %s; skipping.", curated_dupes_path)
+        return None, stats
+
+    gt = pd.read_csv(curated_dupes_path, dtype={"reference_perfume_id": str, "dupe_perfume_id": str})
+    stats["total_rows"] = int(len(gt))
+    gt["reference_perfume_id"] = gt["reference_perfume_id"].str.strip()
+    gt["dupe_perfume_id"] = gt["dupe_perfume_id"].str.strip()
+    gt["relevance_score"] = pd.to_numeric(gt["relevance_score"], errors="coerce").fillna(1).astype("int32")
+
+    lookup = silver_perfumes[
+        [
+            "perfume_id",
+            "brand",
+            "name",
+            "olfactory_family",
+            "concentration_type",
+            "is_oriental_house",
+            "price_per_100ml_eur",
+            "price_confidence",
+        ]
+    ]
+
+    resolved = gt.merge(
+        lookup.rename(
+            columns={
+                "perfume_id": "reference_perfume_id",
+                "brand": "catalog_reference_brand",
+                "name": "catalog_reference_name",
+                "olfactory_family": "reference_family",
+                "concentration_type": "reference_concentration",
+                "is_oriental_house": "reference_is_oriental",
+                "price_per_100ml_eur": "reference_price_100ml_eur",
+                "price_confidence": "reference_price_confidence",
+            }
+        ),
+        on="reference_perfume_id",
+        how="inner",
+    ).merge(
+        lookup.rename(
+            columns={
+                "perfume_id": "dupe_perfume_id",
+                "brand": "catalog_dupe_brand",
+                "name": "catalog_dupe_name",
+                "olfactory_family": "dupe_family",
+                "concentration_type": "catalog_dupe_concentration",
+                "is_oriental_house": "dupe_is_oriental",
+                "price_per_100ml_eur": "dupe_price_100ml_eur",
+                "price_confidence": "dupe_price_confidence",
+            }
+        ),
+        on="dupe_perfume_id",
+        how="inner",
+    )
+
+    stats["resolved_rows"] = int(len(resolved))
+    stats["unique_references"] = int(resolved["reference_perfume_id"].nunique()) if len(resolved) else 0
+    stats["unique_dupes"] = int(resolved["dupe_perfume_id"].nunique()) if len(resolved) else 0
+
+    out_path = silver_dir / "curated_dupes_resolved.parquet"
+    resolved.to_parquet(out_path, index=False, engine="pyarrow", compression="snappy")
+    logger.info(
+        "Wrote Silver curated_dupes_resolved: %d / %d pairs resolved (%d unique refs, %d unique dupes) -> %s",
+        stats["resolved_rows"],
+        stats["total_rows"],
+        stats["unique_references"],
+        stats["unique_dupes"],
+        out_path,
+    )
+    return out_path, stats
+
+
 def run_silver(
     bronze_dir: Path = BRONZE_DATA_DIR,
     silver_dir: Path = SILVER_DATA_DIR,
     custom_releases_path: Path = CUSTOM_RELEASES_PATH,
+    taxonomy_path: Path = NOTES_TAXONOMY_PATH,
+    curated_dupes_path: Path = CURATED_DUPES_PATH,
+    fx_rates_path: Path = FX_RATES_PATH,
 ) -> dict[str, object]:
-    """Execute the full Silver cleaning and enrichment layer."""
-    silver_perfumes = build_silver_perfumes(bronze_dir, silver_dir, custom_releases_path)
+    """Execute the full Silver cleaning and 3-Brick enrichment layer."""
+    silver_perfumes, enrichment_stats = build_silver_perfumes(
+        bronze_dir=bronze_dir,
+        silver_dir=silver_dir,
+        custom_releases_path=custom_releases_path,
+        taxonomy_path=taxonomy_path,
+        fx_rates_path=fx_rates_path,
+    )
     edges_path = build_silver_similar_edges(silver_perfumes, bronze_dir, silver_dir)
+    curated_path, curated_stats = build_silver_curated_dupes(
+        silver_perfumes, curated_dupes_path=curated_dupes_path, silver_dir=silver_dir
+    )
 
     metadata = {
         "layer": "silver",
@@ -607,6 +1046,9 @@ def run_silver(
         "valid_sillage_targets": int(silver_perfumes["is_valid_sillage_target"].sum()),
         "valid_season_targets": int(silver_perfumes["is_valid_season_target"].sum()),
         "similar_edges_path": edges_path.name if edges_path else None,
+        "curated_dupes_path": curated_path.name if curated_path else None,
+        "curated_dupes_stats": curated_stats,
+        "enrichment": enrichment_stats,
     }
     meta_path = silver_dir / "silver_metadata.json"
     meta_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")

@@ -10,6 +10,7 @@ from build_bronze import run_bronze
 from build_gold import run_gold
 from build_silver import run_silver
 from ingest_raw import ingest_raw_dataset
+from ingest_sources import ingest_supplementary_sources
 
 logging.basicConfig(
     level=logging.INFO,
@@ -20,12 +21,12 @@ logger = logging.getLogger("mirat_oud.run_medallion")
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run the full Mir'at Oud Medallion data pipeline."
+        description="Run the full Mir'at Oud Medallion data pipeline (3-Brick Enrichment)."
     )
     parser.add_argument(
         "--ingest",
         action="store_true",
-        help="Also download/refresh the Kaggle raw dataset before running Bronze.",
+        help="Also download/refresh the Kaggle raw datasets before running Bronze.",
     )
     parser.add_argument(
         "--force-ingest",
@@ -36,8 +37,9 @@ def main() -> None:
 
     t0 = time.perf_counter()
     if args.ingest:
-        logger.info("=== [0/3] RAW LAYER (Kaggle Ingestion) ===")
+        logger.info("=== [0/3] RAW LAYER (Kaggle Ingestion: Primary + Brick 1 & 2) ===")
         ingest_raw_dataset(force_download=args.force_ingest)
+        ingest_supplementary_sources(force_download=args.force_ingest)
 
     logger.info("=== [1/3] BRONZE LAYER (Typed Parquet Ingestion) ===")
     run_bronze()
