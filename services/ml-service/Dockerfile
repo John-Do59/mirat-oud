@@ -1,7 +1,7 @@
 # Mir'at Oud — ML Inference Service (Ultra-slim multi-stage: CatBoost + LightGBM Booster + CSR + DuckDB)
 # Zero scikit-learn, zero shap, zero matplotlib/seaborn, zero baked model artifacts (~200+ MB saved).
 
-FROM ghcr.io/astral-sh/uv:0.7-python3.12-bookworm-slim AS builder
+FROM ghcr.io/astral-sh/uv:0.9-python3.12-bookworm-slim AS builder
 
 ENV UV_COMPILE_BYTECODE=0 \
     UV_LINK_MODE=copy
