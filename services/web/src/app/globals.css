@@ -2,6 +2,9 @@
 
 :root {
   color-scheme: dark;
+  --font-jost: "Jost";
+  --font-cormorant: "Cormorant Garamond";
+  --font-amiri: "Amiri";
   --bg-canvas: #07090f;
   --bg-canvas-deep: #0b0e17;
   --glass-bg: rgba(255, 255, 255, 0.055);
