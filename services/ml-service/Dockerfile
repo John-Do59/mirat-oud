@@ -22,7 +22,7 @@ RUN uv venv /opt/venv \
         -o -name "*.pxd" -o -name "*.c" -o -name "*.cpp" -o -name "*.pyx" \
     \) -delete
 
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
