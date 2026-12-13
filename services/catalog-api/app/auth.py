@@ -198,13 +198,3 @@ async def get_current_user(
             detail="Anonymous sessions cannot access authenticated endpoints.",
         )
     return user
-
-
-async def get_optional_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
-    verifier: SupabaseJWTVerifier = Depends(get_jwt_verifier),
-) -> AuthenticatedUser | None:
-    """Optionally authenticate a request; returns None if no header is sent, 401 if invalid."""
-    if credentials is None or not credentials.credentials:
-        return None
-    return await asyncio.to_thread(verifier.verify_token, credentials.credentials)

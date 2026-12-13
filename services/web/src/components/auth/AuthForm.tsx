@@ -13,18 +13,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { sanitizeNextPath } from "@/lib/navigation";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
 import { GlassCard } from "@/components/glass/GlassCard";
 
 interface AuthFormProps {
   nextPath?: string;
-}
-
-function sanitizeNextPath(raw?: string): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
-    return "/garde-robe";
-  }
-  return raw;
 }
 
 export function AuthForm({ nextPath }: AuthFormProps) {

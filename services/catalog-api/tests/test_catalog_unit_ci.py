@@ -104,3 +104,14 @@ def test_perfume_summary_schema_forbids_scraped_image_fields() -> None:
     fields = set(PerfumeSummary.model_fields.keys())
     for forbidden in ("image_url", "bottle_image", "picture", "thumbnail"):
         assert forbidden not in fields
+
+
+def test_cors_middleware_avoids_wildcard_methods_and_headers() -> None:
+    from fastapi.middleware.cors import CORSMiddleware
+    from app.main import create_app
+
+    app = create_app()
+    cors_mw = next((m for m in app.user_middleware if m.cls is CORSMiddleware), None)
+    assert cors_mw is not None
+    assert "*" not in cors_mw.kwargs.get("allow_methods", [])
+    assert "*" not in cors_mw.kwargs.get("allow_headers", [])
