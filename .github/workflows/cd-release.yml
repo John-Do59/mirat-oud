@@ -46,7 +46,7 @@ jobs:
 
       - name: Compute lowercase image name & metadata tags
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/mirat-oud-${{ matrix.service }}
           tags: |
