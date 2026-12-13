@@ -115,6 +115,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate Docker Compose (default & monitoring profiles)
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci-placeholder-password
         run: |
           docker compose config --quiet
           docker compose --profile monitoring config --quiet
