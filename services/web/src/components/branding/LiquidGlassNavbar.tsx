@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandTitle } from "./BrandTitle";
+import { ThemeToggle } from "./ThemeToggle";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 interface NavItem {
@@ -109,8 +110,9 @@ export function LiquidGlassNavbar() {
             })}
           </div>
 
-          {/* Desktop Right Auth Area */}
+          {/* Desktop Right Theme Toggle + Auth Area */}
           <div className="hidden md:flex items-center gap-2">
+            <ThemeToggle />
             {userEmail ? (
               <>
                 <Link
@@ -141,16 +143,19 @@ export function LiquidGlassNavbar() {
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-expanded={mobileOpen}
-            aria-label="Ouvrir le menu"
-            className="md:hidden flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.15] bg-white/[0.06] text-slate-200 hover:text-amber-200 cursor-pointer"
-          >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+          {/* Mobile Theme Toggle + Menu Button */}
+          <div className="md:hidden flex items-center gap-2">
+            <ThemeToggle compact />
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-expanded={mobileOpen}
+              aria-label="Ouvrir le menu"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.15] bg-white/[0.06] text-slate-200 hover:text-amber-200 cursor-pointer"
+            >
+              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Glass Dropdown */}

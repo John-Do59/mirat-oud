@@ -1,20 +1,90 @@
 @import "tailwindcss";
 
-:root {
+/* ============================================================================
+ * Mir'at Oud (مِرْآة العُود) — Dual Luxury Theme System
+ * 1. Default Dark Mode  : "Obsidienne, Oud & Or Champagne"
+ * 2. Light Mode         : "Ivoire, Albâtre & Or Bronze" ([data-theme="light"])
+ * ========================================================================== */
+
+:root,
+:root[data-theme="dark"] {
   color-scheme: dark;
   --font-jost: "Jost";
   --font-cormorant: "Cormorant Garamond";
   --font-amiri: "Amiri";
-  --bg-canvas: #07090f;
-  --bg-canvas-deep: #0b0e17;
-  --glass-bg: rgba(255, 255, 255, 0.055);
-  --glass-bg-elevated: rgba(255, 255, 255, 0.095);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-border-strong: rgba(255, 255, 255, 0.26);
-  --amber-gold: #fbbf24;
-  --amber-deep: #d97706;
-  --scrollbar-thumb: rgba(255, 255, 255, 0.2);
-  --scrollbar-track: #07090f;
+
+  /* Warm Obsidian & Champagne Gold Palette */
+  --bg-canvas: #07060a;
+  --bg-canvas-deep: #0b090f;
+  --ink-primary: #f6f2ea;
+  --ink-secondary: #d4cdc2;
+  --ink-muted: #9b9286;
+  --amber-gold: #e6c166;
+  --amber-deep: #b88321;
+  --ring-track: rgba(245, 224, 174, 0.14);
+  --scrollbar-thumb: rgba(230, 193, 102, 0.28);
+  --scrollbar-track: #07060a;
+
+  /* Olfactory family badge tokens (Dark Obsidian) */
+  --badge-amber-bg: rgba(201, 138, 28, 0.16);
+  --badge-amber-border: rgba(235, 194, 96, 0.42);
+  --badge-amber-text: #f7df9d;
+
+  --badge-woody-bg: rgba(154, 58, 20, 0.22);
+  --badge-woody-border: rgba(235, 166, 72, 0.40);
+  --badge-woody-text: #fed7aa;
+
+  --badge-floral-bg: rgba(176, 30, 92, 0.20);
+  --badge-floral-border: rgba(212, 136, 224, 0.40);
+  --badge-floral-text: #f5d0fe;
+
+  --badge-citrus-bg: rgba(14, 116, 168, 0.20);
+  --badge-citrus-border: rgba(96, 194, 240, 0.40);
+  --badge-citrus-text: #bae6fd;
+
+  --badge-gourmand-bg: rgba(124, 52, 20, 0.24);
+  --badge-gourmand-border: rgba(246, 186, 120, 0.40);
+  --badge-gourmand-text: #ffedd5;
+
+  accent-color: var(--amber-gold);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Warm Limestone Ivory, Alabaster & Burnished Bronze-Gold Palette */
+  --bg-canvas: #f7f3eb;
+  --bg-canvas-deep: #ede5d6;
+  --ink-primary: #181411;
+  --ink-secondary: #3f362d;
+  --ink-muted: #6c6154;
+  --amber-gold: #9a6912;
+  --amber-deep: #784f0a;
+  --ring-track: rgba(120, 90, 42, 0.16);
+  --scrollbar-thumb: rgba(138, 102, 42, 0.34);
+  --scrollbar-track: #efe8da;
+
+  /* Olfactory family badge tokens (Light Ivory — WCAG AA >= 4.5:1) */
+  --badge-amber-bg: rgba(180, 122, 20, 0.12);
+  --badge-amber-border: rgba(154, 105, 18, 0.34);
+  --badge-amber-text: #7a5008;
+
+  --badge-woody-bg: rgba(154, 52, 18, 0.10);
+  --badge-woody-border: rgba(154, 52, 18, 0.30);
+  --badge-woody-text: #8c3110;
+
+  --badge-floral-bg: rgba(157, 23, 77, 0.10);
+  --badge-floral-border: rgba(157, 23, 77, 0.28);
+  --badge-floral-text: #881748;
+
+  --badge-citrus-bg: rgba(3, 105, 161, 0.10);
+  --badge-citrus-border: rgba(3, 105, 161, 0.28);
+  --badge-citrus-text: #075985;
+
+  --badge-gourmand-bg: rgba(124, 45, 18, 0.11);
+  --badge-gourmand-border: rgba(124, 45, 18, 0.30);
+  --badge-gourmand-text: #7c2d12;
 
   accent-color: var(--amber-gold);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -34,13 +104,15 @@
   }
 }
 
+/* Warm Velvet Obsidian Canvas (Dark Default) */
 html,
 body {
   background:
-    radial-gradient(ellipse 80% 55% at 18% 8%, rgba(24, 30, 52, 0.72) 0%, transparent 60%),
-    radial-gradient(ellipse 70% 50% at 85% 92%, rgba(28, 19, 14, 0.5) 0%, transparent 65%),
-    linear-gradient(180deg, #090b12 0%, #07090f 55%, #05070c 100%);
-  color: #f8fafc;
+    radial-gradient(ellipse 75% 52% at 15% 6%, rgba(152, 102, 28, 0.15) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 50% at 88% 90%, rgba(92, 24, 54, 0.15) 0%, transparent 66%),
+    radial-gradient(ellipse 60% 40% at 50% 42%, rgba(40, 28, 18, 0.22) 0%, transparent 70%),
+    linear-gradient(180deg, #09080d 0%, #060509 54%, #030205 100%);
+  color: var(--ink-primary);
   font-family: var(--font-jost), "Jost", ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-weight: 300;
   letter-spacing: 0.015em;
@@ -49,6 +121,17 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background 320ms ease, color 240ms ease;
+}
+
+/* Warm Sunlit Limestone & Ivory Alabaster Canvas (Light Mode) */
+:root[data-theme="light"],
+:root[data-theme="light"] body {
+  background:
+    radial-gradient(ellipse 78% 52% at 16% 6%, rgba(212, 160, 44, 0.13) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 48% at 88% 92%, rgba(186, 114, 134, 0.09) 0%, transparent 65%),
+    linear-gradient(180deg, #faf7f0 0%, #f4ede0 56%, #ece3d2 100%);
+  color: var(--ink-primary);
 }
 
 p,
@@ -73,59 +156,127 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* Ambient Orbs Vignette & Top Veil */
+.ambient-vignette {
+  background: radial-gradient(
+    ellipse at 50% 20%,
+    transparent 22%,
+    rgba(6, 5, 9, 0.52) 74%,
+    rgba(3, 2, 5, 0.84) 100%
+  );
+}
+
+.ambient-top-veil {
+  background: linear-gradient(180deg, rgba(6, 5, 9, 0.82) 0%, rgba(6, 5, 9, 0.24) 60%, transparent 100%);
+}
+
+:root[data-theme="light"] .ambient-orb-primary {
+  opacity: 0.13;
+}
+:root[data-theme="light"] .ambient-orb-secondary {
+  opacity: 0.10;
+}
+:root[data-theme="light"] .ambient-orb-tertiary {
+  opacity: 0.10;
+}
+:root[data-theme="light"] .ambient-vignette {
+  background: radial-gradient(
+    ellipse at 50% 20%,
+    transparent 28%,
+    rgba(235, 224, 206, 0.36) 76%,
+    rgba(222, 209, 186, 0.58) 100%
+  );
+}
+:root[data-theme="light"] .ambient-top-veil {
+  background: linear-gradient(180deg, rgba(250, 247, 240, 0.72) 0%, transparent 100%);
+}
+
+/* Theme Toggle Pill */
+.theme-toggle-btn {
+  border-color: rgba(240, 212, 148, 0.24);
+  background: rgba(255, 255, 255, 0.055);
+  color: #f4dfaa;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.theme-toggle-btn:hover {
+  border-color: rgba(240, 212, 148, 0.52);
+  background: rgba(230, 193, 102, 0.16);
+  color: #fff6dc;
+}
+:root[data-theme="light"] .theme-toggle-btn {
+  border-color: rgba(146, 106, 36, 0.28);
+  background: rgba(255, 252, 246, 0.86);
+  color: #7c530b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px -4px rgba(100, 74, 30, 0.16);
+}
+:root[data-theme="light"] .theme-toggle-btn:hover {
+  border-color: rgba(146, 106, 36, 0.55);
+  background: rgba(212, 160, 44, 0.14);
+  color: #5c3c05;
+}
+
+/* Footer surface */
+.site-footer {
+  background: rgba(7, 6, 10, 0.78);
+}
+:root[data-theme="light"] .site-footer {
+  background: rgba(248, 243, 234, 0.82);
+  border-top-color: rgba(140, 108, 56, 0.18);
+}
+
 @layer components {
   /*
-   * Neo-Glassmorphism / Liquid Glass Dark Mode v2
-   * Wrapped in @layer components so Tailwind layout/positioning utilities (absolute, z-50, etc.) always take precedence.
+   * Neo-Glassmorphism / Liquid Glass v3 — Warm Smoked Obsidian (Dark) & Frosted Alabaster (Light)
    */
   .glass-panel {
     position: relative;
     isolation: isolate;
     background: linear-gradient(
       145deg,
-      rgba(255, 255, 255, 0.085) 0%,
-      rgba(19, 23, 36, 0.42) 48%,
-      rgba(255, 255, 255, 0.045) 100%
+      rgba(255, 248, 234, 0.072) 0%,
+      rgba(18, 15, 22, 0.50) 48%,
+      rgba(255, 245, 226, 0.038) 100%
     );
-    backdrop-filter: blur(18px) saturate(165%);
-    -webkit-backdrop-filter: blur(18px) saturate(165%);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(242, 218, 164, 0.11);
     box-shadow:
-      inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
-      inset 0 -18px 34px -22px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0.5px rgba(255, 244, 214, 0.22),
+      inset 0 -18px 34px -22px rgba(0, 0, 0, 0.75),
       0 2px 10px -2px rgba(0, 0, 0, 0.55),
-      0 28px 70px -26px rgba(0, 0, 0, 0.88);
+      0 28px 70px -26px rgba(0, 0, 0, 0.90);
   }
 
   /* Elevated floating autocomplete dropdown with crisp contrast above glass cards */
   .glass-dropdown {
     background: linear-gradient(
       165deg,
-      rgba(18, 22, 36, 0.96) 0%,
-      rgba(10, 13, 22, 0.98) 100%
+      rgba(17, 14, 21, 0.97) 0%,
+      rgba(10, 8, 13, 0.98) 100%
     );
     backdrop-filter: blur(28px) saturate(180%);
     -webkit-backdrop-filter: blur(28px) saturate(180%);
-    border: 1px solid rgba(251, 191, 36, 0.28);
+    border: 1px solid rgba(235, 198, 112, 0.30);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 1px 0 rgba(255, 244, 214, 0.18),
       0 26px 70px -12px rgba(0, 0, 0, 0.96),
-      0 0 36px -14px rgba(245, 158, 11, 0.25);
+      0 0 36px -14px rgba(212, 160, 44, 0.24);
   }
 
-  /* Dark Neumorphism × Liquid Glass visual showcase card with soft raised highlight & deep shadow */
+  /* Dark Neumorphism x Liquid Glass visual showcase card (intentionally dark-locked in BOTH themes) */
   .neo-visual-card {
     position: relative;
     overflow: hidden;
     border-radius: 28px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: #090c14;
+    border: 1px solid rgba(240, 212, 148, 0.18);
+    background: #07060a;
+    color: #f6f2ea;
     box-shadow:
-      -8px -8px 24px -10px rgba(255, 255, 255, 0.055),
+      -8px -8px 24px -10px rgba(255, 245, 224, 0.05),
       16px 24px 56px -16px rgba(0, 0, 0, 0.94),
       0 6px 18px -4px rgba(0, 0, 0, 0.72),
-      inset 0 1px 0 rgba(255, 255, 255, 0.22),
-      inset 0 -1px 0 rgba(251, 191, 36, 0.12);
+      inset 0 1px 0 rgba(255, 244, 214, 0.22),
+      inset 0 -1px 0 rgba(230, 193, 102, 0.14);
     transition:
       transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 320ms ease,
@@ -134,13 +285,13 @@ button {
 
   .neo-visual-card:hover {
     transform: translateY(-3px);
-    border-color: rgba(251, 191, 36, 0.34);
+    border-color: rgba(235, 196, 104, 0.42);
     box-shadow:
-      -8px -8px 26px -10px rgba(255, 255, 255, 0.075),
+      -8px -8px 26px -10px rgba(255, 245, 224, 0.07),
       20px 30px 68px -16px rgba(0, 0, 0, 0.98),
-      0 0 44px -16px rgba(217, 119, 6, 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.30),
-      inset 0 -1px 0 rgba(251, 191, 36, 0.22);
+      0 0 44px -16px rgba(204, 146, 36, 0.32),
+      inset 0 1px 0 rgba(255, 244, 214, 0.30),
+      inset 0 -1px 0 rgba(230, 193, 102, 0.24);
   }
 }
 
@@ -153,10 +304,10 @@ button {
   padding: 1px;
   background: linear-gradient(
     138deg,
-    rgba(255, 255, 255, 0.30) 0%,
-    rgba(255, 255, 255, 0.09) 34%,
-    rgba(255, 255, 255, 0.025) 68%,
-    rgba(251, 191, 36, 0.14) 100%
+    rgba(255, 246, 224, 0.28) 0%,
+    rgba(255, 244, 218, 0.08) 34%,
+    rgba(255, 244, 218, 0.025) 68%,
+    rgba(230, 193, 102, 0.16) 100%
   );
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
@@ -167,7 +318,7 @@ button {
   z-index: 1;
 }
 
-/* Subtle interactive mouse liquid sheen (GPU-lightweight, zero SVG turbulence repaint) */
+/* Subtle interactive mouse liquid sheen */
 .glass-panel::after {
   content: "";
   position: absolute;
@@ -175,7 +326,7 @@ button {
   border-radius: inherit;
   background-image: radial-gradient(
     420px circle at var(--mx, 50%) var(--my, 0%),
-    rgba(255, 255, 255, var(--sheen, 0)),
+    rgba(255, 244, 214, var(--sheen, 0)),
     transparent 60%
   );
   pointer-events: none;
@@ -197,11 +348,11 @@ button {
 .glass-panel-hover:hover {
   transform: translateY(-3px);
   box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+    inset 0 1px 0.5px rgba(255, 244, 214, 0.32),
     inset 0 -18px 34px -22px rgba(0, 0, 0, 0.78),
     0 6px 18px -4px rgba(0, 0, 0, 0.65),
     0 34px 80px -22px rgba(0, 0, 0, 0.94),
-    0 0 42px -14px rgba(217, 119, 6, 0.24);
+    0 0 42px -14px rgba(204, 146, 36, 0.24);
 }
 
 /* Frosted Neo-Glass capsule for floating ingredients & metric pills */
@@ -209,27 +360,27 @@ button {
   position: relative;
   background: linear-gradient(
     158deg,
-    rgba(255, 255, 255, 0.095) 0%,
-    rgba(14, 18, 30, 0.48) 55%,
-    rgba(255, 255, 255, 0.03) 100%
+    rgba(255, 248, 232, 0.085) 0%,
+    rgba(16, 13, 20, 0.52) 55%,
+    rgba(255, 244, 220, 0.03) 100%
   );
   backdrop-filter: blur(14px) saturate(155%);
   -webkit-backdrop-filter: blur(14px) saturate(155%);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(242, 218, 164, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 1px 0 rgba(255, 244, 214, 0.22),
     inset 0 -10px 22px -14px rgba(0, 0, 0, 0.72),
     0 14px 34px -16px rgba(0, 0, 0, 0.78);
 }
 
-/* Subtle dark shadow overlay for staging luxury flacons and sections */
+/* Subtle alcove for staging luxury flacons and sections */
 .glass-alcove {
   background:
-    radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.055) 0%, rgba(7, 9, 15, 0.58) 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(5, 7, 12, 0.65) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.10);
+    radial-gradient(circle at 50% 35%, rgba(255, 244, 218, 0.055) 0%, rgba(8, 7, 11, 0.60) 72%),
+    linear-gradient(180deg, rgba(255, 244, 218, 0.038) 0%, rgba(5, 4, 8, 0.68) 100%);
+  border: 1px solid rgba(242, 218, 164, 0.11);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 rgba(255, 244, 214, 0.15),
     inset 0 -28px 50px -24px rgba(0, 0, 0, 0.85);
 }
 
@@ -237,38 +388,38 @@ button {
 .liquid-navbar {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.065) 0%,
-    rgba(10, 13, 22, 0.44) 55%,
-    rgba(7, 9, 15, 0.56) 100%
+    rgba(255, 248, 232, 0.058) 0%,
+    rgba(11, 9, 15, 0.52) 55%,
+    rgba(7, 6, 10, 0.66) 100%
   );
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border-bottom: 1px solid rgba(242, 218, 164, 0.13);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(251, 191, 36, 0.08),
+    inset 0 1px 0 rgba(255, 244, 214, 0.14),
+    inset 0 -1px 0 rgba(230, 193, 102, 0.10),
     0 14px 40px -14px rgba(0, 0, 0, 0.82),
     0 2px 10px -2px rgba(0, 0, 0, 0.45);
 }
 
 /* Glass input fields with modern :user-invalid / :user-valid deferred validation */
 .glass-input {
-  background: rgba(11, 14, 24, 0.68);
+  background: rgba(13, 11, 17, 0.72);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #f8fafc;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(242, 218, 164, 0.16);
+  color: #f6f2ea;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.38);
   transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
 }
 
 .glass-input:focus {
   outline: none;
-  border-color: rgba(251, 191, 36, 0.62);
-  background: rgba(13, 17, 29, 0.82);
+  border-color: rgba(230, 193, 102, 0.65);
+  background: rgba(17, 14, 22, 0.86);
   box-shadow:
     inset 0 2px 6px rgba(0, 0, 0, 0.35),
-    0 0 0 3px rgba(251, 191, 36, 0.14);
+    0 0 0 3px rgba(230, 193, 102, 0.15);
 }
 
 .glass-input:user-invalid {
@@ -288,25 +439,238 @@ button {
   display: none;
 }
 
-/* Warm champagne-gold editorial gradient text */
+/* Brushed 24k Champagne-Gold Editorial Gradient Text (Dark Mode) */
 .text-gold-gradient {
-  background: linear-gradient(125deg, #fffbeb 0%, #f5d77f 35%, #d4a02c 72%, #b07a14 100%);
+  background: linear-gradient(125deg, #fff9e6 0%, #f2d27c 36%, #c9962c 72%, #9c6b14 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* Rich metallic gold-leaf finish for Arabic calligraphy */
+/* Rich Metallic Gold-Leaf Finish for Arabic Calligraphy (Dark Mode) */
 .text-arabic-gold {
   background: linear-gradient(
     180deg,
-    #fff7d6 0%,
-    #f5d26b 32%,
-    #d4a02c 68%,
-    #a87414 100%
+    #fff8de 0%,
+    #f2ce6b 34%,
+    #c9962c 70%,
+    #9c6b14 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 14px rgba(212, 160, 44, 0.42));
+  filter: drop-shadow(0 0 14px rgba(201, 150, 44, 0.38));
+}
+
+/* ============================================================================
+ * LIGHT MODE ("Ivoire, Albâtre & Or Bronze") — Frosted Surfaces & WCAG Contrast
+ * ========================================================================== */
+
+:root[data-theme="light"] .liquid-navbar {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 253, 249, 0.86) 0%,
+    rgba(249, 244, 235, 0.78) 100%
+  );
+  border-bottom: 1px solid rgba(146, 112, 54, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 12px 32px -14px rgba(82, 60, 26, 0.16);
+}
+
+:root[data-theme="light"] .glass-panel {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 254, 251, 0.88) 0%,
+    rgba(249, 243, 232, 0.74) 52%,
+    rgba(255, 253, 248, 0.80) 100%
+  );
+  border: 1px solid rgba(148, 116, 62, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -12px 24px -18px rgba(130, 100, 52, 0.14),
+    0 4px 14px -4px rgba(72, 54, 24, 0.08),
+    0 22px 48px -20px rgba(72, 54, 24, 0.14);
+}
+
+:root[data-theme="light"] .glass-panel::before {
+  background: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(212, 168, 86, 0.22) 55%,
+    rgba(164, 122, 46, 0.28) 100%
+  );
+}
+
+:root[data-theme="light"] .glass-panel-hover:hover {
+  border-color: rgba(164, 118, 36, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 10px 24px -6px rgba(72, 54, 24, 0.12),
+    0 28px 60px -18px rgba(138, 98, 28, 0.18);
+}
+
+:root[data-theme="light"] .glass-capsule {
+  background: linear-gradient(
+    158deg,
+    rgba(255, 254, 250, 0.92) 0%,
+    rgba(244, 236, 222, 0.82) 100%
+  );
+  border: 1px solid rgba(148, 116, 62, 0.20);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 24px -12px rgba(82, 60, 26, 0.15);
+}
+
+:root[data-theme="light"] .glass-alcove {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 254, 250, 0.85) 0%, rgba(236, 226, 208, 0.72) 76%),
+    linear-gradient(180deg, rgba(255, 253, 248, 0.65) 0%, rgba(232, 221, 202, 0.72) 100%);
+  border: 1px solid rgba(148, 116, 62, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -16px 32px -20px rgba(110, 82, 36, 0.14);
+}
+
+:root[data-theme="light"] .glass-dropdown {
+  background: rgba(255, 253, 248, 0.98);
+  border: 1px solid rgba(164, 118, 36, 0.34);
+  box-shadow:
+    0 22px 54px -12px rgba(64, 46, 18, 0.22),
+    0 4px 14px -4px rgba(64, 46, 18, 0.10);
+}
+
+:root[data-theme="light"] .glass-input {
+  background: rgba(255, 254, 250, 0.92);
+  border: 1px solid rgba(148, 116, 62, 0.26);
+  color: #181411;
+  box-shadow: inset 0 1px 3px rgba(82, 60, 26, 0.08);
+}
+
+:root[data-theme="light"] .glass-input::placeholder {
+  color: #7c7062;
+}
+
+:root[data-theme="light"] .glass-input:focus {
+  background: #ffffff;
+  border-color: rgba(164, 118, 36, 0.68);
+  box-shadow:
+    inset 0 1px 3px rgba(82, 60, 26, 0.06),
+    0 0 0 3px rgba(180, 126, 28, 0.16);
+}
+
+/* Editorial Dark Photography Cards float gracefully with warm stone shadow in Light Mode */
+:root[data-theme="light"] .neo-visual-card {
+  border-color: rgba(154, 112, 40, 0.30);
+  box-shadow:
+    0 18px 44px -14px rgba(56, 40, 16, 0.34),
+    0 4px 14px -4px rgba(56, 40, 16, 0.18),
+    inset 0 1px 0 rgba(255, 244, 214, 0.24);
+}
+
+/* Deep Royal Burnished Gold for Light Mode Headings & Arabic Calligraphy (outside dark photo frames) */
+:root[data-theme="light"] :not(.neo-visual-card):not(.neo-visual-card *) > .text-gold-gradient,
+:root[data-theme="light"] .text-gold-gradient:not(.neo-visual-card *) {
+  background: linear-gradient(125deg, #6e4706 0%, #9c6810 42%, #c48a1c 74%, #7a4e08 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-theme="light"] .text-arabic-gold:not(.neo-visual-card *) {
+  background: linear-gradient(180deg, #754c08 0%, #a67012 48%, #704706 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 2px rgba(120, 82, 16, 0.16));
+}
+
+/*
+ * Semantic Ink & Subtle Surface Remapping in Light Mode
+ * Scoped cleanly with :not(.neo-visual-card):not(.neo-visual-card *) so dark photography
+ * showcase cards (Hero Mirror Banner, Studio Organ, Wardrobe Coffrets) retain crisp light text!
+ */
+:root[data-theme="light"] .text-white:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #181411;
+}
+:root[data-theme="light"] .text-slate-100:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #211b17;
+}
+:root[data-theme="light"] .text-slate-200:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #342c24;
+}
+:root[data-theme="light"] .text-slate-300:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-slate-300\/90:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #4a4036;
+}
+:root[data-theme="light"] .text-slate-400:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #665b4f;
+}
+:root[data-theme="light"] .text-slate-500:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #7c7062;
+}
+
+/* Amber / Gold Accents -> Burnished Bronze-Gold (WCAG AA on Ivory) */
+:root[data-theme="light"] .text-amber-100:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-200:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-200\/95:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-200\/90:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-300:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-300\/90:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-300\/85:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #8c5c0a;
+}
+
+/* Status Accents (Emerald / Rose / Sky) -> Deep Readable Tones on Ivory */
+:root[data-theme="light"] .text-emerald-200:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-emerald-300:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-emerald-400:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #047857;
+}
+:root[data-theme="light"] .text-rose-200:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-rose-300:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-rose-400:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #be123c;
+}
+:root[data-theme="light"] .text-sky-200:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-sky-300:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #0369a1;
+}
+
+/* Translucent Dark-Mode Glass Pill Borders & Subtle Surfaces -> Warm Stone/Champagne in Light Mode */
+:root[data-theme="light"] [class*="border-white/"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  border-color: rgba(142, 110, 58, 0.20);
+}
+:root[data-theme="light"] [class*="divide-white/"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(142, 110, 58, 0.14);
+}
+:root[data-theme="light"] [class*="bg-white/[0.0"]:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] [class*="bg-white/[0.1"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  background-color: rgba(146, 112, 54, 0.075);
+}
+:root[data-theme="light"] [class*="bg-slate-9"]:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] [class*="bg-[#0"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  background-color: rgba(244, 237, 224, 0.85);
+}
+:root[data-theme="light"] [class*="border-amber-300/"]:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] [class*="border-amber-400/"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  border-color: rgba(154, 105, 18, 0.36);
+}
+:root[data-theme="light"] [class*="bg-amber-400/"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  background-color: rgba(180, 122, 20, 0.13);
+}
+
+/* Native <select> options readability in both themes */
+select option {
+  background-color: #0e0c14;
+  color: #f6f2ea;
+}
+:root[data-theme="light"] select option {
+  background-color: #faf7f0;
+  color: #181411;
+}
+
+/* Keep solid golden CTA buttons vivid & high-contrast in BOTH modes */
+:root[data-theme="light"] .from-amber-400.text-slate-950 {
+  color: #181411;
 }

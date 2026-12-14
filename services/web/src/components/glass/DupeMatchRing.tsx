@@ -13,7 +13,7 @@ export function DupeMatchRing({ similarityScore, size = 58 }: DupeMatchRingProps
   const dashOffset = circumference * (1 - pct / 100);
 
   const ringColor =
-    pct >= 88 ? "#34D399" : pct >= 75 ? "#FBBF24" : "#38BDF8";
+    pct >= 88 ? "#10B981" : pct >= 75 ? "#D4A02C" : "#0EA5E9";
 
   return (
     <div
@@ -27,7 +27,7 @@ export function DupeMatchRing({ similarityScore, size = 58 }: DupeMatchRingProps
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.12)"
+          stroke="var(--ring-track)"
           strokeWidth={strokeWidth}
         />
         <circle

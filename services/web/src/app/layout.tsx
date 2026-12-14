@@ -20,24 +20,27 @@ export const viewport: Viewport = {
   themeColor: "#07090F",
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('mirat-theme');if(t!=='light'&&t!=='dark'){t='dark';}var r=document.documentElement;r.dataset.theme=t;r.classList.toggle('dark',t==='dark');r.classList.toggle('light',t==='light');r.style.colorScheme=t;}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className="dark">
+    <html lang="fr" data-theme="dark" className="dark" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
       </head>
-      <body className="text-slate-100 antialiased selection:bg-amber-400/30 selection:text-amber-100">
+      <body className="antialiased selection:bg-amber-400/30 selection:text-amber-100">
         <div className="relative flex min-h-screen flex-col">
           <LiquidGlassNavbar />
           <main className="flex-1 pt-6">{children}</main>
-          <footer className="mt-24 border-t border-white/[0.08] bg-[#06080e]/75 backdrop-blur-2xl">
+          <footer className="site-footer mt-24 border-t border-white/[0.08] backdrop-blur-2xl">
             <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-6 py-8 text-xs text-slate-400">
               <div className="flex items-center gap-2.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
