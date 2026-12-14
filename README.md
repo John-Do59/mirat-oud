@@ -1,31 +1,108 @@
-# Mir'at Oud — مِرْآة العُود
+<p align="center">
+  <img src="docs/assets/mirat-oud-hero-banner.webp" alt="Mir'at Oud — مِرْآة العُود | Oriental Fragrance & Dupe Intelligence" width="100%" />
+</p>
 
-> **Oriental Fragrance & Dupe Intelligence — by Mory AI Labs**
-> Projet de certification **RNCP Niveau 6 — Développeur en Intelligence Artificielle (`RNCP37827`, 21/21 compétences)**
+<h1 align="center">Mir'at Oud — مِرْآة العُود</h1>
 
-**Mir'at Oud** (*« Le Miroir du Oud »*) est une plateforme complète d'intelligence olfactive dédiée à la parfumerie orientale et à la recherche d'alternatives (*dupes*), construite sur une **architecture multiservices conteneurisée**, un entrepôt hybride **DuckDB OLAP + Supabase PostgreSQL OLTP (RLS)**, deux moteurs ML en production (**Two-Stage Learning-to-Rank LightGBM v4** & **CatBoost + Exact TreeSHAP v3**), une chaîne **MLOps complète** (Prometheus/Grafana, PSI/KS Drift, MLflow Registry) et une interface **Next.js 15 Dark Mode Liquid Glass**.
+<p align="center">
+  <strong>Oriental Fragrance &amp; Dupe Intelligence — by Mory AI Labs</strong><br />
+  <em>Trouvez les meilleures alternatives orientales à vos parfums de niche et prédisez tenue, sillage et saisonnalité grâce à l'IA explicable.</em>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12" />
+  <img src="https://img.shields.io/badge/Next.js-15%20App%20Router-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
+  <img src="https://img.shields.io/badge/FastAPI-Async%20Microservices-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/DuckDB-OLAP%20140k%2B-FFF000?style=flat-square&logo=duckdb&logoColor=black" alt="DuckDB" />
+  <img src="https://img.shields.io/badge/Supabase-Auth%20%26%20RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
+  <img src="https://img.shields.io/badge/ML-LightGBM%20%2B%20CatBoost%20SHAP-D97706?style=flat-square" alt="LightGBM + CatBoost SHAP" />
+  <img src="https://img.shields.io/badge/Docker-Multi--Stage-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/RNCP37827-Niveau%206%20(21%2F21)-B45309?style=flat-square" alt="RNCP37827" />
+</p>
 
 ---
 
-## Chiffres Clés du Projet
+## Qu'est-ce que Mir'at Oud ?
 
-| Axe | Indicateur vérifié |
+**Mir'at Oud** (*« Le Miroir du Oud »*, en arabe **مِرْآة العُود**) est une plateforme SaaS d'intelligence olfactive conçue pour répondre à deux besoins concrets des passionnés de parfumerie :
+
+1. **Dénicher un dupe oriental réellement fidèle sans se fier uniquement au marketing** : face à l'essor des maisons orientales (*Lattafa, Armaf, Rasasi, Afnan, Al Haramain, Maison Alhambra, French Avenue, Arabian Oud, Swiss Arabian…*) et à la hausse des prix de la haute parfumerie de niche (*Creed, Initio, Parfums de Marly, Tom Ford, YSL…*), il est difficile d'identifier l'alternative la plus proche en composition olfactive et en concentration.
+2. **Éviter l'achat à l'aveugle (*blind buy*)** : estimer scientifiquement la **tenue**, le **sillage**, la **saisonnalité** et le profil **Jour/Nuit** d'un parfum ou d'une formule personnalisée, en comprenant *quels ingrédients* expliquent le score.
+
+### Fonctionnalités principales
+
+| Module | Accès | Ce que fait l'application |
+| :--- | :---: | :--- |
+| **Explorateur Olfactif (`140 237` parfums)** | Public (`/explorer`) | Recherche instantanée avec autocomplétion tolérante aux abréviations (`YSL`, `PdM`, `MFK`, `BR540`), filtres par famille olfactive (5 familles), maisons orientales (`71` maisons, `7 887` parfums), concentration (`Extrait`, `EDP`, `EDT`, `Oil/Attar`…) et budget vérifié. |
+| **Moteur de Dupes Orientaux IA (v4 Two-Stage)** | Public (`/parfum/[id]`) | Pour n'importe quel parfum de référence, met en avant le **Dupe Oriental Champion** puis les meilleures alternatives classées par score de ressemblance, notes/accords partagés, concentration et économie estimée (quand un prix e-commerce vérifié existe — zéro prix inventé). |
+| **Studio Prédicteur de Performance & SHAP** | Protégé JWT (`/predicteur`) | Permet de tester un parfum existant ou de composer une pyramide sur mesure (Tête / Cœur / Fond, accords, concentration) pour prédire **tenue**, **sillage**, **saisonnalité** et **Jour/Nuit**, avec **explication exacte TreeSHAP** traduite en français lisible. |
+| **Ma Garde-Robe Olfactive & RGPD** | Protégé RLS (`/garde-robe`) | Espace personnel privé isolé par **Row Level Security** (favoris, collection, paires de dupes comparées), **export JSON** en un clic (Art. 20 RGPD) et **suppression définitive du compte en cascade** (Art. 17 RGPD). |
+
+> **Identité visuelle & Propriété Intellectuelle :** interface **Dark Mode Liquid Glass** (calligraphie dorée `Amiri`, titres `Cormorant Garamond`, corps `Jost`) reposant à 100 % sur des visuels propriétaires `.webp` (`5` flacons studio + `15` ingrédients détourés = `1,25 Mo`, **zéro image tierce scrappée**).
+
+---
+
+## Architecture du Projet
+
+Mir'at Oud adopte une **architecture multiservices conteneurisée (Docker Compose)** qui sépare strictement **OLTP vs OLAP**, **Entraînement vs Inférence** et **Public vs Réseau Privé** :
+
+```mermaid
+flowchart LR
+    User["Navigateur\nDark Mode Liquid Glass"] --> GW["Nginx API Gateway (:8080)\nRate Limiting (429) • Gzip • Headers"]
+
+    GW -->|"/"| Web["services/web\nNext.js 15 App Router (:3000)\nSSR + Middleware Auth"]
+    GW -->|"/api/v1/perfumes,notes,houses,auth"| Cat["services/catalog-api\nFastAPI Async (:8001)\nRecherche 140k+ • Taxonomie"]
+    GW -->|"/api/v1/dupes,predict"| ML["services/ml-service\nFastAPI Inférence (:8002)\nTwo-Stage LTR v4 • CatBoost SHAP"]
+
+    Web <-->|"Auth SSR & Garde-Robe (RLS)"| Supa["Supabase (eu-west-3, Paris)\nAuth JWKS ES256 + Postgres OLTP"]
+    ML -.->|"Vérification JWT ES256"| Supa
+    Cat -.->|"Vérification JWT ES256"| Supa
+
+    Cat <--> Redis["Redis 7.4 (:6379)\nCache LRU 128 Mo"]
+    ML <--> Redis
+
+    Cat -->|"Lecture seule (:ro)"| Duck[("DuckDB Gold OLAP\nmirat_oud.duckdb (136,8 Mo)\n6 tables • 4 vues • 0 PII")]
+    ML -->|"Lecture seule (:ro)"| Duck
+    ML -->|"Lecture seule (:ro)"| Models[("Artefacts ML\n.npz • .txt • .cbm")]
+
+    Pipe["services/ml-pipeline (profile: ml)\nMédaillon 3 Briques • Contracts\nPSI/KS Drift • MLflow @champion"] -->|"Atomic Swap"| Duck
+    Pipe -->|"Export modèles"| Models
+
+    Prom["Prometheus (:9090)\nprofile: monitoring"] -.->|"Scrape /metrics (mirat-net)"| Cat
+    Prom -.->|"Scrape /metrics (mirat-net)"| ML
+    Graf["Grafana (:3001)\nDashboard 8 panneaux"] --> Prom
+```
+
+### Choix structurants d'architecture
+
+- **Persistance Hybride OLTP + OLAP** *(voir [MCD & MLD complets](docs/DATA_MODELING_MCD_MLD.md))* :
+  - **Supabase PostgreSQL (`eu-west-3`, Paris)** gère l'**OLTP** : authentification **JWKS ES256**, données personnelles (`profiles`, `saved_perfumes`, `saved_dupes`), **12 politiques RLS strictes**, migrations **SQL DDL versionnées** (`001`..`003`) et RPC RGPD `delete_my_account()`.
+  - **DuckDB embarqué (`:ro`)** gère l'**OLAP** : requêtes analytiques en colonnes `< 15 ms` sur `140 237` parfums sans coût serveur cloud, mis à jour par ***Atomic Rebuild-and-Swap*** après validation de **20 Data Contracts** Pydantic.
+- **Découplage Entraînement (`ml-pipeline`) vs Inférence (`ml-service`)** :
+  - Le service de production `ml-service` est ultra-léger (**zéro `scikit-learn`**, **zéro `shap`**, **zéro `pickle` pour les modèles champions** : LightGBM Booster texte natif `reranker_model.txt` + CatBoost `.cbm` avec TreeSHAP natif), et la parité des features est vérifiée à chaque PR (`test_training_serving_parity.py`).
+- **Sécurité & Observabilité intégrées** :
+  - Rate limiting Nginx (`30 req/s` catalogue, `10 req/s` ML), ports internes liés exclusivement sur `127.0.0.1`, `/metrics` Prometheus isolés sur le réseau privé `mirat-net`, suivi en ligne du **Prediction Drift** (Grafana) et détection batch de **Data Drift** (**PSI + test KS**).
+
+---
+
+## Chiffres Clés & Résultats ML Vérifiés
+
+| Axe | Indicateur mesuré |
 | :--- | :--- |
-| **Catalogue & Données** | **`140 237`** parfums (`7 887` maisons orientales, `71` maisons, `2 584` notes, `45` concepts canoniques couvrant `93,68 %`, `180` paires curatées, `464` prix e-commerce vérifiés — 0 prix inventé) |
-| **Moteur Dupe IA (v4 Two-Stage)** | Benchmark curaté *zero-touch* (`137` refs, `overlap = 0`) : **`P@1 = 38,69 %`** (`+89,3 %` vs Stage-1), **`HitRate@10 = 68,61 %`**, **`Graded NDCG@10 = 0,5014`** (`+51,5 %`), latence Stage-2 **`1,13 ms`** |
-| **Prédicteur Performance (v3)** | **CatBoost #1 sur 6 familles** (`486` features) : Tenue **`R² = 0,5396`** (`Spearman = 0,7417`, `60,7 %` du Noise Ceiling), Sillage **`R² = 0,4571`**, Saison Top-2 **`86,92 %`**, Jour/Nuit **`82,40 %`**, **TreeSHAP exact (`additivity = 0.0`)** |
-| **Qualité, Tests & CI/CD** | **`69/69`** tests `pytest` PASS (dont parité Training-Serving `atol=1e-5`), **`20/20`** Data Contracts PASS, **`14/14`** CI Quality Gates PASS, **`4`** jobs GitHub Actions CI + CD GHCR |
-| **Sécurité & RGPD** | JWT asymétrique **ES256/JWKS**, **RLS strict** Supabase (`eu-west-3`), consentement Art. 7, export JSON Art. 20, suppression `delete_my_account()` Art. 17, Nginx rate limiting (`429`), 0 PII / 0 image tierce dans DuckDB |
+| **Données (Médaillon 3 Briques)** | **`140 237`** parfums • **`7 887`** orientaux (`71` maisons) • **`2 584`** notes • **`45`** concepts canoniques (`93,68 %` couverture) • **`180`** paires curatées • **`464`** prix vérifiés |
+| **Moteur Dupe IA v4 (Two-Stage LTR)** | Benchmark curaté *zero-touch* (`137` refs, **`overlap = 0`**) : **`P@1 = 38,69 %`** (**`+89,3 %`** vs Stage-1) • **`HitRate@10 = 68,61 %`** • **`Graded NDCG@10 = 0,5014`** (**`+51,5 %`**) • latence Stage-2 **`1,13 ms`** |
+| **Prédicteur CatBoost v3 + SHAP** | **#1 sur 6 familles** (`486` features) : Tenue **`R² = 0,5396`** (`Spearman = 0,7417`, **`60,7 %`** du Noise Ceiling) • Sillage **`R² = 0,4571`** • Saison Top-2 **`86,92 %`** • Jour/Nuit **`82,40 %`** • TreeSHAP exact (**`additivity = 0.0`**) |
+| **Qualité, Tests & CI/CD** | **`69/69`** tests `pytest` PASS • **`20/20`** Data Contracts PASS • **`14/14`** CI Quality Gates PASS • **`4`** jobs GitHub Actions CI + CD GHCR + Dependabot |
 
 ---
 
 ## Portail de Documentation Technique
 
-Toute la documentation technique et de certification est centralisée dans [`docs/`](./docs/) :
+Toute la documentation détaillée (architecture, modélisation MCD/MLD, sources de données, méthodologie ML & 5 notebooks, Docker, MLOps, CI/CD, RGPD et dossier RNCP 6) est disponible dans [`docs/`](./docs/) :
 
 | Domaine | Document | Contenu détaillé |
 | :--- | :--- | :--- |
-| **Cadrage Produit** | [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) | Problématique, personas, périmètre fonctionnel, charte Liquid Glass |
+| **Cadrage Produit** | [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) | Problématique métier, personas, périmètre fonctionnel, charte Liquid Glass |
 | **Architecture Globale** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Schéma multiservices complet, flux réseau, ports & responsabilités |
 | **Bases de Données (MCD / MLD)** | [docs/DATA_MODELING_MCD_MLD.md](docs/DATA_MODELING_MCD_MLD.md) | **MCD global**, **MLD Supabase OLTP** (tables, contraintes, triggers, RLS), **MLD DuckDB Gold OLAP** (6 tables + 4 vues) & migrations |
 | **Sources & Pipeline Médaillon** | [docs/DATA_SOURCES_AND_MEDALLION.md](docs/DATA_SOURCES_AND_MEDALLION.md) | Combo 3 Briques, manifestes SHA-256, règles Bronze → Silver → Gold, taxonomie 45 notes & garde-fous prix |
@@ -47,7 +124,7 @@ mirat-oud/
 │   │   ├── ci.yml                     # CI 4 jobs (ML/Quality Gate, FastAPI matrix, Next.js, Docker Buildx)
 │   │   └── cd-release.yml             # CD publication images multi-stage sur GHCR
 │   └── dependabot.yml                 # Veille CVE hebdomadaire (pip, npm, docker, actions)
-├── docs/                              # Documentation technique complète & dossier RNCP 37827
+├── docs/                              # Documentation technique, MCD/MLD, assets & dossier RNCP 37827
 ├── infra/
 │   ├── nginx/nginx.conf               # API Gateway (:8080) + Rate Limiting + Security Headers
 │   ├── prometheus/                    # prometheus.yml + alerts.yml (4 règles SLA)
