@@ -2,67 +2,79 @@
 
 ## Vue d'ensemble
 
-Mir'at Oud suit une **architecture multiservices conteneurisée avec Docker Compose**, séparant clairement :
+Mir'at Oud suit une **architecture multiservices conteneurisée avec Docker Compose**, séparant clairement les responsabilités **OLTP vs OLAP**, **Entraînement vs Inférence**, et **Public vs Privé** :
 
-1. **La présentation (`services/web`)** — Application Next.js (App Router, Tailwind CSS, Liquid Glass, Supabase SSR Auth).
-2. **La passerelle (`infra/nginx`)** — Reverse proxy Nginx unifiant le frontend et les APIs sous une origine unique (`:8080`).
-3. **Le service Catalogue (`services/catalog-api`)** — FastAPI asynchrone interrogeant **DuckDB (`gold/mirat_oud.duckdb` monté `:ro`)** pour la recherche de parfums, les fiches olfactives et les filtres, avec cache Redis.
-4. **Le service d'Inférence ML (`services/ml-service`)** — FastAPI dédié au moteur de dupes orientaux (Cosine Similarity / k-NN pondérée) et aux prédictions CatBoost + SHAP.
-5. **Le pipeline ML offline (`services/ml-pipeline`)** — Conteneur batch (profil Compose `ml`) organisé en **architecture Médaillon (`raw` → `bronze` → `silver` → `gold`)** en **Parquet + DuckDB**. Il ingère le dataset Kaggle `ledecanteur/fragrantica-perfumes` + `custom_releases.json`, matérialise l'entrepôt analytique `gold/mirat_oud.duckdb` (monté en lecture seule dans `catalog-api` et `ml-service`) et exporte les artefacts ML dans un volume monté en lecture seule par `ml-service`.
-6. **Le cache (`redis`)** — Cache des recherches fréquentes, top dupes et scores SHAP.
-7. **La persistance Utilisateur & Auth (`supabase/`)** — Base Postgres OLTP + Row Level Security (`profiles`, `saved_perfumes`, `saved_dupes`) + Supabase Auth (séparée du moteur analytique OLAP DuckDB).
+1. **La passerelle (`infra/nginx`)** — Reverse proxy Nginx 1.27 unifiant le frontend et les APIs (`:8080`), avec compression Gzip, en-têtes de sécurité (`server_tokens off`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`), **rate limiting** (`30r/s` catalogue, `10r/s` inférence ML, statut `429`), et isolation stricte des endpoints `/metrics`.
+2. **La présentation (`services/web`)** — Application Next.js 15 (App Router, React 19, TypeScript, Tailwind v4, *Dark Mode Liquid Glass*), authentification SSR Supabase (`middleware.ts` protégeant `/predicteur` et `/garde-robe`) et assets `.webp` propriétaires (`1,25 Mo`).
+3. **Le service Catalogue (`services/catalog-api`)** — FastAPI asynchrone (`127.0.0.1:8001`) interrogeant **DuckDB OLAP (`gold/mirat_oud.duckdb` monté `:ro`)** sur `140 237` parfums et `2 584` notes canoniques, avec recherche tolérante aux abréviations (`YSL`, `PdM`, `MFK`), cache Redis et métriques Prometheus `/metrics`.
+4. **Le service d'Inférence ML (`services/ml-service`)** — FastAPI dédié (`127.0.0.1:8002`, sans `scikit-learn` en prod) servant :
+   - Le moteur **Two-Stage Oriental Dupe v4** (Stage-1 Cosine CSR + Stage-2 **LightGBM LambdaRank** natif `reranker_model.txt`, `1,13 ms`).
+   - Les modèles **CatBoost v3 + Exact TreeSHAP** (Tenue, Sillage, Saisonnalité), avec `POST /api/v1/predict/performance` protégé par **JWT Supabase ES256/JWKS**.
+5. **Le pipeline Data & MLOps (`services/ml-pipeline`)** — Conteneur batch (`--profile ml`) organisé en **Médaillon (`raw` → `bronze` → `silver` → `gold`)** « Combo 3 Briques » (Fragrantica × 2 + E-commerce prix conservateur + Taxonomie 45 notes & 180 paires curatées), **20 Data Contracts**, détection de **Data Drift (PSI + KS-test)**, et tracking/registry **MLflow (`@champion`)**.
+6. **Le cache (`redis`)** — Redis 7.4 (`127.0.0.1:6379`, `128mb` LRU) avec dégradation gracieuse.
+7. **La persistance Utilisateur & Auth (`supabase/`)** — PostgreSQL OLTP hébergé en UE (`eu-west-3`, Paris) avec **Row Level Security strict** (`profiles`, `saved_perfumes`, `saved_dupes`) et conformité RGPD complète (`003_rgpd_compliance.sql`, `delete_my_account()`).
+8. **L'observabilité (`infra/prometheus`, `infra/grafana`)** — Stack optionnelle (`--profile monitoring`) scrapant les endpoints `/metrics` sur le réseau interne `mirat-net` avec 4 règles d'alerte SLA et un dashboard Grafana pré-provisionné.
 
 ```mermaid
 flowchart LR
-    Client["Navigateur (Liquid Glass UI)"] --> Gateway["Nginx Gateway (:8080)"]
-    Gateway -->|"/"| Web["services/web (Next.js :3000)"]
-    Gateway -->|"/api/v1/perfumes/*"| Catalog["services/catalog-api (FastAPI :8001)"]
-    Gateway -->|"/api/v1/dupes/* & /api/v1/predict/*"| ML["services/ml-service (FastAPI :8002)"]
-    Web <-->|"Auth & Garde-robe (RLS)"| Supabase["Supabase (Auth + Postgres)"]
-    Catalog <--> Redis["Redis Cache (:6379)"]
+    Client["Navigateur (Liquid Glass UI)"] --> Gateway["Nginx Gateway (:8080)\nRate Limiting + Security Headers"]
+    Gateway -->|"/"| Web["services/web (Next.js 15 :3000)"]
+    Gateway -->|"/api/v1/perfumes,notes,houses,auth"| Catalog["catalog-api (FastAPI :8001)"]
+    Gateway -->|"/api/v1/dupes,predict"| ML["ml-service (FastAPI :8002)\nTwo-Stage LTR v4 + CatBoost SHAP"]
+    Web <-->|"Auth JWT & Garde-Robe (RLS)"| Supabase["Supabase (eu-west-3)\nAuth JWKS + Postgres OLTP"]
+    ML -.->|"Vérification JWKS ES256"| Supabase
+    Catalog <--> Redis["Redis 7.4 (:6379)"]
     ML <--> Redis
-    Pipeline["services/ml-pipeline (batch profile: ml)"] -->|"Exporte .cbm / .joblib / .npz"| Artifacts[("Volume ml-pipeline/models")]
-    Artifacts -->|"Lecture seule (:ro)"| ML
+    Catalog -->|"Lecture seule (:ro)"| DuckDB[("DuckDB Gold OLAP\n140 237 parfums")]
+    ML -->|"Lecture seule (:ro)"| DuckDB
+    ML -->|"Lecture seule (:ro)"| Artifacts[("Modèles ML\n.cbm / .txt / .npz")]
+    Pipeline["ml-pipeline (profile: ml)\nMedallion + Drift + MLflow"] -->|"Atomic Swap & Export"| DuckDB
+    Pipeline --> Artifacts
+    Prom["Prometheus (:9090)\nprofile: monitoring"] -.->|"Scrape /metrics (mirat-net)"| Catalog
+    Prom -.->|"Scrape /metrics (mirat-net)"| ML
+    Grafana["Grafana (:3001)"] --> Prom
 ```
 
 ---
 
 ## Services & Ports locaux
 
-| Service | Technologie | Port interne | Port hôte par défaut | Rôle |
+| Service | Technologie | Port interne | Exposition hôte | Rôle |
 | --- | --- | --- | --- | --- |
-| `gateway` | Nginx 1.27 | `80` | `8080` | Point d'entrée HTTP unifié |
-| `web` | Next.js (App Router) | `3000` | `3000` | Interface Liquid Glass bilingue |
-| `catalog-api` | FastAPI + Uvicorn | `8001` | `8001` | Recherche parfums & fiches olfactives |
-| `ml-service` | FastAPI + CatBoost + SHAP | `8002` | `8002` | Dupes orientaux & prédiction tenue/sillage |
-| `redis` | Redis 7.4 | `6379` | `6379` | Cache distribué |
-| `ml-pipeline` | Python 3.12 (profil `ml`) | — | — | Préparation dataset & entraînement modèles |
+| `gateway` | Nginx 1.27 Alpine | `80` | `0.0.0.0:8080` | Point d'entrée HTTP unifié + Rate Limiting |
+| `web` | Next.js 15 Standalone | `3000` | `0.0.0.0:3000` | Interface Liquid Glass bilingue FR/AR |
+| `catalog-api` | FastAPI + DuckDB `:ro` | `8001` | `127.0.0.1:8001` | Recherche 140k+ parfums & fiches olfactives |
+| `ml-service` | FastAPI + LightGBM + CatBoost | `8002` | `127.0.0.1:8002` | Dupes Two-Stage v4 & Tenue/Sillage SHAP |
+| `redis` | Redis 7.4 Alpine (`128mb` LRU) | `6379` | `127.0.0.1:6379` | Cache distribué |
+| `ml-pipeline` | Python 3.12 (`--profile ml`) | — | — | Médaillon, Entraînement, Contracts, Drift, MLflow |
+| `prometheus` | Prometheus v2.45 (`--profile monitoring`) | `9090` | `127.0.0.1:9090` | Collecte `/metrics` & alertes SLA |
+| `grafana` | Grafana OSS 10 (`--profile monitoring`) | `3000` | `127.0.0.1:3001` | Dashboards API, ML & Prediction Drift |
 
 ---
 
-## Architecture Médaillon & Flux Data / ML
+## Architecture Médaillon & Flux Data / MLOps
 
 ```text
 services/ml-pipeline/data/
-├── raw/        # Fichiers Kaggle bruts immuables (perfumes.csv / perfumes.jsonl) + manifest.json
-├── bronze/     # Ingestion Parquet typée 1:1 + métadonnées (source, ingested_at)
-├── silver/     # Nettoyage, parsing notes/accords, maisons orientales, 5 familles, fusion custom_releases.json
-└── gold/       # Tables Parquet prêtes à consommer + base analytique DuckDB (mirat_oud.duckdb)
+├── raw/        # Sources Kaggle immuables (ledecanteur, olga, ecommerce) + manifestes SHA-256
+├── reference/  # Versionné Git : notes_taxonomy.json (45), oriental_dupes_ground_truth.csv (180), fx_rates.json
+├── bronze/     # Ingestion Parquet typée + source_lineage
+├── silver/     # Déduplication, canonisation notes, maisons orientales, prix vérifiés (464)
+└── gold/       # 6 tables Parquet + mirat_oud.duckdb (Atomic Rebuild-and-Swap)
 ```
 
-1. **Ingestion Raw (`kagglehub`) :**
-   ```bash
-   python services/ml-pipeline/scripts/ingest_raw.py
-   ```
-2. **Pipeline Médaillon (`bronze` → `silver` → `gold`) :**
-   ```bash
-   python services/ml-pipeline/scripts/build_bronze.py
-   python services/ml-pipeline/scripts/build_silver.py
-   python services/ml-pipeline/scripts/build_gold.py
-   ```
-3. **Entraînement des modèles ML :**
-   ```bash
-   docker compose --profile ml run --rm ml-pipeline python scripts/train_similarity.py
-   docker compose --profile ml run --rm ml-pipeline python scripts/train_performance.py
-   ```
-4. Les tables Gold (`services/ml-pipeline/data/gold/`) et les artefacts ML (`services/ml-pipeline/models/`) sont montés en lecture seule (`/data:ro`, `/artifacts:ro`) dans `catalog-api` et `ml-service`.
+1. **Ingestion Multi-Sources :** `python services/ml-pipeline/scripts/ingest_sources.py --sources primary olga ecommerce`
+2. **Pipeline Médaillon :** `python services/ml-pipeline/scripts/run_medallion.py`
+3. **Orchestrateur MLOps v4 (6 étapes) :** `python services/ml-pipeline/scripts/run_ml_training.py`
+   *(Data Contracts → Similarity v3 → CatBoost v3 → Reranker v4 → Baseline Drift PSI/KS → Sync MLflow `@champion`)*
+
+---
+
+## Documentation complémentaire
+- [Matrice des 21 Compétences RNCP37827](./RNCP6_COMPETENCES_MATRIX.md)
+- [Plan du Rapport de Certification 40 pages](./RNCP6_RAPPORT_STRUCTURE_40P.md)
+- [Conducteur de Soutenance 90 min & 32 Slides](./RNCP6_SOUTENANCE_90MIN_SLIDES.md)
+- [Conformité RGPD](./RGPD_COMPLIANCE.md)
+- [Déploiement Docker Optimisé](./DOCKER_DEPLOYMENT.md)
+- [MLOps, Prometheus/Grafana & Drift](./MLOPS_MONITORING.md)
+- [Pipelines CI/CD GitHub Actions](./CICD_PIPELINE.md)
