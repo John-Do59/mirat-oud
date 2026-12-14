@@ -71,10 +71,13 @@ services/ml-pipeline/data/
 ---
 
 ## Documentation complémentaire
+- [Modélisation des Données — MCD & MLD (Supabase OLTP & DuckDB OLAP)](./DATA_MODELING_MCD_MLD.md)
+- [Sources de Données & Pipeline Médaillon 3 Briques](./DATA_SOURCES_AND_MEDALLION.md)
+- [Méthodologie Machine Learning & Guide des 5 Notebooks](./ML_METHODOLOGY_AND_NOTEBOOKS.md)
+- [Déploiement Docker Optimisé](./DOCKER_DEPLOYMENT.md)
+- [MLOps, Prometheus/Grafana & Détection de Drift](./MLOPS_MONITORING.md)
+- [Pipelines CI/CD GitHub Actions](./CICD_PIPELINE.md)
+- [Conformité RGPD](./RGPD_COMPLIANCE.md)
 - [Matrice des 21 Compétences RNCP37827](./RNCP6_COMPETENCES_MATRIX.md)
 - [Plan du Rapport de Certification 40 pages](./RNCP6_RAPPORT_STRUCTURE_40P.md)
 - [Conducteur de Soutenance 90 min & 32 Slides](./RNCP6_SOUTENANCE_90MIN_SLIDES.md)
-- [Conformité RGPD](./RGPD_COMPLIANCE.md)
-- [Déploiement Docker Optimisé](./DOCKER_DEPLOYMENT.md)
-- [MLOps, Prometheus/Grafana & Drift](./MLOPS_MONITORING.md)
-- [Pipelines CI/CD GitHub Actions](./CICD_PIPELINE.md)
