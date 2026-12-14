@@ -48,10 +48,10 @@ const ICONIC_SHORTCUTS = [
 ];
 
 const KEY_METRICS = [
-  { value: "140 228", label: "Fragrances analysées", sub: "Encyclopédie complète" },
-  { value: "7 885", label: "Parfums Orientaux", sub: "Maisons du Golfe & Niche" },
+  { value: "140 237", label: "Fragrances analysées", sub: "Encyclopédie complète" },
+  { value: "7 887", label: "Parfums Orientaux", sub: "Maisons du Golfe & Niche" },
   { value: "9 562", label: "Paires de Dupes", sub: "Validées communauté" },
-  { value: "2 582", label: "Notes & Ingrédients", sub: "Pyramides & accords détaillés" },
+  { value: "2 584", label: "Notes & Ingrédients", sub: "Pyramides & accords détaillés" },
 ];
 
 const SAAS_PILLARS = [
@@ -113,7 +113,7 @@ const WORKFLOW_STEPS = [
     step: "Étape 01",
     title: "Choisissez une fragrance",
     detail:
-      "Tapez le nom d'un parfum culte (ex. Althaïr, Aventus, Tobacco Vanille) ou filtrez les 140 228 références par style olfactif.",
+      "Tapez le nom d'un parfum culte (ex. Althaïr, Aventus, Tobacco Vanille) ou filtrez les 140 237 références par style olfactif.",
     icon: Search,
   },
   {
@@ -175,92 +175,143 @@ export function HomeInteractive({
     <div className="relative">
       <AmbientOrbs family={activeFamily} />
 
-      {/* 1. HERO SAAS — GRAND TITRE BILINGUE + SPLIT EDITORIAL + LIVE PRODUCT SHOWCASE */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-14">
-        {/* Grand Brand Masthead right below the Liquid Glass navbar */}
-        <div className="flex flex-col items-center text-center mt-2 mb-12 sm:mb-16">
-          {/* Official Circular Oriental Medallion (Crescent Moon, Oud & Gold Arabic Calligraphy) */}
-          <div className="relative mb-5">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-5 rounded-full bg-amber-400/20 blur-3xl"
-            />
+      {/* 1. HERO SAAS — BANNIÈRE CINÉMATIQUE FUSIONNÉE + RECHERCHE INSTANTANÉE */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-14">
+        {/* Cinematic Neo-Glass Hero Banner right below the Liquid Glass navbar */}
+        <div className="neo-visual-card relative mb-10 sm:mb-12 rounded-[28px] sm:rounded-[34px] border border-amber-300/20 bg-[#06080E] overflow-hidden">
+          {/* Desktop full-bleed background visual (left: mirror + flacon + ingredients, right: clean midnight space) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/hero-mirror-banner.webp"
+            alt="Mir'at Oud — مِرْآة العُود : miroir oriental, flacon ambré, oud, rose, safran, vanille et ambre"
+            width={1344}
+            height={756}
+            fetchPriority="high"
+            className="hidden lg:block absolute inset-0 h-full w-full object-cover object-left"
+          />
+          {/* Subtle luxury gradient blending the right midnight space cleanly for crisp typography */}
+          <div
+            aria-hidden="true"
+            className="hidden lg:block pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-[#06080E]/35 to-[#06080E]/92"
+          />
+          <div
+            aria-hidden="true"
+            className="hidden lg:block pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#06080E]/80 to-transparent"
+          />
+
+          {/* Mobile/Tablet crisp 16:9 visual stacked on top */}
+          <div className="relative lg:hidden aspect-[16/9] w-full overflow-hidden bg-[#06080E]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brand/mirat-oud-medallion.webp?v=2"
-              alt="Emblème officiel Mir'at Oud — مِرْآة العُود"
-              width={148}
-              height={148}
-              className="relative z-10 h-28 w-28 sm:h-36 sm:w-36 md:h-40 md:w-40 rounded-full object-contain drop-shadow-[0_22px_46px_rgba(0,0,0,0.88)]"
+              src="/brand/hero-mirror-banner.webp"
+              alt="Mir'at Oud — مِرْآة العُود : miroir oriental, flacon ambré, oud, rose, safran, vanille et ambre"
+              width={1344}
+              height={756}
+              fetchPriority="high"
+              className="h-full w-full object-cover object-left"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#06080E] to-transparent"
             />
           </div>
 
-          <span
-            lang="ar"
-            dir="rtl"
-            className="font-arabic text-arabic-gold text-6xl sm:text-7xl md:text-8xl lg:text-[96px] leading-[1.15] tracking-normal"
-          >
-            مِرْآة العُود
-          </span>
-          <p className="font-display mt-1 text-5xl sm:text-6xl md:text-7xl lg:text-[78px] font-medium leading-[1.02] tracking-[0.04em] text-white">
-            Mir&apos;at <span className="italic text-gold-gradient">Oud</span>
-          </p>
-          <div className="mt-4 flex items-center gap-4">
-            <span className="h-px w-12 sm:w-20 bg-gradient-to-r from-transparent to-amber-300/55" />
-            <span className="text-xs sm:text-sm font-medium uppercase tracking-[0.38em] text-amber-200/95">
-              by Mory AI Labs
-            </span>
-            <span className="h-px w-12 sm:w-20 bg-gradient-to-l from-transparent to-amber-300/55" />
+          {/* Right-aligned Brand Identity & Hero Actions over the dark obsidian space */}
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center lg:min-h-[450px] xl:min-h-[490px]">
+            <div className="hidden lg:block lg:col-span-6 xl:col-span-6" aria-hidden="true" />
+            <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left px-6 py-7 sm:px-10 sm:py-9 lg:pl-8 lg:pr-12 xl:pr-14">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="relative shrink-0">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-2 rounded-full bg-amber-400/25 blur-xl"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/brand/mirat-oud-medallion-256.webp?v=2"
+                    alt="Emblème officiel Mir'at Oud"
+                    width={52}
+                    height={52}
+                    className="relative z-10 h-11 w-11 sm:h-12 sm:w-12 rounded-full object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.85)]"
+                  />
+                </div>
+                <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-400/12 px-3.5 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-200 backdrop-blur-md">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Parfumerie Orientale &amp; IA
+                </span>
+              </div>
+
+              <span
+                lang="ar"
+                dir="rtl"
+                className="font-arabic text-arabic-gold text-5xl sm:text-6xl xl:text-[74px] leading-[1.15] tracking-normal"
+              >
+                مِرْآة العُود
+              </span>
+
+              <p className="font-display mt-0.5 text-4xl sm:text-5xl xl:text-[60px] font-medium leading-[1.02] tracking-[0.04em] text-white">
+                Mir&apos;at <span className="italic text-gold-gradient">Oud</span>
+              </p>
+
+              <div className="mt-3 flex items-center gap-3">
+                <span className="h-px w-8 sm:w-12 bg-gradient-to-r from-transparent to-amber-300/55" />
+                <span className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.34em] text-amber-200/90">
+                  by Mory AI Labs
+                </span>
+                <span className="h-px w-8 sm:w-12 bg-gradient-to-l from-transparent to-amber-300/55" />
+              </div>
+
+              <p className="mt-4 max-w-md text-xs sm:text-sm leading-relaxed text-slate-300">
+                Le miroir olfactif qui déniche l&apos;alternative orientale exacte parmi{" "}
+                <span className="font-semibold text-white">140 237 fragrances</span> et prédit
+                tenue, sillage et saisonnalité avant d&apos;acheter.
+              </p>
+
+              {/* Primary SaaS CTAs directly above the fold */}
+              <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                <Link
+                  href="/explorer"
+                  className="inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-slate-950 shadow-[0_0_32px_-4px_rgba(245,158,11,0.65)] hover:from-amber-300 hover:to-amber-500 transition-all"
+                >
+                  Explorer le catalogue
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/predicteur"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.07] px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-medium text-white backdrop-blur-xl hover:border-amber-300/45 hover:text-amber-100 transition-all"
+                >
+                  <FlaskConical className="h-4 w-4 text-amber-300" />
+                  Essayer le Studio IA
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* LEFT: Clear SaaS Value Proposition + Instant Search */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-400/12 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-200">
-                <Sparkles className="h-3.5 w-3.5" />
-                Plateforme IA de Parfumerie Orientale
-              </span>
-            </div>
-
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[62px] font-medium leading-[1.04] tracking-[0.01em] text-white">
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[56px] font-medium leading-[1.05] tracking-[0.01em] text-white">
               Trouvez le{" "}
               <span className="italic text-gold-gradient">dupe oriental parfait</span>,
               expliqué par l&apos;IA.
             </h1>
 
             <p className="max-w-xl text-sm sm:text-base leading-relaxed text-slate-300">
-              <strong className="font-semibold text-white">Mir&apos;at Oud</strong> est le sommelier
-              olfactif intelligent conçu par{" "}
-              <span className="text-amber-200">Mory AI Labs</span> : il compare l&apos;ADN de{" "}
-              <span className="font-semibold text-white">140 228 fragrances</span> pour dénicher les
-              meilleures alternatives orientales en{" "}
+              <strong className="font-semibold text-white">Mir&apos;at Oud</strong> compare l&apos;ADN
+              olfactif de <span className="font-semibold text-white">140 237 fragrances</span> pour
+              dénicher les meilleures alternatives orientales en{" "}
               <span className="text-amber-200">Extrait</span> ou{" "}
               <span className="text-amber-200">Eau de Parfum</span>, prédire leur tenue et leur
               sillage, et révéler l&apos;impact de chaque note grâce à notre{" "}
               <span className="text-white">IA olfactive</span>.
             </p>
 
-            {/* Primary SaaS CTAs */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href="/explorer"
-                className="inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_32px_-4px_rgba(245,158,11,0.65)] hover:from-amber-300 hover:to-amber-500 transition-all"
-              >
-                Explorer le catalogue
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/predicteur"
-                className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-6 py-3 text-sm font-medium text-white backdrop-blur-xl hover:border-amber-300/45 hover:text-amber-100 transition-all"
-              >
-                <FlaskConical className="h-4 w-4 text-amber-300" />
-                Essayer le Studio IA
-              </Link>
+            {/* Secondary quick link to personal Wardrobe */}
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/connexion"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-300 hover:text-amber-200 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-4 py-2 text-xs font-medium text-amber-200 hover:border-amber-300/45 hover:bg-amber-400/10 transition-all"
               >
                 Créer ma Garde-Robe gratuite →
               </Link>
