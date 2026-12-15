@@ -1,0 +1,140 @@
+name: Mir'at Oud — Scheduled Data Refresh & Drift Gate
+
+on:
+  schedule:
+    # Monthly automated data refresh on the 1st of every month at 03:00 UTC
+    - cron: "0 3 1 * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Refresh execution mode"
+        type: choice
+        required: true
+        default: dry-run
+        options:
+          - dry-run
+          - full-refresh
+      force_ingest:
+        description: "Force fresh Kaggle dataset download"
+        type: boolean
+        default: false
+      retrain_on_drift:
+        description: "Trigger CatBoost/LightGBM retraining + MLflow sync if PSI >= 0.25"
+        type: boolean
+        default: true
+      force_retrain:
+        description: "Force full MLOps retraining regardless of drift"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirat-data-refresh
+  cancel-in-progress: false
+
+jobs:
+  scheduled-data-refresh:
+    name: Automated Medallion Refresh, Data Contracts & Drift Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv & Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "services/ml-pipeline/requirements.txt"
+
+      - name: Install ml-pipeline dependencies
+        run: |
+          uv venv .venv-ml
+          uv pip install --python .venv-ml/bin/python -r services/ml-pipeline/requirements.txt pytest
+
+      - name: Run governance preflight gate (reference taxonomy, ground truth, RGPD/RLS)
+        run: .venv-ml/bin/python services/ml-pipeline/scripts/ci_quality_gate.py
+
+      - name: Execute automated data refresh orchestrator
+        id: refresh
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          INPUT_MODE: ${{ inputs.mode || 'full-refresh' }}
+          INPUT_FORCE_INGEST: ${{ inputs.force_ingest || 'false' }}
+          INPUT_RETRAIN_ON_DRIFT: ${{ inputs.retrain_on_drift || 'true' }}
+          INPUT_FORCE_RETRAIN: ${{ inputs.force_retrain || 'false' }}
+        run: |
+          HAS_KAGGLE="false"
+          if [[ -n "${KAGGLE_API_TOKEN}" ]] || ([[ -n "${KAGGLE_USERNAME}" ]] && [[ -n "${KAGGLE_KEY}" ]]); then
+            HAS_KAGGLE="true"
+          fi
+
+          if [[ "${INPUT_MODE}" == "dry-run" ]] || [[ "${HAS_KAGGLE}" != "true" ]]; then
+            echo "Running non-destructive dry-run preflight (mode=${INPUT_MODE}, kaggle_secrets=${HAS_KAGGLE})."
+            .venv-ml/bin/python services/ml-pipeline/scripts/automated_refresh.py \
+              --dry-run \
+              --report-output services/ml-pipeline/models/monitoring/refresh_run_report.json
+          else
+            ARGS=(--ingest --report-output services/ml-pipeline/models/monitoring/refresh_run_report.json)
+            if [[ "${INPUT_FORCE_INGEST}" == "true" ]]; then
+              ARGS+=(--force-ingest)
+            fi
+            if [[ "${INPUT_RETRAIN_ON_DRIFT}" == "true" ]]; then
+              ARGS+=(--retrain-on-drift)
+            else
+              ARGS+=(--no-retrain-on-drift)
+            fi
+            if [[ "${INPUT_FORCE_RETRAIN}" == "true" ]]; then
+              ARGS+=(--force-retrain)
+            fi
+            .venv-ml/bin/python services/ml-pipeline/scripts/automated_refresh.py "${ARGS[@]}"
+          fi
+
+      - name: Publish refresh summary to GitHub Step Summary
+        if: always()
+        run: |
+          .venv-ml/bin/python - <<'PY'
+          import json, os, pathlib
+
+          report_file = pathlib.Path("services/ml-pipeline/models/monitoring/refresh_run_report.json")
+          summary_file = pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"])
+          if not report_file.exists():
+              summary_file.write_text("### Mir'at Oud Data Refresh\nNo refresh report generated.\n", encoding="utf-8")
+          else:
+              r = json.loads(report_file.read_text(encoding="utf-8"))
+              lines = [
+                  "## Mir'at Oud — Automated Data Refresh Report",
+                  "",
+                  "| Field | Value |",
+                  "| :--- | :--- |",
+                  f"| **Status** | `{r['status']}` |",
+                  f"| **Mode** | `{r['mode']}` |",
+                  f"| **Duration** | `{r['duration_seconds']} s` |",
+                  f"| **Data Contracts** | `{r['contracts_status']}` (`{r['contracts_passed']}/{r['contracts_total']}`) |",
+                  f"| **Data Drift (PSI/KS)** | `{r['drift_status']}` (max PSI: `{r['drift_max_psi']}`) |",
+                  f"| **Retraining Executed** | `{r['retrain_executed']}` (MLflow synced: `{r['mlflow_synced']}`) |",
+                  f"| **Atomic Rollback** | `{r['rolled_back']}` |",
+                  "",
+                  "### Execution Notes",
+                  *[f"- {note}" for note in r.get("notes", [])],
+              ]
+              summary_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+
+      - name: Upload refresh, contract & drift audit artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirat-oud-data-refresh-audit-${{ github.run_id }}
+          retention-days: 30
+          if-no-files-found: ignore
+          path: |
+            services/ml-pipeline/models/monitoring/refresh_run_report.json
+            services/ml-pipeline/models/monitoring/data_contract_report.json
+            services/ml-pipeline/models/monitoring/drift_report.json
+            services/ml-pipeline/models/monitoring/mlflow_registry_summary.json
