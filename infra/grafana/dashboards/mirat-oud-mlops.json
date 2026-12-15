@@ -1,0 +1,133 @@
+{
+  "id": null,
+  "uid": "mirat-oud-mlops-v1",
+  "title": "Mir'at Oud — API & MLOps Observability",
+  "tags": ["mirat-oud", "mlops", "fastapi", "prometheus"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "ML & Data Component Readiness",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "mirat_service_ready",
+          "legendFormat": "{{service}} / {{component}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Indexed Catalog & Oriental Candidates",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "mirat_catalog_perfumes_total",
+          "legendFormat": "Catalog Perfumes"
+        },
+        {
+          "expr": "mirat_ml_oriental_candidates_total",
+          "legendFormat": "Oriental Candidates"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "HTTP Requests / sec by Service & Status",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "targets": [
+        {
+          "expr": "sum by (service, status_code) (rate(mirat_http_requests_total[5m]))",
+          "legendFormat": "{{service}} ({{status_code}})"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "HTTP P95 Latency (seconds)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (service, route, le) (rate(mirat_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "{{service}} {{route}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "ML Inference P95 Duration (seconds, uncached)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (model, le) (rate(mirat_ml_inference_duration_seconds_bucket[5m])))",
+          "legendFormat": "P95 {{model}}"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by (model, le) (rate(mirat_ml_inference_duration_seconds_bucket[5m])))",
+          "legendFormat": "P50 {{model}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Redis Cache Hit Ratio",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "targets": [
+        {
+          "expr": "sum by (service) (rate(mirat_cache_events_total{result=\"hit\"}[5m])) / clamp_min(sum by (service) (rate(mirat_cache_events_total[5m])), 1e-6)",
+          "legendFormat": "{{service}} hit ratio"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Live Prediction Drift — Top-1 Dupe Match Median Score",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 21 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(mirat_ml_dupe_top1_similarity_score_bucket[15m])))",
+          "legendFormat": "Median Top-1 Dupe Match"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Live Prediction Drift — CatBoost Median Longevity & Sillage",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 21 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(mirat_ml_predicted_longevity_score_bucket[15m])))",
+          "legendFormat": "Median Longevity (1-5)"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(mirat_ml_predicted_sillage_score_bucket[15m])))",
+          "legendFormat": "Median Sillage (1-4)"
+        }
+      ]
+    }
+  ]
+}

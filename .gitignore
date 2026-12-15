@@ -10,8 +10,9 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
-api/.env
-web/.env.local
+services/web/.env.local
+services/catalog-api/.env
+services/ml-service/.env
 
 # Python & ML
 __pycache__/
@@ -24,31 +25,45 @@ env/
 .mypy_cache/
 .ruff_cache/
 .ipynb_checkpoints/
+catboost_info/
+mlruns/
+mlartifacts/
+mlflow.db*
 *.egg-info/
 dist/
 build/
 
 # Heavy ML Datasets & Model Artifacts (keep directory markers)
-ml/data/raw/*
-!ml/data/raw/.gitkeep
-ml/data/processed/*
-!ml/data/processed/.gitkeep
-ml/models/*
-!ml/models/.gitkeep
+services/ml-pipeline/data/raw/*
+!services/ml-pipeline/data/raw/.gitkeep
+services/ml-pipeline/data/bronze/*
+!services/ml-pipeline/data/bronze/.gitkeep
+services/ml-pipeline/data/silver/*
+!services/ml-pipeline/data/silver/.gitkeep
+services/ml-pipeline/data/gold/*
+!services/ml-pipeline/data/gold/.gitkeep
+services/ml-pipeline/data/processed/*
+!services/ml-pipeline/data/processed/.gitkeep
+services/ml-pipeline/models/*
+!services/ml-pipeline/models/.gitkeep
 *.csv
+!services/ml-pipeline/data/reference/*.csv
+*.jsonl
 *.parquet
+*.duckdb
+*.duckdb.wal
 *.cbm
 *.joblib
 *.pkl
 *.npz
 *.npy
 
-# Next.js & Node.js (web/)
-web/node_modules/
-web/.next/
-web/out/
-web/build/
-web/coverage/
+# Next.js & Node.js
+services/web/node_modules/
+services/web/.next/
+services/web/out/
+services/web/build/
+services/web/coverage/
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*

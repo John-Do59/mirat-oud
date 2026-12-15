@@ -1,0 +1,138 @@
+import React from "react";
+import Link from "next/link";
+import { Clock, Sparkles, Star, Wind } from "lucide-react";
+import type { PerfumeSummary } from "@/lib/types";
+import {
+  CONCENTRATION_LABELS,
+  GENDER_LABELS_FR,
+  SEASON_LABELS_FR,
+  getAccordColor,
+  getOlfactoryTheme,
+} from "@/lib/olfactory";
+import { translateAccordFr } from "@/lib/editorial";
+import { BottleSilhouette } from "./BottleSilhouette";
+
+interface PerfumeCardProps {
+  perfume: PerfumeSummary;
+}
+
+export function PerfumeCard({ perfume }: PerfumeCardProps) {
+  const theme = getOlfactoryTheme(perfume.olfactory_family);
+  const conc = CONCENTRATION_LABELS[perfume.concentration_type] || CONCENTRATION_LABELS.unknown;
+  const accordWidths = [100, 74, 52];
+
+  return (
+    <Link
+      href={`/parfum/${perfume.perfume_id}`}
+      className="glass-panel glass-panel-hover group flex flex-col justify-between rounded-3xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+    >
+      {/* Top editorial style line */}
+      <div className="flex items-center justify-between gap-2">
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide"
+          style={{
+            backgroundColor: theme.badgeBg,
+            border: `1px solid ${theme.badgeBorder}`,
+            color: theme.badgeText,
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={theme.iconAsset}
+            alt={theme.heroIngredientLabel}
+            width={16}
+            height={16}
+            loading="lazy"
+            className="h-4 w-4 object-contain"
+          />
+          {theme.labelFr}
+        </span>
+
+        <div className="flex items-center gap-1.5">
+          {perfume.concentration_type !== "unknown" && (
+            <span className="rounded-full border border-white/12 bg-white/[0.05] px-2 py-0.5 text-[10px] font-medium text-slate-200">
+              {conc.short}
+            </span>
+          )}
+          {perfume.is_oriental_house && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+              <Sparkles className="h-2.5 w-2.5" />
+              Oriental
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Middle: Flacon Alcove + Haute Parfumerie Serif Identity */}
+      <div className="my-4 flex items-center gap-4">
+        <div className="glass-alcove flex h-28 w-22 shrink-0 items-center justify-center rounded-2xl p-2">
+          <BottleSilhouette
+            family={perfume.olfactory_family}
+            isOriental={perfume.is_oriental_house}
+            size="sm"
+            className="transition-transform duration-300 group-hover:scale-105"
+          />
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300/85 truncate">
+            {perfume.brand}
+          </p>
+          <h3 className="font-display text-[22px] font-medium leading-[1.12] tracking-[0.01em] text-white group-hover:text-amber-100 transition-colors line-clamp-2">
+            {perfume.name}
+          </h3>
+          <p className="text-[11px] text-slate-400">
+            {GENDER_LABELS_FR[perfume.gender] || perfume.gender}
+            {perfume.year ? ` • ${perfume.year}` : ""}
+            {perfume.dominant_season
+              ? ` • ${SEASON_LABELS_FR[perfume.dominant_season] || perfume.dominant_season}`
+              : ""}
+          </p>
+
+          {/* Sommelier-inspired 3-stripe accord signature */}
+          {perfume.top_accords.length > 0 && (
+            <div className="pt-2 space-y-1.5">
+              {perfume.top_accords.slice(0, 3).map((acc, idx) => {
+                const color = getAccordColor(acc);
+                return (
+                  <div key={acc} className="flex items-center gap-2">
+                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${accordWidths[idx] ?? 45}%`,
+                          background: `linear-gradient(90deg, ${color}85 0%, ${color} 100%)`,
+                        }}
+                      />
+                    </div>
+                    <span className="w-24 truncate text-right text-[10px] capitalize text-slate-300/90">
+                      {translateAccordFr(acc)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom metrics bar */}
+      <div className="tabular-nums flex items-center justify-between border-t border-white/[0.08] pt-3 text-[11px] text-slate-300">
+        <span className="inline-flex items-center gap-1" title="Note communauté">
+          <Star className="h-3.5 w-3.5 text-amber-400" />
+          <span className="font-medium text-white">
+            {perfume.rating_score ? perfume.rating_score.toFixed(2) : "—"}
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1" title="Tenue moyenne (1–5)">
+          <Clock className="h-3.5 w-3.5 text-amber-300/85" />
+          {perfume.longevity_score ? `${perfume.longevity_score.toFixed(1)}/5` : "—"}
+        </span>
+        <span className="inline-flex items-center gap-1" title="Sillage moyen (1–4)">
+          <Wind className="h-3.5 w-3.5 text-sky-300/85" />
+          {perfume.sillage_score ? `${perfume.sillage_score.toFixed(1)}/4` : "—"}
+        </span>
+      </div>
+    </Link>
+  );
+}

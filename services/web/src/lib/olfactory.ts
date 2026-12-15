@@ -1,0 +1,175 @@
+import type { ConcentrationType, OlfactoryFamily } from "./types";
+
+export interface OlfactoryTheme {
+  id: OlfactoryFamily;
+  labelFr: string;
+  editorialTag: string;
+  arabicAccent: string;
+  description: string;
+  orbPrimary: string;
+  orbSecondary: string;
+  orbTertiary: string;
+  badgeBg: string;
+  badgeBorder: string;
+  badgeText: string;
+  juiceTop: string;
+  juiceBottom: string;
+  accentHex: string;
+  iconAsset: string;
+  heroIngredientLabel: string;
+}
+
+export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
+  amber_oriental: {
+    id: "amber_oriental",
+    labelFr: "Ambré & Oud",
+    editorialTag: "Oud Résineux • Ambre Chaud",
+    arabicAccent: "عَنْبَر وَعُود",
+    description: "Résines dorées, oud fumé, baumes sensuels et sillages nocturnes.",
+    orbPrimary: "#D97706",
+    orbSecondary: "#FBBF24",
+    orbTertiary: "#78350F",
+    badgeBg: "var(--badge-amber-bg)",
+    badgeBorder: "var(--badge-amber-border)",
+    badgeText: "var(--badge-amber-text)",
+    juiceTop: "#F59E0B",
+    juiceBottom: "#78350F",
+    accentHex: "#FBBF24",
+    iconAsset: "/ingredients/oud.webp",
+    heroIngredientLabel: "Bois d'Oud",
+  },
+  woody_spicy: {
+    id: "woody_spicy",
+    labelFr: "Boisé Épicé",
+    editorialTag: "Cèdre • Safran • Épices Sèches",
+    arabicAccent: "خَشَبِي حَار",
+    description: "Bois nobles, cardamome vibrante, vétiver fumé et élégance structurée.",
+    orbPrimary: "#9A3412",
+    orbSecondary: "#F59E0B",
+    orbTertiary: "#431407",
+    badgeBg: "var(--badge-woody-bg)",
+    badgeBorder: "var(--badge-woody-border)",
+    badgeText: "var(--badge-woody-text)",
+    juiceTop: "#D97706",
+    juiceBottom: "#431407",
+    accentHex: "#F59E0B",
+    iconAsset: "/ingredients/sandalwood.webp",
+    heroIngredientLabel: "Bois de Santal",
+  },
+  floral_powdery: {
+    id: "floral_powdery",
+    labelFr: "Floral Poudré",
+    editorialTag: "Rose de Taïf • Iris • Musc Blanc",
+    arabicAccent: "زَهْرِي بُودْرِي",
+    description: "Pétales veloutés, iris noble, muscs coton et grâce intemporelle.",
+    orbPrimary: "#BE185D",
+    orbSecondary: "#C084FC",
+    orbTertiary: "#500724",
+    badgeBg: "var(--badge-floral-bg)",
+    badgeBorder: "var(--badge-floral-border)",
+    badgeText: "var(--badge-floral-text)",
+    juiceTop: "#EC4899",
+    juiceBottom: "#701A75",
+    accentHex: "#E879F9",
+    iconAsset: "/ingredients/rose.webp",
+    heroIngredientLabel: "Rose de Taïf",
+  },
+  fresh_citrus: {
+    id: "fresh_citrus",
+    labelFr: "Frais Hespéridé",
+    editorialTag: "Bergamote • Agrumes • Embruns",
+    arabicAccent: "مُنْعِش حَمْضِي",
+    description: "Éclat hespéridé, bergamote cristalline, fraîcheur aromatique et lumière.",
+    orbPrimary: "#0284C7",
+    orbSecondary: "#38BDF8",
+    orbTertiary: "#0C4A6E",
+    badgeBg: "var(--badge-citrus-bg)",
+    badgeBorder: "var(--badge-citrus-border)",
+    badgeText: "var(--badge-citrus-text)",
+    juiceTop: "#38BDF8",
+    juiceBottom: "#0369A1",
+    accentHex: "#38BDF8",
+    iconAsset: "/ingredients/bergamot.webp",
+    heroIngredientLabel: "Bergamote",
+  },
+  gourmand: {
+    id: "gourmand",
+    labelFr: "Gourmand & Vanille",
+    editorialTag: "Vanille Bourbon • Tonka • Caramel",
+    arabicAccent: "فَانِيلْيَا وَكَرَامِيل",
+    description: "Gousse de vanille chaude, caramel ambré, café torréfié et praline addictive.",
+    orbPrimary: "#7C2D12",
+    orbSecondary: "#FDBA74",
+    orbTertiary: "#451A03",
+    badgeBg: "var(--badge-gourmand-bg)",
+    badgeBorder: "var(--badge-gourmand-border)",
+    badgeText: "var(--badge-gourmand-text)",
+    juiceTop: "#FB923C",
+    juiceBottom: "#451A03",
+    accentHex: "#FDBA74",
+    iconAsset: "/ingredients/vanilla.webp",
+    heroIngredientLabel: "Vanille Bourbon",
+  },
+};
+
+export const OLFACTORY_FAMILY_LIST: OlfactoryTheme[] = Object.values(OLFACTORY_THEMES);
+
+export const CONCENTRATION_LABELS: Record<
+  ConcentrationType,
+  { label: string; short: string; highlight: boolean }
+> = {
+  extrait: { label: "Extrait de Parfum", short: "Extrait", highlight: true },
+  oil_attar: { label: "Huile / Attar", short: "Attar / Oil", highlight: true },
+  elixir: { label: "Élixir / Absolu", short: "Élixir", highlight: true },
+  edp_intense: { label: "Eau de Parfum Intense", short: "EDP Intense", highlight: true },
+  parfum: { label: "Parfum", short: "Parfum", highlight: true },
+  edp: { label: "Eau de Parfum", short: "EDP", highlight: false },
+  edt: { label: "Eau de Toilette", short: "EDT", highlight: false },
+  edc: { label: "Eau de Cologne", short: "EDC", highlight: false },
+  mist: { label: "Brume / Mist", short: "Mist", highlight: false },
+  unknown: { label: "Concentration non précisée", short: "Standard", highlight: false },
+};
+
+export const CONCENTRATION_FILTER_OPTIONS: ConcentrationType[] = [
+  "extrait",
+  "edp",
+  "edp_intense",
+  "elixir",
+  "parfum",
+  "oil_attar",
+  "edt",
+  "edc",
+  "mist",
+];
+
+export const SEASON_LABELS_FR: Record<string, string> = {
+  winter: "Hiver",
+  spring: "Printemps",
+  summer: "Été",
+  autumn: "Automne",
+};
+
+export const GENDER_LABELS_FR: Record<string, string> = {
+  unisex: "Mixte",
+  male: "Masculin",
+  female: "Féminin",
+};
+
+export function getOlfactoryTheme(family?: string | null): OlfactoryTheme {
+  if (family && family in OLFACTORY_THEMES) {
+    return OLFACTORY_THEMES[family as OlfactoryFamily];
+  }
+  return OLFACTORY_THEMES.amber_oriental;
+}
+
+export function getAccordColor(accordName: string): string {
+  const key = accordName.toLowerCase();
+  if (key.includes("oud") || key.includes("amber") || key.includes("balsamic")) return "#F59E0B";
+  if (key.includes("vanilla") || key.includes("sweet") || key.includes("caramel") || key.includes("gourmand") || key.includes("honey")) return "#FDBA74";
+  if (key.includes("woody") || key.includes("spicy") || key.includes("patchouli") || key.includes("tobacco") || key.includes("leather")) return "#EA580C";
+  if (key.includes("rose") || key.includes("floral") || key.includes("iris") || key.includes("violet") || key.includes("powdery")) return "#E879F9";
+  if (key.includes("citrus") || key.includes("fresh") || key.includes("aquatic") || key.includes("marine") || key.includes("ozonic")) return "#38BDF8";
+  if (key.includes("green") || key.includes("aromatic") || key.includes("herbal") || key.includes("mossy")) return "#34D399";
+  if (key.includes("fruity") || key.includes("cherry") || key.includes("tropical")) return "#FB7185";
+  return "#CBD5E1";
+}

@@ -1,0 +1,249 @@
+name: mirat-oud
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: mirat-oud-gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      catalog-api:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./services/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api/v1}
+        INTERNAL_CATALOG_API_URL: http://catalog-api:8001
+        INTERNAL_ML_SERVICE_URL: http://ml-service:8002
+    container_name: mirat-oud-web
+    environment:
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-}
+      - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8080/api/v1}
+      - INTERNAL_CATALOG_API_URL=http://catalog-api:8001
+      - INTERNAL_ML_SERVICE_URL=http://ml-service:8002
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      catalog-api:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  catalog-api:
+    build:
+      context: ./services/catalog-api
+      dockerfile: Dockerfile
+    container_name: mirat-oud-catalog-api
+    environment:
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:8080}
+      - REDIS_URL=redis://redis:6379/0
+      - ML_SERVICE_URL=http://ml-service:8002
+      - DATA_DIR=/data
+      - DUCKDB_PATH=/data/mirat_oud.duckdb
+      - SUPABASE_URL=${SUPABASE_URL:-${NEXT_PUBLIC_SUPABASE_URL:-}}
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET:-}
+    ports:
+      - "127.0.0.1:${CATALOG_API_PORT:-8001}:8001"
+    volumes:
+      - ./services/ml-pipeline/data/gold:/data:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  ml-service:
+    build:
+      context: ./services/ml-service
+      dockerfile: Dockerfile
+    container_name: mirat-oud-ml-service
+    environment:
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:8080}
+      - MODEL_ARTIFACTS_DIR=/artifacts
+      - DUCKDB_PATH=/data/mirat_oud.duckdb
+      - REDIS_URL=redis://redis:6379/1
+      - SUPABASE_URL=${SUPABASE_URL:-${NEXT_PUBLIC_SUPABASE_URL:-}}
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET:-}
+    ports:
+      - "127.0.0.1:${ML_SERVICE_PORT:-8002}:8002"
+    volumes:
+      - ./services/ml-pipeline/models:/artifacts:ro
+      - ./services/ml-pipeline/data/gold:/data:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: mirat-oud-redis
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  ml-pipeline:
+    profiles: ["ml"]
+    build:
+      context: ./services/ml-pipeline
+      dockerfile: Dockerfile
+    container_name: mirat-oud-ml-pipeline
+    environment:
+      - RAW_DATA_DIR=/pipeline/data/raw
+      - BRONZE_DATA_DIR=/pipeline/data/bronze
+      - SILVER_DATA_DIR=/pipeline/data/silver
+      - GOLD_DATA_DIR=/pipeline/data/gold
+      - MODELS_DIR=/pipeline/models
+      - MLFLOW_TRACKING_URI=${MLFLOW_TRACKING_URI:-sqlite:////pipeline/mlflow.db}
+    volumes:
+      - ./services/ml-pipeline/data:/pipeline/data
+      - ./services/ml-pipeline/models:/pipeline/models
+      - ./services/ml-pipeline/scripts:/pipeline/scripts
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - mirat-net
+
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v2.45.0
+    container_name: mirat-oud-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=15d"
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      catalog-api:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana-oss:10.0.3-ubuntu
+    container_name: mirat-oud-grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      # Set GRAFANA_ADMIN_PASSWORD in .env (no hardcoded default credential in version control)
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+networks:
+  mirat-net:
+    driver: bridge
+
+volumes:
+  redis_data:
+  prometheus_data:
+  grafana_data:

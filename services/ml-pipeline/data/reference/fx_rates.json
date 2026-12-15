@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "base_currency": "EUR",
+  "snapshot_date": "2026-01-15",
+  "notes": "Static FX conversion rates to EUR for deterministic offline Medallion builds.",
+  "rates_to_eur": {
+    "EUR": 1.0,
+    "USD": 0.92,
+    "GBP": 1.17,
+    "AED": 0.25,
+    "SAR": 0.245,
+    "CAD": 0.67,
+    "AUD": 0.60,
+    "CHF": 1.05
+  }
+}

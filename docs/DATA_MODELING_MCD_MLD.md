@@ -1,0 +1,338 @@
+# Modélisation des Données (MCD & MLD) — Supabase (OLTP) & DuckDB (OLAP)
+## Mir'at Oud (مِرْآة العُود) — *Oriental Fragrance & Dupe Intelligence*
+
+Ce document présente l'architecture de persistance **hybride OLTP / OLAP** de **Mir'at Oud**, incluant le **Modèle Conceptuel de Données (MCD)** global, le **Modèle Logique de Données (MLD)** transactionnel **Supabase PostgreSQL**, le **MLD analytique DuckDB Gold**, ainsi que les politiques **RLS / RGPD** et la stratégie de migrations.
+
+---
+
+## 1. Architecture de Persistance Hybride : Pourquoi Supabase + DuckDB ?
+
+| Critère | **Supabase PostgreSQL (`eu-west-3`, Paris)** | **DuckDB Gold (`mirat_oud.duckdb`, `:ro`)** |
+| :--- | :--- | :--- |
+| **Rôle** | **OLTP** — Identité, Auth, préférences & garde-robe utilisateur | **OLAP** — Catalogue analytique, corpus ML, statistiques & vues |
+| **Données hébergées** | Données personnelles (`auth.users`, `profiles`, `saved_perfumes`, `saved_dupes`) | Données publiques & analytiques (`140 237` parfums, `2 584` notes, `180` paires curatées) — **0 PII** |
+| **Volume & Latence** | Faible volume, écritures concurrentes ACID, RLS par ligne | `136,85 Mo` embarqué en lecture seule, requêtes colonnes `< 15 ms` |
+| **Sécurité & RGPD** | **Row Level Security** (`auth.uid() = user_id`), JWT ES256/JWKS, `delete_my_account()` (`ON DELETE CASCADE`) | Monté en lecture seule (`:ro`), **0 donnée personnelle**, **0 image tierce** (contrôlé par `data_contracts.py`) |
+| **Stratégie de migrations** | **SQL DDL incrémentales versionnées** (`001` → `002` → `003`) | ***Atomic Rebuild-and-Swap*** depuis les Parquets Gold après validation des 20 Data Contracts |
+
+---
+
+## 2. Modèle Conceptuel de Données (MCD — Vision Métier Globale)
+
+Le MCD ci-dessous modélise les entités métier du domaine parfumerie et leurs associations cardinalisées, en matérialisant la **frontière stricte** entre le domaine Utilisateur (**OLTP Supabase**) et le domaine Catalogue & Intelligence Olfactive (**OLAP DuckDB**).
+
+```mermaid
+erDiagram
+    UTILISATEUR ||--|| PROFIL : "possède (1,1 - 1,1)"
+    PROFIL ||--o{ PARFUM_SAUVEGARDE : "enregistre (0,N - 1,1)"
+    PROFIL ||--o{ DUPE_SAUVEGARDE : "compare (0,N - 1,1)"
+
+    PARFUM_SAUVEGARDE }o..|| PARFUM : "référence via perfume_id"
+    DUPE_SAUVEGARDE }o..|| PARFUM : "référence original & dupe"
+
+    PARFUM }o--o{ NOTE_CANONIQUE : "se compose de (0,N - 0,N)"
+    PARFUM ||--o{ PAIRE_DUPE_CURATEE : "est original / dupe expert"
+    PARFUM ||--o{ PAIRE_DUPE_COMMUNAUTAIRE : "est original / dupe voté"
+
+    UTILISATEUR {
+        uuid id PK "Identifiant Supabase Auth"
+        string email UK "Adresse e-mail chiffrée"
+        datetime created_at "Date d'inscription"
+    }
+
+    PROFIL {
+        uuid id PK "Identifiant 1:1 Utilisateur"
+        string username UK "Pseudonyme (2..32 car.)"
+        string display_name "Nom affiché"
+        string favorite_family "Famille olfactive favorite"
+        datetime consent_accepted_at "Preuve consentement RGPD Art. 7"
+        string consent_version "Version politique (ex. 2026-12)"
+    }
+
+    PARFUM_SAUVEGARDE {
+        bigint id PK
+        string perfume_id "Réf. logique DuckDB"
+        string collection_status "favorite | owned | wishlist | tested"
+        smallint personal_rating "Note personnelle (1..5)"
+        string personal_notes "Commentaire privé"
+    }
+
+    DUPE_SAUVEGARDE {
+        bigint id PK
+        string reference_perfume_id "Réf. original DuckDB"
+        string dupe_perfume_id "Réf. dupe oriental DuckDB"
+        decimal similarity_score "Score de ressemblance (0..1)"
+        decimal estimated_savings_eur "Économie estimée EUR"
+        decimal price_ratio "Ratio prix Original / Dupe"
+    }
+
+    PARFUM {
+        string perfume_id PK "Identifiant canonique"
+        string name "Nom du parfum"
+        string brand "Maison / Marque"
+        string olfactory_family "5 familles canoniques"
+        string concentration_type "extrait | edp | edt | oil_attar..."
+        boolean is_oriental_house "Maison orientale (71 maisons)"
+        float longevity_score "Tenue communautaire (1..5)"
+        float sillage_score "Sillage communautaire (1..4)"
+        float price_per_100ml_eur "Prix vérifié EUR / 100ml (nullable)"
+    }
+
+    NOTE_CANONIQUE {
+        string note_name PK "Nom brut de la note"
+        string canonical_id "Concept canonique (45 familles)"
+        string label_fr "Traduction française UI"
+        float volatility_score "Volatilité physique (0..1)"
+        string orb_color_hex "Couleur orbe Liquid Glass"
+        string asset_path "Visuel détouré .webp"
+    }
+
+    PAIRE_DUPE_CURATEE {
+        string pair_id PK "Identifiant paire experte"
+        string match_grade "exact_clone | close_twist | inspired_by"
+        int relevance_score "Pertinence graduée (1..3)"
+        string verified_source "Source de curation"
+    }
+
+    PAIRE_DUPE_COMMUNAUTAIRE {
+        string reference_perfume_id FK
+        string dupe_perfume_id FK
+        bigint up_votes "Votes positifs"
+        bigint down_votes "Votes négatifs"
+        float approval_ratio "Taux d'approbation"
+    }
+```
+
+### Règles de gestion métier du MCD
+1. **Unicité utilisateur–profil (`1,1 — 1,1`)** : tout compte créé dans `auth.users` déclenche automatiquement le trigger `private.handle_new_user()` qui insère la ligne correspondante dans `public.profiles` avec la preuve horodatée du consentement RGPD.
+2. **Dénormalisation contrôlée sur la frontière OLTP/OLAP** : `saved_perfumes` et `saved_dupes` stockent `perfume_id` (référence logique vers DuckDB) ainsi qu'un instantané léger (`perfume_name`, `brand_name`, `olfactory_family`) afin que la Garde-Robe reste affichable instantanément même si le service analytique est indisponible.
+3. **Effacement en cascade RGPD (`ON DELETE CASCADE`)** : supprimer un compte dans `auth.users` (via `public.delete_my_account()`) supprime atomiquement le profil, tous les parfums sauvegardés et tous les dupes sauvegardés.
+4. **Zéro prix inventé** : les attributs prix (`price_per_100ml_eur`, `estimated_savings_eur`, `price_ratio`) sont strictement `NULL` lorsque la correspondance e-commerce ne passe pas les garde-fous de confiance (`high` / `medium`).
+
+---
+
+## 3. Modèle Logique de Données (MLD) — Supabase PostgreSQL (OLTP)
+
+Implémenté dans `supabase/migrations/001_init_schema.sql`, `002_enrichment_prices.sql` et `003_rgpd_compliance.sql` (déployé live sur le projet `mirat-oud` / `eu-west-3`).
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--|| PUBLIC_PROFILES : "id -> id (ON DELETE CASCADE)"
+    PUBLIC_PROFILES ||--o{ PUBLIC_SAVED_PERFUMES : "id -> user_id (ON DELETE CASCADE)"
+    PUBLIC_PROFILES ||--o{ PUBLIC_SAVED_DUPES : "id -> user_id (ON DELETE CASCADE)"
+
+    AUTH_USERS {
+        uuid id PK
+        text email
+        jsonb raw_user_meta_data
+        timestamptz created_at
+    }
+
+    PUBLIC_PROFILES {
+        uuid id PK,FK "ref auth.users(id)"
+        text username UK "CHECK length 2..32"
+        text display_name
+        text favorite_family "CHECK 5 familles"
+        text_array preferred_notes "NOT NULL DEFAULT {}"
+        jsonb olfactory_preferences "NOT NULL DEFAULT {}"
+        text avatar_url
+        timestamptz consent_accepted_at "RGPD Art. 7 (mig 003)"
+        text consent_version "RGPD Art. 7 (mig 003)"
+        timestamptz created_at "NOT NULL DEFAULT now()"
+        timestamptz updated_at "Trigger set_updated_at()"
+    }
+
+    PUBLIC_SAVED_PERFUMES {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY"
+        uuid user_id FK "NOT NULL ref public.profiles(id)"
+        text perfume_id "NOT NULL"
+        text perfume_name "NOT NULL"
+        text brand_name "NOT NULL"
+        text olfactory_family "CHECK 5 familles"
+        text collection_status "CHECK favorite|owned|wishlist|tested"
+        smallint personal_rating "CHECK 1..5"
+        text personal_notes
+        timestamptz created_at "NOT NULL DEFAULT now()"
+        timestamptz updated_at "Trigger set_updated_at()"
+    }
+
+    PUBLIC_SAVED_DUPES {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY"
+        uuid user_id FK "NOT NULL ref public.profiles(id)"
+        text reference_perfume_id "NOT NULL"
+        text reference_perfume_name "NOT NULL"
+        text reference_brand "NOT NULL"
+        text dupe_perfume_id "NOT NULL"
+        text dupe_perfume_name "NOT NULL"
+        text dupe_brand "NOT NULL"
+        numeric_5_4 similarity_score "CHECK 0..1"
+        text_array shared_notes "NOT NULL DEFAULT {}"
+        numeric_8_2 estimated_savings_eur "Nullable (mig 002)"
+        numeric_6_2 price_ratio "CHECK > 0 (mig 002)"
+        text personal_notes
+        timestamptz created_at "NOT NULL DEFAULT now()"
+        timestamptz updated_at "Trigger set_updated_at()"
+    }
+```
+
+### Contraintes, Index, Triggers & Sécurité RLS (Supabase)
+- **Clés uniques métier** :
+  - `saved_perfumes_user_perfume_unique` : `UNIQUE (user_id, perfume_id)`
+  - `saved_dupes_user_pair_unique` : `UNIQUE (user_id, reference_perfume_id, dupe_perfume_id)`
+- **Index composites de performance** :
+  - `saved_perfumes_user_id_created_at_idx` sur `(user_id, created_at DESC)`
+  - `saved_dupes_user_id_created_at_idx` sur `(user_id, created_at DESC)`
+- **Schéma interne `private` (non exposé à PostgREST)** :
+  - `private.set_updated_at()` : met à jour `updated_at` avant chaque `UPDATE`.
+  - `private.handle_new_user()` : `SECURITY DEFINER SET search_path = ''`, crée la fiche `public.profiles` à l'inscription avec `consent_accepted_at` et `consent_version`.
+- **Politiques Row Level Security (12 policies sur les 3 tables)** :
+  - `REVOKE ALL` sur `anon` (aucun accès anonyme aux tables utilisateur).
+  - `GRANT SELECT, INSERT, UPDATE, DELETE TO authenticated`.
+  - Chaque politique (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) filtre strictement sur `(select auth.uid()) = id` (ou `user_id`), mettant en cache l'évaluation `auth.uid()` par le planificateur PostgreSQL.
+- **RPC RGPD Droit à l'oubli** :
+  - `public.delete_my_account()` (`SECURITY DEFINER SET search_path = ''`), `REVOKE ALL FROM public, anon`, `GRANT EXECUTE TO authenticated` : vérifie `auth.uid() IS NOT NULL` puis exécute `DELETE FROM auth.users WHERE id = v_uid` (cascade complète).
+
+---
+
+## 4. Modèle Logique de Données (MLD) — DuckDB Gold (OLAP)
+
+Entrepôt analytique matérialisé par `services/ml-pipeline/scripts/build_gold.py` dans `services/ml-pipeline/data/gold/mirat_oud.duckdb` (`136,85 Mo`), monté en **lecture seule (`:ro`)** par `catalog-api` et `ml-service`.
+
+```mermaid
+erDiagram
+    GOLD_CATALOG_PERFUMES ||--o| GOLD_SIMILARITY_CORPUS : "perfume_id (1:0..1)"
+    GOLD_CATALOG_PERFUMES ||--o| GOLD_ML_PERFORMANCE_DATASET : "perfume_id (1:0..1)"
+    GOLD_CATALOG_PERFUMES ||--o{ GOLD_DUPE_CURATED_GT : "reference_perfume_id & dupe_perfume_id"
+    GOLD_CATALOG_PERFUMES ||--o{ GOLD_DUPE_EVAL_GT : "reference_perfume_id & dupe_perfume_id"
+    GOLD_CATALOG_PERFUMES }o--o{ GOLD_NOTES_CATALOG : "all_note_names / canonical_note_ids"
+
+    GOLD_CATALOG_PERFUMES {
+        varchar perfume_id PK "140 237 lignes"
+        varchar slug
+        varchar name
+        varchar brand
+        varchar brand_normalized
+        varchar search_text "Index recherche normalisé"
+        double year
+        varchar gender
+        varchar concentration_type "10 valeurs canoniques"
+        varchar source_lineage "ledecanteur | olgagmiufana1"
+        boolean is_oriental_house "7 887 maisons orientales"
+        varchar olfactory_family "5 familles canoniques"
+        varchar accords_json
+        varchar top_notes_json
+        varchar middle_notes_json
+        varchar base_notes_json
+        varchar canonical_base_notes_json
+        varchar_array canonical_note_ids
+        varchar_array all_note_names
+        integer note_count
+        integer accord_count
+        double rating_score "0..5"
+        double longevity_score "1..5"
+        double sillage_score "1..4"
+        double price_per_100ml_eur "5..1500 (464 vérifiés)"
+        varchar price_confidence "high | medium | none"
+        double season_winter_pct
+        varchar dominant_season
+        double night_pct
+        bigint popularity_magnitude
+    }
+
+    GOLD_SIMILARITY_CORPUS {
+        varchar perfume_id PK "137 682 lignes (notes/accords non vides)"
+        varchar brand_normalized
+        varchar concentration_type
+        boolean is_oriental_house "7 743 candidats orientaux"
+        varchar olfactory_family
+        varchar accords_json
+        varchar canonical_top_notes_json
+        varchar canonical_middle_notes_json
+        varchar canonical_base_notes_json
+        varchar_array canonical_note_ids
+        double price_per_100ml_eur
+        bigint popularity_magnitude
+    }
+
+    GOLD_ML_PERFORMANCE_DATASET {
+        varchar perfume_id PK "78 286 lignes (votes cibles valides)"
+        varchar brand_normalized
+        varchar concentration_type
+        boolean is_oriental_house
+        varchar olfactory_family
+        double longevity_score "1..5"
+        boolean is_valid_longevity_target
+        double sillage_score "1..4"
+        boolean is_valid_sillage_target
+        double season_winter_pct
+        double season_spring_pct
+        double season_summer_pct
+        double season_autumn_pct
+        boolean is_valid_season_target
+        double day_pct
+        double night_pct
+        boolean is_valid_daypart_target
+    }
+
+    GOLD_DUPE_CURATED_GT {
+        varchar pair_id PK "180 paires expertes (137 refs uniques)"
+        varchar reference_perfume_id FK
+        varchar dupe_perfume_id FK
+        varchar match_grade "exact_clone | close_twist | inspired_by"
+        integer relevance_score "1 | 2 | 3"
+        boolean dupe_is_oriental "Toujours TRUE"
+        double reference_price_100ml_eur
+        double dupe_price_100ml_eur
+    }
+
+    GOLD_DUPE_EVAL_GT {
+        varchar reference_perfume_id FK "9 562 paires communautaires"
+        varchar dupe_perfume_id FK
+        bigint up_votes
+        bigint down_votes
+        bigint net_votes
+        double approval_ratio
+    }
+
+    GOLD_NOTES_CATALOG {
+        varchar note_name PK "2 584 notes uniques"
+        varchar note_slug
+        varchar canonical_id "45 concepts canoniques"
+        varchar label_fr
+        varchar facet_fr
+        double volatility_score "0..1"
+        varchar olfactory_family
+        varchar orb_color_hex "#RRGGBB"
+        boolean is_taxonomy_mapped
+        bigint perfume_count
+        varchar primary_tier "top | middle | base | flat"
+        varchar asset_path "/ingredients/*.webp"
+    }
+```
+
+### Inventaire des 6 Tables & 4 Vues Analytiques (`gold.*`)
+
+| Objet DuckDB | Type | Volumétrie | Usage applicatif / ML |
+| :--- | :---: | :---: | :--- |
+| `gold.catalog_perfumes` | Table | `140 237` | Recherche `catalog-api`, fiches `/parfum/[id]`, monitoring drift |
+| `gold.similarity_corpus` | Table | `137 682` | Entraînement Stage-1 CSR & Stage-2 Re-ranker (`7 743` orientaux) |
+| `gold.ml_performance_dataset` | Table | `78 286` | Entraînement & benchmark CatBoost Tenue/Sillage/Saisonnalité |
+| `gold.dupe_curated_ground_truth` | Table | `180` | Vérité terrain *zero-touch* (`137` références) & badges curatés |
+| `gold.dupe_eval_ground_truth` | Table | `9 562` | Graphe communautaire pour entraînement GroupSplit LTR & badges UI |
+| `gold.notes_catalog` | Table | `2 584` | Autocomplétion notes `/api/v1/notes`, traductions FR, orbes & `.webp` |
+| `gold.v_best_value_dupes` | Vue SQL | `6` | Paires curatées avec prix original + dupe vérifiés (ratio & économie €) |
+| `gold.v_family_season_profile` | Vue SQL | `5` | Agrégats tenue/sillage/saisons par famille olfactive (`/api/v1/perfumes/families`) |
+| `gold.v_oriental_houses_summary` | Vue SQL | `71` | Classement des 71 maisons orientales (`/api/v1/houses/oriental`) |
+| `gold.v_top_community_dupes` | Vue SQL | `9 562` | Classement des paires communautaires par votes nets & approbation |
+
+---
+
+## 5. Contrôle d'Intégrité Automatisé (`data_contracts.py`)
+
+Avant chaque permutation atomique de `mirat_oud.duckdb` et lors de chaque entraînement (`run_ml_training.py`), **20 assertions Pydantic** vérifient :
+- Présence des 6 tables et 4 vues Gold ;
+- **Conformité PI & RGPD** : 0 colonne interdite (`image_url`, `bottle_image`, `email`, `ip_address`, `password`…) ;
+- Seuils volumétriques planchers (`catalog_perfumes >= 100k`, maisons orientales `>= 5 000`, `dupe_curated_ground_truth >= 150`) ;
+- Unicité et non-nullité de toutes les clés primaires ;
+- Enums stricts (`5` familles olfactives, `10` types de concentration, `4` niveaux de confiance prix) et bornes numériques (`longevity ∈ [1, 5]`, `sillage ∈ [1, 4]`, `rating ∈ [0, 5]`, `price_per_100ml_eur ∈ [5, 1500]`, somme saisonnalité `= 1,0 ± 0,05`) ;
+- **Intégrité référentielle 100 %** sur `gold.dupe_curated_ground_truth` (tous les IDs résolus dans `gold.catalog_perfumes` et `dupe_is_oriental = TRUE`).

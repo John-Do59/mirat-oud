@@ -1,0 +1,16 @@
+numpy>=2.1.0,<3.0
+pandas>=2.2.3
+scipy>=1.15.1
+scikit-learn>=1.6.1
+catboost>=1.2.8
+lightgbm>=4.6.0
+shap>=0.46.0
+joblib>=1.4.2
+pyarrow>=19.0.0
+duckdb>=1.2.0
+kagglehub>=0.4.1
+pydantic>=2.10.0
+pyyaml>=6.0.2
+mlflow-skinny>=2.18.0
+sqlalchemy>=2.0.0
+alembic>=1.13.0

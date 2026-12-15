@@ -1,5 +1,0 @@
-{
-  "schema_version": "1.0",
-  "description": "Sorties orientales récentes absentes du dataset Kaggle ledecanteur/fragrantica-perfumes, fusionnées lors de ml/scripts/prepare_data.py",
-  "releases": []
-}

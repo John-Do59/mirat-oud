@@ -1,0 +1,120 @@
+# Conducteur de Soutenance (90 min) & Plan des Slides — RNCP Niveau 6 (`RNCP37827`)
+## Projet : **Mir'at Oud (مِرْآة العُود)** — *Oriental Fragrance & Dupe Intelligence*
+
+---
+
+## 1. Chronométrage stratégique des 90 minutes
+
+| Phase | Durée | Timing | Objectif Jury |
+| :--- | :---: | :---: | :--- |
+| **1. Présentation structurée (Slides 1 → 28)** | **33 min** | `00:00 – 33:00` | Démontrer la maîtrise des 3 blocs (`C1`–`C21`) avec chiffres réels et choix d'architecture défendus. |
+| **2. Démo Live scénarisée (Slides 29 → 30)** | **10 min** | `33:00 – 43:00` | Prouver que le produit tourne de bout en bout (UX, IA v4, JWT, RGPD, `/metrics`, CI/CD). |
+| **3. Bilan, Dette technique & Perspectives (Slides 31 → 32)** | **2 min** | `43:00 – 45:00` | Montrer sa maturité d'ingénieur et ouvrir intelligemment vers l'échange. |
+| **4. Entretien & Questions-Réponses Jury** | **45 min** | `45:00 – 90:00` | Approfondir architecture (DuckDB/Supabase), ML (zéro-fuite, SHAP), RGPD, MLOps et incidents. |
+
+> **Règle d'or orale :** Ne jamais lire ses slides. 1 slide = 1 idée clé + 1 schéma ou 1 tableau chiffré max (`~1 min / slide`). Garder un **Plan B vidéo/captures** prêt dans un dossier local au cas où le Wi-Fi de la salle coupe pendant la démo Supabase !
+
+---
+
+## 2. Plan détaillé des 32 Slides
+
+### Acte I — Problématique, Produit & Cadrage (`Slides 1–5`, ~5 min)
+1. **Slide 1 — Couverture** : Logo médaillon doré **Mir'at Oud (مِرْآة العُود)**, *Oriental Fragrance & Dupe Intelligence (by Mory AI Labs)*, RNCP37827 Niveau 6, Nom & Date.
+2. **Slide 2 — Le problème métier & l'opportunité** `[C14]` : Explosion des maisons orientales vs prix de la niche ; difficulté du *blind buy* et des dupes subjectifs.
+3. **Slide 3 — Proposition de valeur & Périmètre produit** `[C14]` : Les 4 piliers (Explorateur 140k+, Moteur Dupe IA v4, Prédicteur Tenue/Sillage SHAP, Garde-Robe RLS) + arbitrage **Option 2** (public vs protégé JWT).
+4. **Slide 4 — Veille technique, scientifique & réglementaire** `[C6]` : DuckDB vs Postgres, Two-Stage LTR, CatBoost+SHAP, RGPD/AI Act, Propriété Intellectuelle (0 photo de flacon scrappée), Dependabot.
+5. **Slide 5 — Pilotage Agile & GitFlow** `[C16]` : Frise des 13 jalons PR (`#1` → `#39`), workflow `feature/* → develop → main`, culture qualité.
+
+### Acte II — Architecture, Data Engineering & RGPD (`Slides 6–12`, ~8 min)
+6. **Slide 6 — Architecture globale multiservices** `[C15]` : Schéma d'architecture complet (Nginx → Next.js + `catalog-api` + `ml-service` + Redis + DuckDB `:ro` + Supabase + Prometheus/Grafana).
+7. **Slide 7 — Choix clé : Hybride OLTP (Supabase) vs OLAP (DuckDB)** `[C4, C15]` : Tableau comparatif + stratégie de migrations (**SQL DDL incrémentales** vs ***Atomic Rebuild-and-Swap***).
+8. **Slide 8 — Pipeline Médaillon « Combo 3 Briques »** `[C1, C3]` : Flux `Raw (SHA-256) → Bronze → Silver → Gold` (`140 237` parfums, `7 887` orientaux, `45` notes canoniques couvrant `93,68 %`, `180` paires curatées, `464` prix vérifiés sans fabrication).
+9. **Slide 9 — Contrats de données Gold (`data_contracts.py`)** `[C2, C3, C4]` : Les 20 assertions Pydantic automatisées (**20/20 PASS**), 0 PII et 0 image tierce dans DuckDB.
+10. **Slide 10 — API Catalogue (`catalog-api`) & Recherche tolérante** `[C2, C5]` : Endpoints REST FastAPI, requêtes SQL 100 % paramétrées, normalisation + abréviations (`YSL`, `PdM`, `BR540`), cache Redis.
+11. **Slide 11 — Sécurité & Authentification (Defense in Depth)** `[C15]` : JWT asymétrique ES256/JWKS, RLS strict Supabase, Nginx rate limiting (`429`), CORS strict, ports `127.0.0.1`, guard Open Redirect `/\`.
+12. **Slide 12 — Conformité RGPD by Design** `[C4]` : Hébergement `eu-west-3`, consentement Art. 7, `/confidentialite` Art. 13, Export JSON Art. 20, `delete_my_account()` + `ON DELETE CASCADE` Art. 17.
+
+### Acte III — Intelligence Artificielle, Benchmarks & Explicabilité (`Slides 13–20`, ~10 min)
+13. **Slide 13 — Protocole scientifique Zéro-Fuite** `[C7, C8]` : GroupSplit (`3 808` / `761` / `509`), **0 chevauchement** avec les `137` références curatées (`overlap = 0`), 0 vote communautaire en feature, nettoyage TF-IDF.
+14. **Slide 14 — Moteur de Dupes Stage-1 (Retrieval CSR v3)** `[C7, C8]` : Grid search 12 configs, pondération hybride (`25 %` brut + `30 %` canonique + `45 %` accords), pyramide Fond > Cœur > Tête, rappel Top-60 = `69,34 %` en < 5 ms.
+15. **Slide 15 — Moteur de Dupes Stage-2 (Learning-to-Rank v4)** `[C7, C8]` : Benchmark 7 modèles, Champion `LightGBM_LambdaRank_FullHybrid` (`24` features, Booster texte natif `reranker_model.txt`, `1,13 ms`).
+16. **Slide 16 — Gains mesurés v3 → v4 & Preuves qualitatives** `[C7, C8]` : Graphique avant/après (`P@1: 20,4 % → 38,7 %` **+89 %**, `HR@10: 56,9 % → 68,6 %`, `NDCG@10: 0,331 → 0,501` **+51,5 %**) + 5 Top-1 exacts *zero-touch* (Aventus → CDNIM, Oud for Greatness → Oud for Glory, Althaïr → Liquid Brun…).
+17. **Slide 17 — Prédiction Tenue, Sillage & Saisonnalité : Benchmark 6 familles** `[C7, C8]` : Tableau comparatif (CatBoost #1 > LightGBM > Ridge > HistGB > RF > DummyMean) + `mean_note_volatility` ($r = -0,349$).
+18. **Slide 18 — Crédibilité scientifique : Analyse du Noise Ceiling** `[C7]` : Pourquoi `R² = 0,54` (Spearman `0,74`) en tenue capture **60,7 % du plafond théorique** (`R²_max = 0,889`) sur des votes humains subjectifs.
+19. **Slide 19 — Explicabilité exacte TreeSHAP (Global & Local)** `[C8, C9]` : Additivité exacte (`0.0`), Top features SHAP + restitution pédagogique traduite en français dans l'UI.
+20. **Slide 20 — API d'inférence `ml-service` & Parité Training-Serving** `[C9, C12]` : Architecture découplée (0 `scikit-learn` en prod), `test_training_serving_parity.py` (`atol=1e-5`), **69/69 tests pytest**.
+
+### Acte IV — Frontend, Industrialisation, MLOps & Incidents (`Slides 21–28`, ~10 min)
+21. **Slide 21 — UX Dark Mode Liquid Glass & Architecture Next.js 15** `[C10, C17]` : App Router, SSR + middleware Auth, 9 routes (`103 kB` JS partagé), `1,25 Mo` d'assets `.webp` propriétaires, 0 jargon ML en UI.
+22. **Slide 22 — Conteneurisation Docker Multi-Stage optimisée** `[C19]` : 2-stage `uv` Python + 3-stage `node:22-alpine` standalone, pruning, non-root, volumes `:ro`, `HEALTHCHECK`, profils Compose (`default`, `ml`, `monitoring`).
+23. **Slide 23 — Observabilité temps réel : Prometheus & Grafana** `[C11, C20]` : `/metrics` isolés sur `mirat-net`, latences P95, cache Redis, **Prediction Drift en ligne**, 4 alertes SLA, capture du dashboard 8 panneaux.
+24. **Slide 24 — Détection automatisée de Data Drift (PSI + KS-Test)** `[C11]` : Seuils PSI (`<0,10` / `0,10–0,25` / `>=0,25`), test KS 2 échantillons + TVD, démonstration sur lot dérivé simulé (`--simulate-drift`).
+25. **Slide 25 — Tracking & Model Registry MLflow + Orchestrateur v4** `[C13]` : 4 expériences / 36 runs SQLite, 4 modèles `@champion`, orchestrateur 6 étapes `run_ml_training.py`, playbook de ré-entraînement.
+26. **Slide 26 — Pipelines CI/CD GitHub Actions & Quality Gate** `[C18, C19]` : Schéma des 4 jobs CI (`ci.yml`), CD vers GHCR (`cd-release.yml`), `ci_quality_gate.py` (14/14 PASS), tests autonomes sans binaires lourds.
+27. **Slide 27 — Gestion d'incidents réels & Résolution à la racine (1/2)** `[C21]` : LightGBM sans `scikit-learn` → Booster natif ; bug `next/font/google` `loader.js:122` → polices préconnectées ; timeout Docker Hub Buildx → `driver: docker`.
+28. **Slide 28 — Audit interne & Durcissement Sécurité (2/2)** `[C21]` : Résultats de l'audit PR #38 (rate limiting, ports `127.0.0.1`, CORS, open-redirect `/\`, suppression code mort, parité training-serving).
+
+### Acte V — Démo Live & Clôture (`Slides 29–32`, ~12 min)
+29. **Slide 29 — Scénario de la Démo Live** *(slide de transition avant de basculer sur le navigateur + terminal)*.
+30. **Slide 30 — Synthèse de ce qui a été démontré en direct** *(support de secours si incident réseau)*.
+31. **Slide 31 — Bilan critique, Dette technique assumée & Roadmap v2** : Composants React à découper, tests E2E Playwright, package `mirat-common`, APIs prix partenaires, migration métadonnées JSON/NPZ.
+32. **Slide 32 — Matrice 21/21 Compétences RNCP37827 & Remerciements** : Tableau synthétique visuel des 3 blocs validés à 100 % → *"Merci, je suis à votre disposition pour vos questions."*
+
+---
+
+## 3. Scénario de la Démo Live (10 minutes chrono)
+
+1. **`00:00 – 01:30` — Accueil & Explorateur (`http://localhost:3000`)** :
+   - Montrer la landing Liquid Glass, la navbar, puis taper `"YSL La Nuit"` ou `"Aventus"` dans la recherche → montrer l'autocomplétion instantanée (abréviation `YSL` résolue côté `catalog-api`).
+2. **`01:30 – 03:30` — Fiche Parfum & Moteur Dupe IA v4 (`/parfum/53641` Initio Oud for Greatness ou `/parfum/9828` Creed Aventus)** :
+   - Montrer le **Champion Dupe** mis en avant (*Lattafa Oud for Glory* / *Armaf Club de Nuit Intense Man*), le filtre par concentration (`Eau de Parfum` / `Extrait`), la pyramide olfactive visuelle (`.webp`), l'économie estimée si prix vérifié, et le panneau SHAP.
+3. **`03:30 – 05:30` — Sécurité JWT & Studio Prédicteur IA (`/predicteur`)** :
+   - En navigation privée (déconnecté) : tenter `/predicteur` → redirection automatique vers `/connexion?next=/predicteur` (middleware SSR).
+   - Se connecter → composer une formule *Extrait Oud / Ambre / Vanille* → prédire en direct → montrer la bascule des drivers TreeSHAP et comparer avec une brume *Citron / Bergamote*.
+4. **`05:30 – 07:00` — Garde-Robe RLS & RGPD (`/garde-robe` + `/confidentialite`)** :
+   - Ajouter un parfum en favori → prouver la persistance Supabase RLS → cliquer **« Exporter mes données (JSON) »** (Art. 20) et montrer la zone de suppression sécurisée `SUPPRIMER` (Art. 17, sans supprimer le compte de démo !).
+5. **`07:00 – 10:00` — Coulisses MLOps & CI/CD (Terminal + GitHub)** :
+   - Ouvrir `http://127.0.0.1:8002/metrics` → montrer les métriques Prometheus incrémentées par la démo live !
+   - Lancer `python services/ml-pipeline/scripts/ci_quality_gate.py --with-artifacts` (**14/14 PASS** en 2 sec) + `detect_drift.py --check --simulate-drift` (alerte `DRIFT_DETECTED` live).
+   - Ouvrir GitHub Actions (PR #38) → montrer les 4 jobs CI au vert.
+
+---
+
+## 4. Top 18 Questions Pièges du Jury & Réponses Prêtes à l'Oral
+
+1. **« Pourquoi utiliser DuckDB au lieu de tout mettre dans PostgreSQL/Supabase ? »**
+   > *Réponse :* Deux profils de charge opposés. Supabase Postgres gère l'**OLTP** (utilisateurs, écritures concurrentes, Auth JWT, RLS, RGPD). DuckDB gère l'**OLAP** (lecture analytique en colonnes sur `140 237` lignes, `136,85 Mo` monté en `:ro`, intégration native Parquet Médaillon, < 15 ms, zéro surcoût réseau/cloud). C'est le pattern moderne de séparation OLTP/OLAP utilisé en production.
+2. **« Comment gérez-vous les migrations de schéma dans DuckDB ? »**
+   > *Réponse :* On ne fait pas de `ALTER TABLE` incrémental sur un entrepôt OLAP dérivé. On applique le pattern **Atomic Rebuild-and-Swap** : le pipeline Médaillon reconstruit un fichier temporaire depuis les Parquets Gold, exécute les **20 Data Contracts**, puis remplace le fichier de manière atomique (`os.replace`). Les migrations SQL DDL classiques (`001..003.sql`) sont réservées à Supabase où vivent les données utilisateurs.
+3. **« Un `R² = 0,54` en tenue, n'est-ce pas un peu faible pour la production ? »**
+   > *Réponse :* Sur des votes communautaires subjectifs (écart-type intra-parfum `0,95` sur 5), le bruit humain impose un **Noise Ceiling** mathématique de `R²_max = 0,889`. Notre CatBoost capture **60,7 % de la variance théoriquement prédictible** (corrélation de rang Spearman `0,742`, erreur MAE `0,27` sur une échelle de 5) à partir de la seule composition olfactive — c'est l'état de l'art sur données crowdsourcées.
+4. **« Comment prouvez-vous qu'il n'y a aucun Data Leakage dans votre Re-ranker v4 ? »**
+   > *Réponse :* Trois garanties vérifiées par test automatisé (`test_reranker.py`) : (1) GroupSplit par parfum de référence (`overlap = 0` entre train/val/test interne) ; (2) les `137` références du benchmark curaté oriental sont **100 % exclues** de l'entraînement et de la validation (*zero-touch*) ; (3) aucune statistique de votes communautaires n'entre en feature et les descriptions TF-IDF sont purgées des noms de marque, parfum, année et parfumeur.
+5. **« Pourquoi CatBoost en régression et LightGBM en Re-ranking ? »**
+   > *Réponse :* Par benchmark empirique ! En régression tabulaire (tenue/sillage), CatBoost finit #1 sur 6 familles grâce à ses *Oblivious Trees* régularisants sur les catégorielles (`brand_grouped`, `concentration_type`) et son **TreeSHAP exact natif** (`additivity = 0.0`). En Learning-to-Rank, LightGBM LambdaRank surpasse CatBoost PairLogit (`NDCG@10: 0,5014`, entraînement `1,1 s` vs `43 s`) et s'exporte en Booster texte natif `reranker_model.txt` (`1,13 ms`, zéro `scikit-learn`, zéro pickle).
+6. **« Pourquoi un modèle Two-Stage plutôt que tout passer dans LightGBM ? »**
+   > *Réponse :* Scorer 7 743 candidats orientaux × 24 features par requête serait 100× trop lent. Le Stage-1 sparse CSR (`all_mat @ ori_mat.T`) filtre les 7 743 candidats en Top-60 en < 3 ms (rappel `69,34 %`), puis le Stage-2 LightGBM ne re-classe que 60 paires en `1,13 ms` — architecture standard des moteurs de recherche industriels.
+7. **« Comment expliquez-vous vos prédictions à un utilisateur non technique ? »**
+   > *Réponse :* Via **exact TreeSHAP** calculé nativement par CatBoost (`additivity = 0.0`), mappé en libellés français lisibles (*« Bois d'Oud +0,18 »*, *« Accord Agrumes −0,09 »*) et jamais avec du jargon technique (aucun terme *CatBoost*, *RMSE* ou *SHAP value* affiché tel quel au grand public).
+8. **« Comment garantissez-vous la conformité RGPD concrètement ? »**
+   > *Réponse :* Hébergement UE (`eu-west-3` Paris), séparation stricte (0 PII dans DuckDB vérifiée en CI), consentement explicite horodaté (Art. 7), page `/confidentialite` (Art. 13), export JSON self-service (Art. 20), suppression définitive via RPC `delete_my_account()` + `ON DELETE CASCADE` (Art. 17), et RLS empêchant tout utilisateur de lire les données d'un autre.
+9. **« Pourquoi avez-vous laissé `/explorer` et `/parfum/[id]` publics alors que `/predicteur` est protégé ? »**
+   > *Réponse :* Arbitrage produit **Option 2** : la consultation du catalogue et des dupes est publique pour l'acquisition/SEO et repose sur des données publiques pré-calculées/cachées (avec rate limiting Nginx). En revanche, `POST /api/v1/predict/performance` exécute un calcul CatBoost + TreeSHAP à la demande et `/garde-robe` manipule des données personnelles : ils exigent un JWT Supabase valide (rejet `401` sans token, `403` si anonyme).
+10. **« Pourquoi vérifiez-vous les JWT via JWKS asymétrique ES256 plutôt que juste le JWT Secret HS256 ? »**
+    > *Réponse :* Supabase migre vers des clés asymétriques (ES256/RS256) publiées via `/.well-known/jwks.json`. Le backend vérifie les signatures avec la clé publique en cache (`PyJWKClient`) sans jamais détenir de secret de signature symétrique, tout en gardant un fallback HS256 contrôlé pour la rétrocompatibilité et les tests.
+11. **« Que se passe-t-il si les données dérivent en production ? »**
+    > *Réponse :* Double filet : (1) **en ligne**, Prometheus + Grafana tracent en continu la distribution des scores prédits (Top-1 similarité, tenue, sillage) et les latences P95 ; (2) **en batch**, `detect_drift.py` calcule le **PSI + test KS + TVD** sur 14 variables. Si `PSI >= 0,25`, il renvoie `DRIFT_DETECTED` (exit code `2`) et déclenche le playbook de ré-entraînement (`run_ml_training.py`) puis comparaison Challenger vs `@champion` dans MLflow avant promotion.
+12. **« Comment évitez-vous le *Training-Serving Skew* entre `ml-pipeline` et `ml-service` ? »**
+    > *Réponse :* Par un test automatisé exécuté à chaque PR GitHub Actions (`test_training_serving_parity.py`) qui compare les 24 noms/ordres de features du Re-ranker et vérifie l'égalité numérique (`atol = 1e-5`) des vecteurs de features CatBoost produits par `features.py` et `feature_extractor.py`.
+13. **« Pourquoi n'avez-vous pas utilisé les vraies photos des flacons Fragrantica ? »**
+    > *Réponse :* Respect strict de la **Propriété Intellectuelle** (les photographies de flacons et marques déposées sont protégées). Nous avons créé 5 flacons studio `.webp` propriétaires et 15 visuels d'ingrédients détourés (`1,25 Mo` au total), et notre Data Contract bloque automatiquement toute colonne `image_url` dans DuckDB.
+14. **« Pourquoi seulement 464 parfums ont un prix estimé sur 140 237 ? »**
+    > *Réponse :* Choix délibéré de **zéro hallucination / zéro prix inventé**. Le dataset e-commerce contient des décants, des coffrets et des contrefaçons : nos garde-fous stricts (`price_matcher.py` : volume ≥ 25 ml, filtrage marques contrefaites, IQR) ne conservent que les correspondances haute/moyenne confiance. En v2, on branchera des flux affiliés/partenaires officiels.
+15. **« Comment vos tests CI passent-ils sur GitHub Actions sans committer les 136 Mo de DuckDB ni les modèles ? »**
+    > *Réponse :* Hygiène Git stricte (`.gitignore` sur les binaires lourds) + architecture de tests à deux niveaux : des tests unitaires 100 % autonomes (JWT, `/metrics`, PSI/KS synthétique, Data Contracts sur DuckDB temporaire, taxonomie, parité training-serving, `ci_quality_gate.py`) qui tournent sur chaque PR GitHub Actions, et des tests d'intégration complets + `--with-artifacts` qui tournent en local / runner ML.
+16. **« Comment avez-vous optimisé la taille et la sécurité de vos images Docker ? »**
+    > *Réponse :* Builds multi-stage (`uv` → `python:3.12-slim-bookworm` et 3-stage `node:22-alpine` standalone), suppression de `scikit-learn`/`shap` en inférence, pruning des dossiers `tests/`/`widget/`/`npm`/`corepack`, utilisateurs non-root, `no-new-privileges:true`, volumes `:ro`, ports internes en `127.0.0.1`, et `HEALTHCHECK` orchestrés par `service_healthy`.
+17. **« Quel est l'incident technique le plus marquant que vous avez résolu ? »**
+    > *Réponse :* Deux exemples complémentaires : côté ML, `LGBMRanker` plantait en production car nous avions volontairement retiré `scikit-learn` de `ml-service` → résolu en exportant un Booster texte natif `reranker_model.txt` (zéro pickle, `1,13 ms`, image plus légère). Côté CI, un bug amont de `next/font/google` (`loader.js:122`) cassait le build Next.js 15.5 → résolu par polices Google préconnectées rendant le build 100 % déterministe et hors-ligne.
+18. **« Si vous aviez 3 mois de plus (v2), que feriez-vous en priorité ? »**
+    > *Réponse :* (1) Découper les 4 gros composants React et ajouter une suite E2E Playwright ; (2) extraire un package Python interne `mirat-common` (`auth`, `cache`, `metrics`) ; (3) migrer les métadonnées `.joblib` vers JSON+NPZ signés SHA-256 ; (4) enrichir la couverture prix via des APIs partenaires et collecter un feedback utilisateur *thumbs up/down* (opt-in) pour ré-entraîner le Re-ranker en boucle fermée.
