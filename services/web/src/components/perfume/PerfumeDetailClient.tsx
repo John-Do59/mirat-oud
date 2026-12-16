@@ -288,6 +288,8 @@ export function PerfumeDetailClient({
       );
       if (!error) {
         setSavedDupeIds((prev) => new Set(prev).add(dupe.perfume_id));
+      } else {
+        setSaveMessage("Impossible d'enregistrer ce duel dans votre Garde-Robe.");
       }
     }
     setSavingDupeId(null);

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  CheckCircle2,
   FlaskConical,
   GitCompareArrows,
   Loader2,
@@ -168,6 +169,78 @@ export function PredictorClient() {
   const [prediction, setPrediction] = useState<PerformancePredictResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  async function persistPredictionToWardrobe(params: {
+    label: string;
+    olfactoryFamily: OlfactoryFamily;
+    concentrationType: ConcentrationType;
+    targetGender: "male" | "female" | "unisex";
+    top: string[];
+    middle: string[];
+    base: string[];
+    accordMap: Record<string, number>;
+    result: PerformancePredictResponse;
+  }) {
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const sortedKeys = Object.keys(params.accordMap).sort();
+      const canonicalPayload = JSON.stringify({
+        l: params.label.toLowerCase(),
+        f: params.olfactoryFamily,
+        c: params.concentrationType,
+        g: params.targetGender,
+        t: [...params.top].map((n) => n.toLowerCase()).sort(),
+        m: [...params.middle].map((n) => n.toLowerCase()).sort(),
+        b: [...params.base].map((n) => n.toLowerCase()).sort(),
+        a: sortedKeys.map((k) => [k, params.accordMap[k]]),
+      });
+
+      // Deterministic lightweight hash (FNV-1a 64-bit hex) for DB-level deduplication
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      for (let i = 0; i < canonicalPayload.length; i += 1) {
+        const ch = canonicalPayload.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 0x01000193);
+        h2 = Math.imul(h2 ^ ch, 0x85ebca6b);
+      }
+      const formulaHash =
+        (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+
+      const { error: saveErr } = await supabase.from("saved_predictions").upsert(
+        {
+          user_id: user.id,
+          formula_hash: formulaHash,
+          formula_label: params.label.slice(0, 120),
+          olfactory_family: params.olfactoryFamily,
+          concentration_type: params.concentrationType,
+          gender: params.targetGender,
+          top_notes: params.top.slice(0, 10),
+          middle_notes: params.middle.slice(0, 10),
+          base_notes: params.base.slice(0, 10),
+          accords: params.accordMap,
+          longevity_score: Number(params.result.longevity.score.toFixed(2)),
+          longevity_label: params.result.longevity.label,
+          sillage_score: Number(params.result.sillage.score.toFixed(2)),
+          sillage_label: params.result.sillage.label,
+          dominant_season: params.result.seasonality.dominant_season,
+          dominant_daypart: params.result.seasonality.dominant_daypart,
+          created_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,formula_hash" }
+      );
+      if (!saveErr) {
+        setSavedNotice("Prédiction enregistrée dans votre Garde-Robe.");
+      }
+    } catch {
+      // Non-blocking persistence: never break the prediction display
+    }
+  }
 
   // Reference Perfume Autocomplete -> Auto-load formula + live Oriental Dupes!
   const [refQuery, setRefQuery] = useState("");
@@ -216,33 +289,59 @@ export function PredictorClient() {
         getOrientalDupes(item.perfume_id, { limit: 4 }).catch(() => null),
         predictPerfumePerformance(item.perfume_id, 8).catch(() => null),
       ]);
+      let loadedFamily: OlfactoryFamily = item.olfactory_family;
+      let loadedConc: ConcentrationType =
+        item.concentration_type === "unknown" ? "edp" : item.concentration_type;
+      let loadedGender: "male" | "female" | "unisex" = "unisex";
+      let loadedAccords: Record<string, number> = { ...accords };
+      let loadedTop: string[] = [];
+      let loadedMid: string[] = [];
+      let loadedBase: string[] = [];
+
       if (detail) {
-        setFamily(detail.olfactory_family);
-        setConcentration(
-          detail.concentration_type === "unknown" ? "edp" : detail.concentration_type
-        );
+        loadedFamily = detail.olfactory_family;
+        loadedConc =
+          detail.concentration_type === "unknown" ? "edp" : detail.concentration_type;
         if (detail.gender === "male" || detail.gender === "female" || detail.gender === "unisex") {
-          setGender(detail.gender);
+          loadedGender = detail.gender;
         }
+        setFamily(loadedFamily);
+        setConcentration(loadedConc);
+        setGender(loadedGender);
         setIsOriental(detail.is_oriental_house);
         setBrand(detail.brand);
         if (detail.year) setYear(String(detail.year));
-        const loadedAccords: Record<string, number> = {};
+        const nextAccords: Record<string, number> = {};
         for (const a of detail.accords.slice(0, 8)) {
-          loadedAccords[a.name.toLowerCase()] = Math.round(a.strength);
+          nextAccords[a.name.toLowerCase()] = Math.round(a.strength);
         }
-        if (Object.keys(loadedAccords).length > 0) setAccords(loadedAccords);
-        setTopNotes(detail.pyramid.top.slice(0, 6).map((n) => n.name));
-        setMiddleNotes(detail.pyramid.middle.slice(0, 6).map((n) => n.name));
-        setBaseNotes(
-          (detail.pyramid.base.length > 0 ? detail.pyramid.base : detail.pyramid.flat)
-            .slice(0, 6)
-            .map((n) => n.name)
-        );
+        if (Object.keys(nextAccords).length > 0) {
+          loadedAccords = nextAccords;
+          setAccords(nextAccords);
+        }
+        loadedTop = detail.pyramid.top.slice(0, 6).map((n) => n.name);
+        loadedMid = detail.pyramid.middle.slice(0, 6).map((n) => n.name);
+        loadedBase = (detail.pyramid.base.length > 0 ? detail.pyramid.base : detail.pyramid.flat)
+          .slice(0, 6)
+          .map((n) => n.name);
+        setTopNotes(loadedTop);
+        setMiddleNotes(loadedMid);
+        setBaseNotes(loadedBase);
       }
       setRefDupes(dupesRes?.dupes ?? []);
       if (predRes) {
         setPrediction(predRes);
+        void persistPredictionToWardrobe({
+          label: `${item.name} — ${item.brand}`,
+          olfactoryFamily: loadedFamily,
+          concentrationType: loadedConc,
+          targetGender: loadedGender,
+          top: loadedTop,
+          middle: loadedMid,
+          base: loadedBase,
+          accordMap: loadedAccords,
+          result: predRes,
+        });
       }
     } finally {
       setLoadingRef(false);
@@ -346,6 +445,23 @@ export function PredictorClient() {
         session.access_token
       );
       setPrediction(res);
+      setSavedNotice(null);
+      const customLabel = selectedRef?.name
+        ? `${selectedRef.name} (${CONCENTRATION_LABELS[concentration].short})`
+        : brand.trim()
+          ? `${brand.trim()} — ${theme.labelFr}`
+          : `Formule ${theme.labelFr} (${CONCENTRATION_LABELS[concentration].short})`;
+      void persistPredictionToWardrobe({
+        label: customLabel,
+        olfactoryFamily: family,
+        concentrationType: concentration,
+        targetGender: gender,
+        top: topNotes,
+        middle: middleNotes,
+        base: baseNotes,
+        accordMap: accords,
+        result: res,
+      });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       if (msg.includes("API 401")) {
@@ -369,21 +485,21 @@ export function PredictorClient() {
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 space-y-8">
         {/* Editorial Hero Card — Oriental Perfumer's Organ */}
-        <div className="neo-visual-card group relative min-h-[210px] px-6 sm:px-8 py-7 sm:py-9 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="neo-visual-card group relative min-h-[280px] sm:min-h-[360px] lg:min-h-[440px] px-6 sm:px-9 py-7 sm:py-9 flex flex-col md:flex-row md:items-end justify-between gap-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/studio-perfumer-organ.webp"
-            alt="Laboratoire d'oud et orgue à parfums Mir'at Oud"
+            src="/brand/boutique-atelier-ia.webp"
+            alt="Atelier du parfumeur IA Mir'at Oud — Molécules dorées, pipette et vitrines d'essences"
             className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
           />
-          {/* Subtle left-to-right dark shadow overlay keeping the golden dropper luminous on the right */}
+          {/* Balanced bottom-up & left subtle gradient keeping glowing molecules, golden dropper and vitrines fully visible */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07090f]/92 via-[#07090f]/68 to-[#07090f]/25"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#050406]/92 via-[#050406]/55 to-transparent"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07090f]/70 via-transparent to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050406]/70 via-[#050406]/25 to-transparent"
           />
 
           <div className="relative z-10 space-y-2.5 max-w-2xl">
@@ -962,6 +1078,21 @@ export function PredictorClient() {
               {error && (
                 <div className="rounded-2xl border border-rose-400/35 bg-rose-500/10 p-3 text-left text-xs text-rose-200">
                   {error}
+                </div>
+              )}
+
+              {savedNotice && (
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2.5 text-left text-xs text-emerald-200">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    {savedNotice}
+                  </span>
+                  <Link
+                    href="/garde-robe?tab=predictions"
+                    className="shrink-0 font-semibold text-amber-200 hover:underline"
+                  >
+                    Voir →
+                  </Link>
                 </div>
               )}
             </GlassCard>

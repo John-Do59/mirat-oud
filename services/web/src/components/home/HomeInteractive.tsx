@@ -68,8 +68,8 @@ const SAAS_PILLARS = [
     ],
     href: "/parfum/84109#dupes-orientaux",
     cta: "Voir un duel en direct",
-    image: "/brand/hero-still-life.webp",
-    imageAlt: "Parfum oriental aux mystères d'ambre, oud, safran et rose de Taïf",
+    image: "/brand/boutique-flagship-dark.webp",
+    imageAlt: "Vitrine-bibliothèque royale Mir'at Oud aux arches moucharabieh dorées",
     icon: GitCompareArrows,
   },
   {
@@ -85,8 +85,8 @@ const SAAS_PILLARS = [
     ],
     href: "/predicteur",
     cta: "Ouvrir le Studio IA",
-    image: "/brand/studio-perfumer-organ.webp",
-    imageAlt: "Laboratoire d'oud aux lueurs dorées et pipette d'essence",
+    image: "/brand/boutique-atelier-ia.webp",
+    imageAlt: "Atelier du parfumeur IA Mir'at Oud aux molécules dorées et vitrines d'essences",
     icon: FlaskConical,
   },
   {
@@ -102,8 +102,8 @@ const SAAS_PILLARS = [
     ],
     href: "/garde-robe",
     cta: "Créer ma Garde-Robe",
-    image: "/brand/wardrobe-coffret-1.webp",
-    imageAlt: "Coffret de parfums orientaux en velours noir et arabesques dorées",
+    image: "/brand/boutique-5-elixirs-dark.webp",
+    imageAlt: "Étale complète des 5 élixirs Mir'at Oud devant vitrine orientale rétro-éclairée",
     icon: Heart,
   },
 ];
@@ -217,7 +217,7 @@ export function HomeInteractive({
           </div>
 
           {/* Right-aligned Brand Identity & Hero Actions over the dark obsidian space */}
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center lg:min-h-[450px] xl:min-h-[490px]">
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center lg:min-h-[560px] xl:min-h-[640px]">
             <div className="hidden lg:block lg:col-span-6 xl:col-span-6" aria-hidden="true" />
             <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left px-6 py-7 sm:px-10 sm:py-9 lg:pl-8 lg:pr-12 xl:pr-14">
               <div className="flex items-center gap-3 mb-4">
@@ -690,52 +690,303 @@ export function HomeInteractive({
                 key={fam.id}
                 onMouseEnter={() => setActiveFamily(fam.id)}
                 onClick={() => setActiveFamily(fam.id)}
-                className={`glass-panel glass-panel-hover relative flex flex-col justify-between rounded-3xl p-5 cursor-pointer ${
-                  isSelected ? "ring-1 ring-amber-300/50" : ""
+                className={`neo-visual-card group relative flex flex-col justify-between min-h-[340px] cursor-pointer ${
+                  isSelected ? "ring-1 ring-amber-300/60" : ""
                 }`}
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] p-1.5">
+                {/* Full-bleed chiaroscuro macro elixir photography */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={fam.macroAsset}
+                  alt={`Matières brutes et élixir — ${fam.labelFr}`}
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.07]"
+                />
+                {/* Balanced luxury shadow vignette for crisp legibility */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050406]/95 via-[#050406]/55 to-[#050406]/25"
+                />
+
+                {/* Top bar: subtle Mir'at Oud crest + Arabic family calligraphy */}
+                <div className="relative z-10 flex items-center justify-between gap-2 p-4 pb-0">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-300/30 bg-[#050406]/65 backdrop-blur-md p-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/brand/mirat-oud-medallion-256.webp?v=2"
+                      alt="Emblème Mir'at Oud"
+                      width={32}
+                      height={32}
+                      loading="lazy"
+                      className="h-7 w-7 rounded-full object-contain"
+                    />
+                  </div>
+                  <span
+                    lang="ar"
+                    dir="rtl"
+                    className="font-arabic text-arabic-gold rounded-full border border-amber-300/20 bg-[#050406]/60 px-2.5 py-0.5 text-sm backdrop-blur-md"
+                  >
+                    {fam.arabicAccent}
+                  </span>
+                </div>
+
+                {/* Bottom content block over chiaroscuro fade */}
+                <div className="relative z-10 mt-auto p-5 pt-16">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/25 bg-[#050406]/70 p-1 backdrop-blur-md">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={fam.iconAsset}
                         alt={fam.heroIngredientLabel}
-                        width={44}
-                        height={44}
+                        width={32}
+                        height={32}
                         loading="lazy"
-                        className="h-10 w-10 object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.72)] transition-transform duration-300 group-hover:scale-110"
+                        className="h-7 w-7 object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.85)]"
                       />
                     </div>
-                    <span lang="ar" dir="rtl" className="font-arabic text-arabic-gold text-base">
-                      {fam.arabicAccent}
-                    </span>
+                    <h3 className="font-display text-xl font-medium text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+                      {fam.labelFr}
+                    </h3>
                   </div>
-                  <h3 className="font-display mt-3 text-xl font-medium text-white">
-                    {fam.labelFr}
-                  </h3>
-                  <p className="mt-1 text-[11px] font-medium" style={{ color: fam.badgeText }}>
+
+                  <p className="mt-2 text-[11px] font-medium text-amber-200/95">
                     {fam.editorialTag}
                   </p>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-200/85 line-clamp-2">
                     {fam.description}
                   </p>
-                </div>
 
-                <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs tabular-nums">
-                  <span className="text-slate-300">
-                    {stats ? `${stats.perfume_count.toLocaleString("fr-FR")}` : "—"}
-                  </span>
-                  <Link
-                    href={`/explorer?family=${fam.id}`}
-                    className="inline-flex items-center gap-1 font-medium text-amber-200 hover:text-amber-100"
-                  >
-                    Voir <ArrowRight className="h-3 w-3" />
-                  </Link>
+                  <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs tabular-nums">
+                    <span className="text-slate-200/90">
+                      {stats ? `${stats.perfume_count.toLocaleString("fr-FR")} réf.` : "—"}
+                    </span>
+                    <Link
+                      href={`/explorer?family=${fam.id}`}
+                      className="inline-flex items-center gap-1 font-medium text-amber-200 hover:text-amber-100"
+                    >
+                      Explorer <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  </div>
                 </div>
               </div>
             );
           })}
+        </div>
+      </section>
+
+      {/* 5B. EDITORIAL CAMPAIGN — POUR ELLE, MIXTE & POUR LUI (Adaptive Dark Obsidian <-> Light Haussmann) */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
+              <Sparkles className="h-3.5 w-3.5" />
+              Un Nouvel Art de Vivre Oriental
+            </p>
+            <h2 className="font-display mt-1 text-3xl sm:text-4xl font-medium text-white">
+              Signatures Orientales —{" "}
+              <span className="italic text-gold-gradient">Pour Elle, Mixte &amp; Pour Lui</span>
+            </h2>
+          </div>
+          <Link
+            href="/explorer?oriental=true"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-200 hover:border-amber-300/40 hover:text-amber-100 transition-colors"
+          >
+            Voir les 7 887 fragrances orientales <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Card 1 — POUR ELLE */}
+          <Link
+            href="/explorer?gender=female&oriental=true"
+            className="neo-visual-card group relative flex flex-col justify-between min-h-[500px] sm:min-h-[560px] p-6 sm:p-7"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/editorial-femme-light.webp"
+              alt="Mir'at Oud Pour Elle — Salon Haussmannien Crème et Or, vaporisation haute parfumerie"
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-[1.04]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#050406]/95 via-[#050406]/65 to-transparent"
+            />
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-[#050406]/70 px-3 py-1.5 backdrop-blur-md">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/mirat-oud-medallion-256.webp?v=2"
+                  alt="Emblème Mir'at Oud"
+                  width={22}
+                  height={22}
+                  loading="lazy"
+                  className="h-5 w-5 rounded-full object-contain"
+                />
+                <span className="text-[10px] font-semibold uppercase tracking-[0.20em] text-amber-200">
+                  Pour Elle
+                </span>
+              </div>
+              <span
+                lang="ar"
+                dir="rtl"
+                className="font-arabic text-arabic-gold rounded-full border border-amber-300/25 bg-[#050406]/65 px-2.5 py-0.5 text-lg backdrop-blur-md"
+              >
+                لَهَا
+              </span>
+            </div>
+
+            <div className="relative z-10 mt-auto space-y-2.5">
+              <h3 className="font-display text-3xl font-medium text-white leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
+                Élégance &amp; <span className="italic text-gold-gradient">Sillage Velouté</span>
+              </h3>
+              <p className="text-xs leading-relaxed text-slate-200/90">
+                Rose de Taïf, vanille de Madagascar, praline ambrée et muscs soyeux.
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                {["Rose de Taïf", "Vanille", "Ambre", "Musc"].map((note) => (
+                  <span
+                    key={note}
+                    className="rounded-full border border-amber-300/25 bg-[#050406]/70 px-2.5 py-0.5 text-[10px] font-medium text-amber-100/95 backdrop-blur-md"
+                  >
+                    {note}
+                  </span>
+                ))}
+              </div>
+              <div className="pt-2 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200 group-hover:text-amber-100">
+                Explorer Pour Elle
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+              </div>
+            </div>
+          </Link>
+
+          {/* Card 2 — MIXTE / DUO (Haussmannian Quiet Luxury) */}
+          <Link
+            href="/explorer?gender=unisex&oriental=true"
+            className="neo-visual-card group relative flex flex-col justify-between min-h-[500px] sm:min-h-[560px] p-6 sm:p-7"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/editorial-duo-haussmann.webp"
+              alt="Mir'at Oud Mixte — Duo Haute Parfumerie Orientale, Art de Vivre"
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-[1.04]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#050406]/95 via-[#050406]/65 to-transparent"
+            />
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-[#050406]/70 px-3 py-1.5 backdrop-blur-md">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/mirat-oud-medallion-256.webp?v=2"
+                  alt="Emblème Mir'at Oud"
+                  width={22}
+                  height={22}
+                  loading="lazy"
+                  className="h-5 w-5 rounded-full object-contain"
+                />
+                <span className="text-[10px] font-semibold uppercase tracking-[0.20em] text-amber-200">
+                  Créations Mixtes
+                </span>
+              </div>
+              <span
+                lang="ar"
+                dir="rtl"
+                className="font-arabic text-arabic-gold rounded-full border border-amber-300/25 bg-[#050406]/65 px-2.5 py-0.5 text-lg backdrop-blur-md"
+              >
+                للجنسين
+              </span>
+            </div>
+
+            <div className="relative z-10 mt-auto space-y-2.5">
+              <h3 className="font-display text-3xl font-medium text-white leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
+                L&apos;Art de Vivre <span className="italic text-gold-gradient">Sans Frontière</span>
+              </h3>
+              <p className="text-xs leading-relaxed text-slate-200/90">
+                Extraits de parfum et élixirs de niche partagés — du safran doré au bois d&apos;oud royal.
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                {["Oud Royal", "Ambre Gris", "Fève Tonka", "Encens"].map((note) => (
+                  <span
+                    key={note}
+                    className="rounded-full border border-amber-300/25 bg-[#050406]/70 px-2.5 py-0.5 text-[10px] font-medium text-amber-100/95 backdrop-blur-md"
+                  >
+                    {note}
+                  </span>
+                ))}
+              </div>
+              <div className="pt-2 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200 group-hover:text-amber-100">
+                Explorer les Mixtes
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+              </div>
+            </div>
+          </Link>
+
+          {/* Card 3 — POUR LUI */}
+          <Link
+            href="/explorer?gender=male&oriental=true"
+            className="neo-visual-card group relative flex flex-col justify-between min-h-[500px] sm:min-h-[560px] p-6 sm:p-7"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/editorial-homme-light.webp"
+              alt="Mir'at Oud Pour Lui — Salon Haussmannien Crème et Or, vaporisation haute parfumerie"
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-[1.04]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#050406]/95 via-[#050406]/65 to-transparent"
+            />
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-[#050406]/70 px-3 py-1.5 backdrop-blur-md">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/mirat-oud-medallion-256.webp?v=2"
+                  alt="Emblème Mir'at Oud"
+                  width={22}
+                  height={22}
+                  loading="lazy"
+                  className="h-5 w-5 rounded-full object-contain"
+                />
+                <span className="text-[10px] font-semibold uppercase tracking-[0.20em] text-amber-200">
+                  Pour Lui
+                </span>
+              </div>
+              <span
+                lang="ar"
+                dir="rtl"
+                className="font-arabic text-arabic-gold rounded-full border border-amber-300/25 bg-[#050406]/65 px-2.5 py-0.5 text-lg backdrop-blur-md"
+              >
+                لَهُ
+              </span>
+            </div>
+
+            <div className="relative z-10 mt-auto space-y-2.5">
+              <h3 className="font-display text-3xl font-medium text-white leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
+                Caractère &amp; <span className="italic text-gold-gradient">Bois d&apos;Oud</span>
+              </h3>
+              <p className="text-xs leading-relaxed text-slate-200/90">
+                Oud fumé, safran incandescent, cannelle épicée et bois de santal noble.
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                {["Bois d'Oud", "Safran", "Cannelle", "Santal"].map((note) => (
+                  <span
+                    key={note}
+                    className="rounded-full border border-amber-300/25 bg-[#050406]/70 px-2.5 py-0.5 text-[10px] font-medium text-amber-100/95 backdrop-blur-md"
+                  >
+                    {note}
+                  </span>
+                ))}
+              </div>
+              <div className="pt-2 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200 group-hover:text-amber-100">
+                Explorer Pour Lui
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+              </div>
+            </div>
+          </Link>
         </div>
       </section>
 
@@ -814,14 +1065,21 @@ export function HomeInteractive({
 
       {/* 7. FINAL SAAS CONVERSION CTA — NOCTURNAL COLLECTOR COFFRET SHOWCASE */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-8">
-        <div className="neo-visual-card group relative min-h-[380px] flex items-center justify-center text-center px-6 py-14 sm:py-18">
-          {/* Full-bleed nocturnal Oriental coffret visual */}
+        <div className="neo-visual-card group relative min-h-[440px] lg:min-h-[540px] flex items-center justify-center text-center px-6 py-14 sm:py-20">
+          {/* Full-bleed adaptive showcase: 5-Elixir royal display (Dark) <-> Haussmann boutique gallery (Light) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/wardrobe-coffret-2.webp"
-            alt="Coffret nocturne Mir'at Oud aux arabesques dorées et croissant lunaire"
+            src="/brand/boutique-5-elixirs-dark.webp"
+            alt="Étale complète des 5 élixirs Mir'at Oud sur marbre obsidienne devant vitrines dorées"
             loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+            className="theme-dark-only absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/boutique-gallery-light.webp"
+            alt="Galerie-boutique haussmannienne Mir'at Oud — Vitrine complète des flacons ambrés"
+            loading="lazy"
+            className="theme-light-only absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
           />
           {/* Balanced dark shadow overlay keeping lantern, moon & coffret luminous */}
           <div
