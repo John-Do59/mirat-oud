@@ -73,7 +73,7 @@ export function BrandTitle({ size = "nav", showSubtitle = false }: BrandTitlePro
             مِرْآة العُود
           </span>
         </div>
-        <span className="mt-0.5 text-[9px] uppercase tracking-[0.26em] text-slate-400">
+        <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.22em] text-slate-300">
           Mory AI Labs
         </span>
       </div>

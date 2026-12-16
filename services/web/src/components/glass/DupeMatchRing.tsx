@@ -5,7 +5,7 @@ interface DupeMatchRingProps {
   size?: number;
 }
 
-export function DupeMatchRing({ similarityScore, size = 58 }: DupeMatchRingProps) {
+export function DupeMatchRing({ similarityScore, size = 64 }: DupeMatchRingProps) {
   const pct = Math.round(Math.max(0, Math.min(1, similarityScore)) * 100);
   const strokeWidth = 4.2;
   const radius = (size - strokeWidth) / 2;
@@ -44,7 +44,7 @@ export function DupeMatchRing({ similarityScore, size = 58 }: DupeMatchRingProps
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         <span className="text-xs font-bold text-white">{pct}%</span>
-        <span className="text-[9px] uppercase tracking-wider text-slate-400">match</span>
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-300">match</span>
       </div>
     </div>
   );

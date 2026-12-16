@@ -156,7 +156,7 @@ export function LiquidGlassNavbar() {
                     <Link
                       href={item.href}
                       aria-current={isActive ? "page" : undefined}
-                      className="liquid-tab-item relative flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-medium tracking-[0.015em] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
+                      className="liquid-tab-item relative flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium tracking-[0.012em] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
                     >
                       {isActive && (
                         <motion.span
@@ -195,12 +195,12 @@ export function LiquidGlassNavbar() {
                     className="liquid-glass-btn flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
                   >
                     <User aria-hidden={true} className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                    <span className="max-w-[136px] truncate">{userEmail}</span>
+                    <span className="max-w-[144px] truncate">{userEmail}</span>
                   </Link>
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="liquid-glass-btn flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-rose-400/45 hover:text-rose-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70"
+                    className="liquid-glass-btn flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:border-rose-400/45 hover:text-rose-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70"
                     aria-label="Se déconnecter"
                   >
                     <LogOut aria-hidden={true} className="h-3.5 w-3.5 shrink-0" />

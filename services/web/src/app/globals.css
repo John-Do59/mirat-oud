@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Accessible Readable Typography Scale (WCAG AA/AAA Comfort across Dark & Light) */
+@theme {
+  --text-xs: 0.84375rem;      /* 13.5px (replaces 12px) */
+  --text-xs--line-height: 1.48;
+  --text-sm: 0.9375rem;       /* 15px (replaces 14px) */
+  --text-sm--line-height: 1.56;
+  --text-base: 1.03125rem;    /* 16.5px (replaces 16px) */
+  --text-base--line-height: 1.62;
+}
+
 /* ============================================================================
  * Mir'at Oud (مِرْآة العُود) — Dual Luxury Theme System
  * 1. Default Dark Mode  : "Obsidienne, Oud & Or Champagne"
@@ -13,14 +23,14 @@
   --font-cormorant: "Cormorant Garamond";
   --font-amiri: "Amiri";
 
-  /* Warm Obsidian & Champagne Gold Palette */
+  /* Warm Obsidian & Champagne Gold Palette (High-Contrast Dark Mode) */
   --bg-canvas: #07060a;
   --bg-canvas-deep: #0b090f;
-  --ink-primary: #f6f2ea;
-  --ink-secondary: #d4cdc2;
-  --ink-muted: #9b9286;
-  --amber-gold: #e6c166;
-  --amber-deep: #b88321;
+  --ink-primary: #faf6ef;
+  --ink-secondary: #e2dcd2;
+  --ink-muted: #bdb4a7;
+  --amber-gold: #ecd07c;
+  --amber-deep: #c48d24;
   --ring-track: rgba(245, 224, 174, 0.14);
   --scrollbar-thumb: rgba(230, 193, 102, 0.28);
   --scrollbar-track: #07060a;
@@ -53,38 +63,38 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* Haussmannian Boiserie Ivory, Smoked Bronze-Brown & Gold-Leaf Palette */
+  /* Haussmannian Boiserie Ivory, Smoked Bronze-Brown & Gold-Leaf Palette (WCAG AA/AAA) */
   --bg-canvas: #f8f2e6;
   --bg-canvas-deep: #ebe0cc;
-  --ink-primary: #261a12;
-  --ink-secondary: #4a3525;
-  --ink-muted: #765c47;
-  --amber-gold: #9e6c14;
-  --amber-deep: #754b09;
-  --ring-track: rgba(110, 76, 38, 0.18);
-  --scrollbar-thumb: rgba(138, 98, 44, 0.38);
+  --ink-primary: #1a120c;
+  --ink-secondary: #332318;
+  --ink-muted: #523c2b;
+  --amber-gold: #784b06;
+  --amber-deep: #5c3703;
+  --ring-track: rgba(96, 66, 32, 0.22);
+  --scrollbar-thumb: rgba(124, 86, 36, 0.44);
   --scrollbar-track: #efe5d4;
 
-  /* Olfactory family badge tokens (Haussmann Ivory & Bronze — WCAG AA >= 4.5:1) */
-  --badge-amber-bg: rgba(176, 122, 26, 0.13);
-  --badge-amber-border: rgba(164, 114, 24, 0.38);
-  --badge-amber-text: #744907;
+  /* Olfactory family badge tokens (Haussmann Ivory & Bronze — WCAG AA+ >= 6:1) */
+  --badge-amber-bg: rgba(176, 122, 26, 0.14);
+  --badge-amber-border: rgba(146, 98, 18, 0.44);
+  --badge-amber-text: #5c3703;
 
-  --badge-woody-bg: rgba(120, 62, 28, 0.12);
-  --badge-woody-border: rgba(120, 62, 28, 0.34);
-  --badge-woody-text: #6e3312;
+  --badge-woody-bg: rgba(120, 62, 28, 0.13);
+  --badge-woody-border: rgba(112, 54, 22, 0.40);
+  --badge-woody-text: #59270c;
 
-  --badge-floral-bg: rgba(146, 28, 72, 0.10);
-  --badge-floral-border: rgba(146, 28, 72, 0.30);
-  --badge-floral-text: #7e173f;
+  --badge-floral-bg: rgba(146, 28, 72, 0.11);
+  --badge-floral-border: rgba(140, 24, 68, 0.36);
+  --badge-floral-text: #731237;
 
-  --badge-citrus-bg: rgba(14, 98, 138, 0.10);
-  --badge-citrus-border: rgba(14, 98, 138, 0.28);
-  --badge-citrus-text: #0b5173;
+  --badge-citrus-bg: rgba(14, 98, 138, 0.11);
+  --badge-citrus-border: rgba(12, 90, 128, 0.36);
+  --badge-citrus-text: #084563;
 
-  --badge-gourmand-bg: rgba(110, 56, 24, 0.13);
-  --badge-gourmand-border: rgba(110, 56, 24, 0.34);
-  --badge-gourmand-text: #633014;
+  --badge-gourmand-bg: rgba(110, 56, 24, 0.14);
+  --badge-gourmand-border: rgba(104, 52, 20, 0.40);
+  --badge-gourmand-text: #52260e;
 
   accent-color: var(--amber-gold);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -114,14 +124,56 @@ body {
     linear-gradient(180deg, #09080d 0%, #060509 54%, #030205 100%);
   color: var(--ink-primary);
   font-family: var(--font-jost), "Jost", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  font-weight: 300;
-  letter-spacing: 0.015em;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
   text-rendering: optimizeLegibility;
   min-height: 100%;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background 320ms ease, color 240ms ease;
+}
+
+/* Balanced headings & orphan-free paragraphs (Modern Web Guidance) */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+/* Minimum legible size floor for micro labels/badges across Dark & Light */
+[class*="text-[9px]"] {
+  font-size: 0.72rem;   /* ~11.5px floor */
+  line-height: 1.35;
+}
+[class*="text-[10px]"] {
+  font-size: 0.78rem;   /* ~12.5px floor */
+  line-height: 1.4;
+}
+[class*="text-[11px]"] {
+  font-size: 0.84375rem; /* 13.5px floor */
+  line-height: 1.45;
+}
+
+/* Brighter secondary/muted inks in Dark Mode on Obsidian for effortless reading */
+:root[data-theme="dark"] .text-slate-300,
+:root[data-theme="dark"] .text-slate-300\/90,
+:root[data-theme="dark"] .text-slate-300\/80 {
+  color: #e4e9f0;
+}
+:root[data-theme="dark"] .text-slate-400,
+:root[data-theme="dark"] .text-slate-400\/90 {
+  color: #c2cad6;
+}
+:root[data-theme="dark"] .text-slate-500 {
+  color: #a9b3c4;
 }
 
 /* Warm Haussmannian Boiserie Ivory & Patinated Bronze Canvas (Light Mode) */
@@ -911,53 +963,102 @@ button {
 
 /*
  * Semantic Ink & Subtle Surface Remapping in Light Mode (Warm Espresso / Smoked Bronze Brown)
- * Scoped cleanly with :not(.neo-visual-card):not(.neo-visual-card *) so photography cards keep crisp light ink!
+ * Covers ALL text tones, opacity modifiers (/80, /85, /90, /95), AND :hover / .group:hover states
+ * so NO text ever turns pale/invisible against the #f8f2e6 Ivory background.
+ * Scoped cleanly with :not(.neo-visual-card):not(.neo-visual-card *) so dark photography cards keep crisp light ink!
  */
-:root[data-theme="light"] .text-white:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #261a12;
+:root[data-theme="light"] .text-white:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] [class*="text-white/"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #1a120c;
 }
-:root[data-theme="light"] .text-slate-100:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #302117;
+:root[data-theme="light"] .text-slate-100:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-slate-100\/95:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #21160f;
 }
-:root[data-theme="light"] .text-slate-200:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #423022;
+:root[data-theme="light"] .text-slate-200:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-slate-200\/95:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-slate-200\/90:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-slate-200\/85:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #2e2016;
 }
 :root[data-theme="light"] .text-slate-300:not(.neo-visual-card):not(.neo-visual-card *),
-:root[data-theme="light"] .text-slate-300\/90:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #543e2d;
+:root[data-theme="light"] .text-slate-300\/90:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-slate-300\/80:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #3d2b1e;
 }
-:root[data-theme="light"] .text-slate-400:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #705743;
+:root[data-theme="light"] .text-slate-400:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-slate-400\/90:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #523c2b;
 }
-:root[data-theme="light"] .text-slate-500:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #846a54;
+:root[data-theme="light"] .text-slate-500:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-slate-600:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #5c4533;
 }
 
-/* Amber / Gold Accents -> Rich Gold-Leaf on Ivory (WCAG AA) */
+/* Amber / Gold Accents -> High-Contrast Antique Gold-Leaf on Ivory (WCAG AA >= 6:1) */
 :root[data-theme="light"] .text-amber-100:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-100\/95:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-amber-200:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-amber-200\/95:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-amber-200\/90:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-200\/80:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-amber-300:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-300\/95:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-amber-300\/90:not(.neo-visual-card):not(.neo-visual-card *),
-:root[data-theme="light"] .text-amber-300\/85:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #8f5e0c;
+:root[data-theme="light"] .text-amber-300\/85:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-300\/80:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-amber-400:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #6e4406;
 }
 
-/* Status Accents (Emerald / Rose / Sky) -> Deep Readable Tones on Ivory */
+/* Status Accents (Emerald / Rose / Sky / Indigo) -> Deep WCAG AA/AAA Tones on Ivory */
+:root[data-theme="light"] .text-emerald-100:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-emerald-200:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-emerald-300:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-emerald-400:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #047857;
+  color: #065f46;
 }
+:root[data-theme="light"] .text-rose-100:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-rose-200:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-rose-300:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-rose-400:not(.neo-visual-card):not(.neo-visual-card *) {
   color: #9f1239;
 }
+:root[data-theme="light"] .text-sky-100:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-sky-200:not(.neo-visual-card):not(.neo-visual-card *),
-:root[data-theme="light"] .text-sky-300:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #0369a1;
+:root[data-theme="light"] .text-sky-300:not(.neo-visual-card):not(.neo-visual-card *),
+:root[data-theme="light"] .text-sky-300\/85:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #075985;
+}
+:root[data-theme="light"] .text-indigo-300:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #3730a3;
+}
+
+/* Interactive Hover States in Light Mode -> Never turn white/pale on hover! */
+:root[data-theme="light"] [class*="hover:text-white"]:not(.neo-visual-card):not(.neo-visual-card *):hover,
+:root[data-theme="light"] .group:hover [class*="group-hover:text-white"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #1a120c;
+}
+:root[data-theme="light"] [class*="hover:text-amber-"]:not(.neo-visual-card):not(.neo-visual-card *):hover,
+:root[data-theme="light"] .group:hover [class*="group-hover:text-amber-"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  color: #4f2f03;
+}
+:root[data-theme="light"] [class*="hover:text-rose-"]:not(.neo-visual-card):not(.neo-visual-card *):hover {
+  color: #881337;
+}
+
+/* Status alert & badge translucent surfaces -> crisp borders in Light Mode */
+:root[data-theme="light"] [class*="bg-emerald-500/"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  background-color: rgba(6, 95, 70, 0.11);
+  border-color: rgba(6, 95, 70, 0.34);
+}
+:root[data-theme="light"] [class*="bg-rose-500/"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  background-color: rgba(159, 18, 57, 0.10);
+  border-color: rgba(159, 18, 57, 0.34);
+}
+:root[data-theme="light"] [class*="bg-sky-500/"]:not(.neo-visual-card):not(.neo-visual-card *) {
+  background-color: rgba(7, 89, 133, 0.10);
+  border-color: rgba(7, 89, 133, 0.34);
 }
 
 /* Translucent Glass Pill Borders & Subtle Surfaces -> Haussmann Bronze & Gold-Leaf */
