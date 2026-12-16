@@ -282,3 +282,24 @@ export interface SavedDupeRow {
   personal_notes: string | null;
   created_at: string;
 }
+
+export interface SavedPredictionRow {
+  id: number;
+  user_id: string;
+  formula_hash: string;
+  formula_label: string;
+  olfactory_family: OlfactoryFamily;
+  concentration_type: ConcentrationType;
+  gender: "male" | "female" | "unisex";
+  top_notes: string[];
+  middle_notes: string[];
+  base_notes: string[];
+  accords: Record<string, number>;
+  longevity_score: number;
+  longevity_label: string;
+  sillage_score: number;
+  sillage_label: string;
+  dominant_season: string;
+  dominant_daypart: string;
+  created_at: string;
+}

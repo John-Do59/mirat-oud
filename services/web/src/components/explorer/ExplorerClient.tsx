@@ -127,17 +127,38 @@ export function ExplorerClient() {
       <AmbientOrbs family={family || "amber_oriental"} />
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-8 pb-16">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-300/85">
-              Encyclopédie Olfactive
+        {/* Boutique Vitrine Header Banner (Adaptive Dark Obsidian <-> Light Haussmann) */}
+        <div className="neo-visual-card group relative mb-6 min-h-[280px] sm:min-h-[360px] lg:min-h-[440px] px-6 sm:px-9 py-7 sm:py-9 flex flex-wrap items-end justify-between gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/boutique-flagship-dark.webp"
+            alt="Vitrine-bibliothèque royale Mir'at Oud"
+            className="theme-dark-only absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/boutique-gallery-light.webp"
+            alt="Galerie-vitrine haussmannienne Mir'at Oud"
+            className="theme-light-only absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#050406]/90 via-[#050406]/45 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050406]/65 via-transparent to-transparent"
+          />
+          <div className="relative z-10">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-200/95">
+              Encyclopédie Olfactive · Vitrine Complète
             </p>
-            <h1 className="font-display mt-1 text-4xl sm:text-5xl font-medium tracking-[0.01em] text-white">
-              Explorer les Parfums
+            <h1 className="font-display mt-1 text-4xl sm:text-5xl font-medium tracking-[0.01em] text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
+              Explorer les <span className="italic text-gold-gradient">Parfums</span>
             </h1>
           </div>
           {data && (
-            <p className="text-sm text-slate-300 font-mono">
+            <p className="relative z-10 rounded-full border border-amber-300/30 bg-[#050406]/70 px-4 py-1.5 text-xs sm:text-sm text-amber-100 font-mono backdrop-blur-md">
               {data.total.toLocaleString("fr-FR")} résultat{data.total > 1 ? "s" : ""}
             </p>
           )}

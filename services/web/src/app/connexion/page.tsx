@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { sanitizeNextPath } from "@/lib/navigation";
 import { AuthForm } from "@/components/auth/AuthForm";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ export default async function ConnexionPage({ searchParams }: ConnexionPageProps
   } = await supabase.auth.getUser();
 
   if (user) {
-    redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : "/garde-robe");
+    redirect(sanitizeNextPath(next, "/"));
   }
 
   return <AuthForm nextPath={next} />;

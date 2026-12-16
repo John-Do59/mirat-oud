@@ -3,7 +3,7 @@
 /* ============================================================================
  * Mir'at Oud (مِرْآة العُود) — Dual Luxury Theme System
  * 1. Default Dark Mode  : "Obsidienne, Oud & Or Champagne"
- * 2. Light Mode         : "Ivoire, Albâtre & Or Bronze" ([data-theme="light"])
+ * 2. Light Mode         : "Haussmannien — Ivoire, Marron Bronze & Or Feuille" ([data-theme="light"])
  * ========================================================================== */
 
 :root,
@@ -53,38 +53,38 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* Warm Limestone Ivory, Alabaster & Burnished Bronze-Gold Palette */
-  --bg-canvas: #f7f3eb;
-  --bg-canvas-deep: #ede5d6;
-  --ink-primary: #181411;
-  --ink-secondary: #3f362d;
-  --ink-muted: #6c6154;
-  --amber-gold: #9a6912;
-  --amber-deep: #784f0a;
-  --ring-track: rgba(120, 90, 42, 0.16);
-  --scrollbar-thumb: rgba(138, 102, 42, 0.34);
-  --scrollbar-track: #efe8da;
+  /* Haussmannian Boiserie Ivory, Smoked Bronze-Brown & Gold-Leaf Palette */
+  --bg-canvas: #f8f2e6;
+  --bg-canvas-deep: #ebe0cc;
+  --ink-primary: #261a12;
+  --ink-secondary: #4a3525;
+  --ink-muted: #765c47;
+  --amber-gold: #9e6c14;
+  --amber-deep: #754b09;
+  --ring-track: rgba(110, 76, 38, 0.18);
+  --scrollbar-thumb: rgba(138, 98, 44, 0.38);
+  --scrollbar-track: #efe5d4;
 
-  /* Olfactory family badge tokens (Light Ivory — WCAG AA >= 4.5:1) */
-  --badge-amber-bg: rgba(180, 122, 20, 0.12);
-  --badge-amber-border: rgba(154, 105, 18, 0.34);
-  --badge-amber-text: #7a5008;
+  /* Olfactory family badge tokens (Haussmann Ivory & Bronze — WCAG AA >= 4.5:1) */
+  --badge-amber-bg: rgba(176, 122, 26, 0.13);
+  --badge-amber-border: rgba(164, 114, 24, 0.38);
+  --badge-amber-text: #744907;
 
-  --badge-woody-bg: rgba(154, 52, 18, 0.10);
-  --badge-woody-border: rgba(154, 52, 18, 0.30);
-  --badge-woody-text: #8c3110;
+  --badge-woody-bg: rgba(120, 62, 28, 0.12);
+  --badge-woody-border: rgba(120, 62, 28, 0.34);
+  --badge-woody-text: #6e3312;
 
-  --badge-floral-bg: rgba(157, 23, 77, 0.10);
-  --badge-floral-border: rgba(157, 23, 77, 0.28);
-  --badge-floral-text: #881748;
+  --badge-floral-bg: rgba(146, 28, 72, 0.10);
+  --badge-floral-border: rgba(146, 28, 72, 0.30);
+  --badge-floral-text: #7e173f;
 
-  --badge-citrus-bg: rgba(3, 105, 161, 0.10);
-  --badge-citrus-border: rgba(3, 105, 161, 0.28);
-  --badge-citrus-text: #075985;
+  --badge-citrus-bg: rgba(14, 98, 138, 0.10);
+  --badge-citrus-border: rgba(14, 98, 138, 0.28);
+  --badge-citrus-text: #0b5173;
 
-  --badge-gourmand-bg: rgba(124, 45, 18, 0.11);
-  --badge-gourmand-border: rgba(124, 45, 18, 0.30);
-  --badge-gourmand-text: #7c2d12;
+  --badge-gourmand-bg: rgba(110, 56, 24, 0.13);
+  --badge-gourmand-border: rgba(110, 56, 24, 0.34);
+  --badge-gourmand-text: #633014;
 
   accent-color: var(--amber-gold);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -124,13 +124,13 @@ body {
   transition: background 320ms ease, color 240ms ease;
 }
 
-/* Warm Sunlit Limestone & Ivory Alabaster Canvas (Light Mode) */
+/* Warm Haussmannian Boiserie Ivory & Patinated Bronze Canvas (Light Mode) */
 :root[data-theme="light"],
 :root[data-theme="light"] body {
   background:
-    radial-gradient(ellipse 78% 52% at 16% 6%, rgba(212, 160, 44, 0.13) 0%, transparent 62%),
-    radial-gradient(ellipse 70% 48% at 88% 92%, rgba(186, 114, 134, 0.09) 0%, transparent 65%),
-    linear-gradient(180deg, #faf7f0 0%, #f4ede0 56%, #ece3d2 100%);
+    radial-gradient(ellipse 80% 54% at 14% 5%, rgba(204, 156, 62, 0.15) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 48% at 88% 92%, rgba(122, 82, 46, 0.10) 0%, transparent 65%),
+    linear-gradient(180deg, #faf5eb 0%, #f3ead9 54%, #e9dec9 100%);
   color: var(--ink-primary);
 }
 
@@ -463,154 +463,154 @@ button {
 }
 
 /* ============================================================================
- * LIGHT MODE ("Ivoire, Albâtre & Or Bronze") — Frosted Surfaces & WCAG Contrast
+ * LIGHT MODE ("Haussmannien — Ivoire, Marron Bronze & Or Feuille")
  * ========================================================================== */
 
 :root[data-theme="light"] .liquid-navbar {
   background: linear-gradient(
     180deg,
-    rgba(255, 253, 249, 0.86) 0%,
-    rgba(249, 244, 235, 0.78) 100%
+    rgba(253, 249, 241, 0.90) 0%,
+    rgba(245, 236, 221, 0.82) 100%
   );
-  border-bottom: 1px solid rgba(146, 112, 54, 0.18);
+  border-bottom: 1px solid rgba(172, 128, 46, 0.30);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 12px 32px -14px rgba(82, 60, 26, 0.16);
+    inset 0 1px 0 rgba(255, 254, 250, 0.95),
+    0 12px 32px -14px rgba(58, 38, 20, 0.18);
 }
 
 :root[data-theme="light"] .glass-panel {
   background: linear-gradient(
     145deg,
-    rgba(255, 254, 251, 0.88) 0%,
-    rgba(249, 243, 232, 0.74) 52%,
-    rgba(255, 253, 248, 0.80) 100%
+    rgba(255, 253, 248, 0.92) 0%,
+    rgba(246, 237, 222, 0.78) 54%,
+    rgba(252, 247, 238, 0.86) 100%
   );
-  border: 1px solid rgba(148, 116, 62, 0.18);
+  border: 1px solid rgba(172, 128, 46, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -12px 24px -18px rgba(130, 100, 52, 0.14),
-    0 4px 14px -4px rgba(72, 54, 24, 0.08),
-    0 22px 48px -20px rgba(72, 54, 24, 0.14);
+    inset 0 1px 0 rgba(255, 254, 250, 0.96),
+    inset 0 0 0 1px rgba(255, 250, 240, 0.55),
+    inset 0 -14px 26px -20px rgba(122, 82, 42, 0.16),
+    0 4px 14px -4px rgba(58, 38, 20, 0.09),
+    0 22px 48px -20px rgba(58, 38, 20, 0.16);
 }
 
 :root[data-theme="light"] .glass-panel::before {
   background: linear-gradient(
     138deg,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(212, 168, 86, 0.22) 55%,
-    rgba(164, 122, 46, 0.28) 100%
+    rgba(255, 253, 246, 0.94) 0%,
+    rgba(206, 158, 66, 0.30) 54%,
+    rgba(138, 94, 42, 0.32) 100%
   );
 }
 
 :root[data-theme="light"] .glass-panel-hover:hover {
-  border-color: rgba(164, 118, 36, 0.36);
+  border-color: rgba(176, 128, 38, 0.48);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    0 10px 24px -6px rgba(72, 54, 24, 0.12),
-    0 28px 60px -18px rgba(138, 98, 28, 0.18);
+    inset 0 1px 0 rgba(255, 254, 250, 0.98),
+    0 10px 24px -6px rgba(58, 38, 20, 0.14),
+    0 28px 60px -18px rgba(138, 92, 28, 0.22);
 }
 
 :root[data-theme="light"] .glass-capsule {
   background: linear-gradient(
     158deg,
-    rgba(255, 254, 250, 0.92) 0%,
-    rgba(244, 236, 222, 0.82) 100%
+    rgba(255, 253, 248, 0.94) 0%,
+    rgba(241, 231, 214, 0.86) 100%
   );
-  border: 1px solid rgba(148, 116, 62, 0.20);
+  border: 1px solid rgba(168, 124, 46, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 10px 24px -12px rgba(82, 60, 26, 0.15);
+    inset 0 1px 0 rgba(255, 254, 250, 0.95),
+    0 10px 24px -12px rgba(58, 38, 20, 0.16);
 }
 
 :root[data-theme="light"] .glass-alcove {
   background:
-    radial-gradient(circle at 50% 35%, rgba(255, 254, 250, 0.85) 0%, rgba(236, 226, 208, 0.72) 76%),
-    linear-gradient(180deg, rgba(255, 253, 248, 0.65) 0%, rgba(232, 221, 202, 0.72) 100%);
-  border: 1px solid rgba(148, 116, 62, 0.18);
+    radial-gradient(circle at 50% 35%, rgba(255, 253, 248, 0.88) 0%, rgba(232, 219, 198, 0.76) 76%),
+    linear-gradient(180deg, rgba(252, 247, 238, 0.70) 0%, rgba(226, 212, 189, 0.76) 100%);
+  border: 1px solid rgba(166, 122, 46, 0.26);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    inset 0 -16px 32px -20px rgba(110, 82, 36, 0.14);
+    inset 0 1px 0 rgba(255, 253, 248, 0.90),
+    inset 0 -16px 32px -20px rgba(96, 66, 32, 0.16);
 }
 
 :root[data-theme="light"] .glass-dropdown {
-  background: rgba(255, 253, 248, 0.98);
-  border: 1px solid rgba(164, 118, 36, 0.34);
+  background: rgba(253, 249, 241, 0.98);
+  border: 1px solid rgba(172, 128, 46, 0.40);
   box-shadow:
-    0 22px 54px -12px rgba(64, 46, 18, 0.22),
-    0 4px 14px -4px rgba(64, 46, 18, 0.10);
+    0 22px 54px -12px rgba(48, 32, 16, 0.24),
+    0 4px 14px -4px rgba(48, 32, 16, 0.12);
 }
 
 :root[data-theme="light"] .glass-input {
-  background: rgba(255, 254, 250, 0.92);
-  border: 1px solid rgba(148, 116, 62, 0.26);
-  color: #181411;
-  box-shadow: inset 0 1px 3px rgba(82, 60, 26, 0.08);
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid rgba(158, 118, 52, 0.32);
+  color: #261a12;
+  box-shadow: inset 0 1px 3px rgba(58, 38, 20, 0.08);
 }
 
 :root[data-theme="light"] .glass-input::placeholder {
-  color: #7c7062;
+  color: #7c624d;
 }
 
 :root[data-theme="light"] .glass-input:focus {
   background: #ffffff;
-  border-color: rgba(164, 118, 36, 0.68);
+  border-color: rgba(168, 120, 34, 0.72);
   box-shadow:
-    inset 0 1px 3px rgba(82, 60, 26, 0.06),
-    0 0 0 3px rgba(180, 126, 28, 0.16);
+    inset 0 1px 3px rgba(58, 38, 20, 0.06),
+    0 0 0 3px rgba(186, 134, 38, 0.18);
 }
 
-/* Editorial Dark Photography Cards float gracefully with warm stone shadow in Light Mode */
+/* Editorial Photography Cards framed like gilded Haussmann moldings on warm ivory */
 :root[data-theme="light"] .neo-visual-card {
-  border-color: rgba(154, 112, 40, 0.30);
+  border-color: rgba(176, 132, 48, 0.42);
   box-shadow:
-    0 18px 44px -14px rgba(56, 40, 16, 0.34),
-    0 4px 14px -4px rgba(56, 40, 16, 0.18),
-    inset 0 1px 0 rgba(255, 244, 214, 0.24);
+    0 20px 48px -14px rgba(46, 30, 16, 0.34),
+    0 6px 16px -4px rgba(46, 30, 16, 0.18),
+    inset 0 1px 0 rgba(255, 246, 222, 0.28);
 }
 
-/* Deep Royal Burnished Gold for Light Mode Headings & Arabic Calligraphy (outside dark photo frames) */
+/* Rich Gold-Leaf Headings & Arabic Calligraphy on Ivory */
 :root[data-theme="light"] :not(.neo-visual-card):not(.neo-visual-card *) > .text-gold-gradient,
 :root[data-theme="light"] .text-gold-gradient:not(.neo-visual-card *) {
-  background: linear-gradient(125deg, #6e4706 0%, #9c6810 42%, #c48a1c 74%, #7a4e08 100%);
+  background: linear-gradient(125deg, #6b4408 0%, #a67214 42%, #cf982c 74%, #7a4e0b 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 :root[data-theme="light"] .text-arabic-gold:not(.neo-visual-card *) {
-  background: linear-gradient(180deg, #754c08 0%, #a67012 48%, #704706 100%);
+  background: linear-gradient(180deg, #744908 0%, #ad7716 48%, #6d4407 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 1px 2px rgba(120, 82, 16, 0.16));
+  filter: drop-shadow(0 1px 2px rgba(110, 74, 18, 0.18));
 }
 
 /*
- * Semantic Ink & Subtle Surface Remapping in Light Mode
- * Scoped cleanly with :not(.neo-visual-card):not(.neo-visual-card *) so dark photography
- * showcase cards (Hero Mirror Banner, Studio Organ, Wardrobe Coffrets) retain crisp light text!
+ * Semantic Ink & Subtle Surface Remapping in Light Mode (Warm Espresso / Smoked Bronze Brown)
+ * Scoped cleanly with :not(.neo-visual-card):not(.neo-visual-card *) so photography cards keep crisp light ink!
  */
 :root[data-theme="light"] .text-white:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #181411;
+  color: #261a12;
 }
 :root[data-theme="light"] .text-slate-100:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #211b17;
+  color: #302117;
 }
 :root[data-theme="light"] .text-slate-200:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #342c24;
+  color: #423022;
 }
 :root[data-theme="light"] .text-slate-300:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-slate-300\/90:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #4a4036;
+  color: #543e2d;
 }
 :root[data-theme="light"] .text-slate-400:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #665b4f;
+  color: #705743;
 }
 :root[data-theme="light"] .text-slate-500:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #7c7062;
+  color: #846a54;
 }
 
-/* Amber / Gold Accents -> Burnished Bronze-Gold (WCAG AA on Ivory) */
+/* Amber / Gold Accents -> Rich Gold-Leaf on Ivory (WCAG AA) */
 :root[data-theme="light"] .text-amber-100:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-amber-200:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-amber-200\/95:not(.neo-visual-card):not(.neo-visual-card *),
@@ -618,7 +618,7 @@ button {
 :root[data-theme="light"] .text-amber-300:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-amber-300\/90:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-amber-300\/85:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #8c5c0a;
+  color: #8f5e0c;
 }
 
 /* Status Accents (Emerald / Rose / Sky) -> Deep Readable Tones on Ivory */
@@ -630,34 +630,34 @@ button {
 :root[data-theme="light"] .text-rose-200:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-rose-300:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-rose-400:not(.neo-visual-card):not(.neo-visual-card *) {
-  color: #be123c;
+  color: #9f1239;
 }
 :root[data-theme="light"] .text-sky-200:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] .text-sky-300:not(.neo-visual-card):not(.neo-visual-card *) {
   color: #0369a1;
 }
 
-/* Translucent Dark-Mode Glass Pill Borders & Subtle Surfaces -> Warm Stone/Champagne in Light Mode */
+/* Translucent Glass Pill Borders & Subtle Surfaces -> Haussmann Bronze & Gold-Leaf */
 :root[data-theme="light"] [class*="border-white/"]:not(.neo-visual-card):not(.neo-visual-card *) {
-  border-color: rgba(142, 110, 58, 0.20);
+  border-color: rgba(154, 114, 54, 0.26);
 }
 :root[data-theme="light"] [class*="divide-white/"] > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(142, 110, 58, 0.14);
+  border-color: rgba(154, 114, 54, 0.16);
 }
 :root[data-theme="light"] [class*="bg-white/[0.0"]:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] [class*="bg-white/[0.1"]:not(.neo-visual-card):not(.neo-visual-card *) {
-  background-color: rgba(146, 112, 54, 0.075);
+  background-color: rgba(122, 84, 42, 0.075);
 }
 :root[data-theme="light"] [class*="bg-slate-9"]:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] [class*="bg-[#0"]:not(.neo-visual-card):not(.neo-visual-card *) {
-  background-color: rgba(244, 237, 224, 0.85);
+  background-color: rgba(242, 232, 215, 0.88);
 }
 :root[data-theme="light"] [class*="border-amber-300/"]:not(.neo-visual-card):not(.neo-visual-card *),
 :root[data-theme="light"] [class*="border-amber-400/"]:not(.neo-visual-card):not(.neo-visual-card *) {
-  border-color: rgba(154, 105, 18, 0.36);
+  border-color: rgba(166, 118, 30, 0.42);
 }
 :root[data-theme="light"] [class*="bg-amber-400/"]:not(.neo-visual-card):not(.neo-visual-card *) {
-  background-color: rgba(180, 122, 20, 0.13);
+  background-color: rgba(186, 132, 34, 0.14);
 }
 
 /* Native <select> options readability in both themes */
@@ -666,11 +666,22 @@ select option {
   color: #f6f2ea;
 }
 :root[data-theme="light"] select option {
-  background-color: #faf7f0;
-  color: #181411;
+  background-color: #faf5eb;
+  color: #261a12;
+}
+
+/* Zero-flash adaptive editorial photography switching (Obsidian Dark <-> Haussmann Ivory Light) */
+.theme-light-only {
+  display: none;
+}
+:root[data-theme="light"] .theme-dark-only {
+  display: none;
+}
+:root[data-theme="light"] .theme-light-only {
+  display: block;
 }
 
 /* Keep solid golden CTA buttons vivid & high-contrast in BOTH modes */
 :root[data-theme="light"] .from-amber-400.text-slate-950 {
-  color: #181411;
+  color: #261a12;
 }
