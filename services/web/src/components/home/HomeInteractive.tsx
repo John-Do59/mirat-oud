@@ -686,11 +686,12 @@ export function HomeInteractive({
             const stats = familyCountMap.get(fam.id);
             const isSelected = activeFamily === fam.id;
             return (
-              <div
+              <Link
                 key={fam.id}
+                href={`/explorer?family=${fam.id}`}
                 onMouseEnter={() => setActiveFamily(fam.id)}
-                onClick={() => setActiveFamily(fam.id)}
-                className={`neo-visual-card group relative flex flex-col justify-between min-h-[340px] cursor-pointer ${
+                onFocus={() => setActiveFamily(fam.id)}
+                className={`neo-visual-card group relative flex flex-col justify-between min-h-[340px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 ${
                   isSelected ? "ring-1 ring-amber-300/60" : ""
                 }`}
               >
@@ -760,15 +761,13 @@ export function HomeInteractive({
                     <span className="text-slate-200/90">
                       {stats ? `${stats.perfume_count.toLocaleString("fr-FR")} réf.` : "—"}
                     </span>
-                    <Link
-                      href={`/explorer?family=${fam.id}`}
-                      className="inline-flex items-center gap-1 font-medium text-amber-200 hover:text-amber-100"
-                    >
-                      Explorer <ArrowRight className="h-3 w-3" />
-                    </Link>
+                    <span className="inline-flex items-center gap-1 font-medium text-amber-200 group-hover:text-amber-100">
+                      Explorer{" "}
+                      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                    </span>
                   </div>
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>

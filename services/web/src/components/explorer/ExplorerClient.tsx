@@ -51,6 +51,23 @@ export function ExplorerClient() {
   const [suggestions, setSuggestions] = useState<PerfumeSummary[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
+  // Synchronize filter state whenever URL search params change (e.g. navbar click or browser Back/Forward)
+  const searchParamsKey = searchParams.toString();
+  useEffect(() => {
+    const params = new URLSearchParams(searchParamsKey);
+    setQuery(params.get("q") || "");
+    setBrand(params.get("brand") || "");
+    setFamily((params.get("family") as OlfactoryFamily) || "");
+    setConcentration((params.get("concentration") as ConcentrationType) || "");
+    setOrientalOnly(params.get("oriental") === "true");
+    setGender((params.get("gender") as "" | "unisex" | "male" | "female") || "");
+    setSortBy(
+      (params.get("sort") as "popularity" | "rating" | "longevity" | "sillage" | "year") ||
+        "popularity"
+    );
+    setPage(Math.max(0, Number(params.get("page") || "0")));
+  }, [searchParamsKey]);
+
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < 2) {

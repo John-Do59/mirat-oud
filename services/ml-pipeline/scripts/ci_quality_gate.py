@@ -132,7 +132,12 @@ def check_notebooks_hygiene(res: GateResult) -> None:
 
 
 def check_supabase_migrations_and_rgpd(res: GateResult) -> None:
-    expected = ("001_init_schema.sql", "002_enrichment_prices.sql", "003_rgpd_compliance.sql")
+    expected = (
+        "001_init_schema.sql",
+        "002_enrichment_prices.sql",
+        "003_rgpd_compliance.sql",
+        "004_saved_predictions.sql",
+    )
     missing = [f for f in expected if not (MIGRATIONS_DIR / f).exists()]
     res.check("supabase_migrations_present", len(missing) == 0, f"Migrations present: {list(expected)}")
     if missing:
