@@ -75,13 +75,13 @@ export function PerfumeCard({ perfume }: PerfumeCardProps) {
         </div>
 
         <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300/85 truncate">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300/90 truncate">
             {perfume.brand}
           </p>
-          <h3 className="font-display text-[22px] font-medium leading-[1.12] tracking-[0.01em] text-white group-hover:text-amber-100 transition-colors line-clamp-2">
+          <h3 className="font-display text-[24px] font-semibold leading-[1.12] tracking-[0.01em] text-white group-hover:text-amber-100 transition-colors line-clamp-2">
             {perfume.name}
           </h3>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-300">
             {GENDER_LABELS_FR[perfume.gender] || perfume.gender}
             {perfume.year ? ` • ${perfume.year}` : ""}
             {perfume.dominant_season
@@ -96,7 +96,7 @@ export function PerfumeCard({ perfume }: PerfumeCardProps) {
                 const color = getAccordColor(acc);
                 return (
                   <div key={acc} className="flex items-center gap-2">
-                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.10]">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -105,7 +105,7 @@ export function PerfumeCard({ perfume }: PerfumeCardProps) {
                         }}
                       />
                     </div>
-                    <span className="w-24 truncate text-right text-[10px] capitalize text-slate-300/90">
+                    <span className="w-28 truncate text-right text-[11px] font-medium capitalize text-slate-200">
                       {translateAccordFr(acc)}
                     </span>
                   </div>
@@ -117,7 +117,7 @@ export function PerfumeCard({ perfume }: PerfumeCardProps) {
       </div>
 
       {/* Bottom metrics bar */}
-      <div className="tabular-nums flex items-center justify-between border-t border-white/[0.08] pt-3 text-[11px] text-slate-300">
+      <div className="tabular-nums flex items-center justify-between border-t border-white/[0.10] pt-3 text-xs font-medium text-slate-200">
         <span className="inline-flex items-center gap-1" title="Note communauté">
           <Star className="h-3.5 w-3.5 text-amber-400" />
           <span className="font-medium text-white">
