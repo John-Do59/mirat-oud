@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { Clock, Moon, Sparkles, Sun, Wind } from "lucide-react";
+import { Clock, Sparkles, Wind } from "lucide-react";
 import type { PerformancePredictResponse, ShapDriver } from "@/lib/types";
 import { SEASON_LABELS_FR } from "@/lib/olfactory";
 import { GlassCard } from "./GlassCard";
+import { SeasonalityBars } from "./SeasonalityBars";
 
 interface ShapExplainabilityPanelProps {
   prediction: PerformancePredictResponse;
@@ -58,13 +59,6 @@ export function ShapExplainabilityPanel({ prediction }: ShapExplainabilityPanelP
   const lonPct = Math.round(((prediction.longevity.score - 1) / 4) * 100);
   const silPct = Math.round(((prediction.sillage.score - 1) / 3) * 100);
   const sea = prediction.seasonality;
-
-  const seasons = [
-    { key: "winter", label: "Hiver", pct: sea.winter_pct, color: "from-sky-400 to-indigo-400" },
-    { key: "spring", label: "Printemps", pct: sea.spring_pct, color: "from-emerald-400 to-teal-300" },
-    { key: "summer", label: "Été", pct: sea.summer_pct, color: "from-amber-300 to-yellow-200" },
-    { key: "autumn", label: "Automne", pct: sea.autumn_pct, color: "from-orange-500 to-amber-400" },
-  ];
 
   return (
     <GlassCard padding="lg" className="space-y-6">
@@ -137,34 +131,22 @@ export function ShapExplainabilityPanel({ prediction }: ShapExplainabilityPanelP
 
         {/* Dominant Season + Day/Night */}
         <div className="glass-capsule rounded-2xl p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-medium text-slate-300">Saison idéale</span>
             <span className="rounded-full border border-amber-300/30 bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-100">
               {SEASON_LABELS_FR[sea.dominant_season] || sea.dominant_season}
             </span>
           </div>
-          <div className="mt-3 space-y-1.5">
-            {seasons.map((s) => (
-              <div key={s.key} className="flex items-center gap-2 text-[11px]">
-                <span className="w-16 text-slate-300">{s.label}</span>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className={`h-full rounded-full bg-gradient-to-r ${s.color}`}
-                    style={{ width: `${Math.max(4, s.pct)}%` }}
-                  />
-                </div>
-                <span className="w-9 text-right font-mono text-slate-300">{s.pct.toFixed(0)}%</span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-slate-300">
-            <span className="inline-flex items-center gap-1">
-              <Sun className="h-3.5 w-3.5 text-amber-300" /> Jour {sea.day_pct.toFixed(0)}%
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Moon className="h-3.5 w-3.5 text-indigo-300" /> Nuit {sea.night_pct.toFixed(0)}%
-            </span>
-          </div>
+          <SeasonalityBars
+            winterPct={sea.winter_pct}
+            springPct={sea.spring_pct}
+            summerPct={sea.summer_pct}
+            autumnPct={sea.autumn_pct}
+            dayPct={sea.day_pct}
+            nightPct={sea.night_pct}
+            compact
+            showDayNightBar={false}
+          />
         </div>
       </div>
 
