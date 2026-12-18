@@ -28,10 +28,10 @@ import {
   CONCENTRATION_FILTER_OPTIONS,
   CONCENTRATION_LABELS,
   OLFACTORY_FAMILY_LIST,
-  OLFACTORY_THEMES,
   getAccordColor,
   getOlfactoryTheme,
 } from "@/lib/olfactory";
+import { PerfumeSuggestionsDropdown } from "@/components/glass/PerfumeSuggestionsDropdown";
 import {
   getNotesCatalog,
   getOrientalDupes,
@@ -552,7 +552,7 @@ export function PredictorClient() {
             )}
           </div>
 
-          <div className="relative">
+          <div className="relative z-30">
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-amber-300/80" />
             <input
               type="search"
@@ -586,70 +586,17 @@ export function PredictorClient() {
             />
 
             {refOpen && !selectedRef && refQuery.trim().length >= 2 && (
-              <div className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-2">
-                {refSearching && refSuggestions.length === 0 ? (
-                  <p className="flex items-center gap-2 px-4 py-3 text-xs text-slate-300">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-300" />
-                    Recherche dans les 140 228 fragrances…
-                  </p>
-                ) : refSuggestions.length === 0 ? (
-                  <p className="px-4 py-3 text-xs text-slate-400">
-                    Aucune référence trouvée pour « {refQuery.trim()} ». Essayez un nom ou une maison.
-                  </p>
-                ) : (
-                  <ul className="divide-y divide-white/[0.07]">
-                    {refSuggestions.map((item, idx) => {
-                      const famTheme = OLFACTORY_THEMES[item.olfactory_family];
-                      const isHighlighted = idx === refActiveIdx;
-                      return (
-                        <li
-                          key={item.perfume_id}
-                          onMouseEnter={() => setRefActiveIdx(idx)}
-                          className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors ${
-                            isHighlighted ? "bg-amber-400/15" : "hover:bg-white/[0.08]"
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              handleSelectReference(item);
-                            }}
-                            className="min-w-0 flex-1 text-left cursor-pointer"
-                          >
-                            <p className="font-display text-lg font-medium text-white truncate">
-                              {item.name}
-                            </p>
-                            <p className="text-xs text-slate-400 truncate">
-                              {item.brand} {item.year ? `• ${item.year}` : ""}
-                            </p>
-                          </button>
-                          <span
-                            className="hidden sm:inline-block shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-medium"
-                            style={{
-                              backgroundColor: famTheme.badgeBg,
-                              border: `1px solid ${famTheme.badgeBorder}`,
-                              color: famTheme.badgeText,
-                            }}
-                          >
-                            {famTheme.labelFr}
-                          </span>
-                          <button
-                            type="button"
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              handleSelectReference(item);
-                            }}
-                            className="shrink-0 rounded-full border border-amber-300/45 bg-amber-400/20 px-3 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-400/30 cursor-pointer"
-                          >
-                            Charger &amp; Estimer
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
+              <PerfumeSuggestionsDropdown
+                items={refSuggestions}
+                loading={refSearching}
+                loadingLabel="Recherche dans les 140 237 fragrances…"
+                emptyMessage={`Aucune référence trouvée pour « ${refQuery.trim()} ». Essayez un nom ou une maison.`}
+                mode="select"
+                actionLabel="Charger & Estimer"
+                activeIndex={refActiveIdx}
+                onActiveIndexChange={setRefActiveIdx}
+                onSelect={handleSelectReference}
+              />
             )}
           </div>
 

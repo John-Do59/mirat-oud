@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Filter, RotateCcw, Search, Sparkles } from "lucide-react";
 import type {
@@ -14,12 +13,12 @@ import {
   CONCENTRATION_FILTER_OPTIONS,
   CONCENTRATION_LABELS,
   OLFACTORY_FAMILY_LIST,
-  OLFACTORY_THEMES,
 } from "@/lib/olfactory";
 import { searchPerfumes } from "@/lib/api";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { PerfumeCard } from "@/components/glass/PerfumeCard";
+import { PerfumeSuggestionsDropdown } from "@/components/glass/PerfumeSuggestionsDropdown";
 
 const PAGE_SIZE = 18;
 
@@ -184,7 +183,7 @@ export function ExplorerClient() {
         {/* Liquid Glass Filter Panel */}
         <GlassCard padding="md" className="relative z-30 mb-8 space-y-5 overflow-visible">
           {/* Row 1: Search + Brand + Sort */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div className="relative z-30 grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="relative md:col-span-6">
               <label htmlFor="explorer-search" className="sr-only">
                 Rechercher un parfum
@@ -210,46 +209,11 @@ export function ExplorerClient() {
               />
 
               {showSuggestions && query.trim().length >= 2 && suggestions.length > 0 && (
-                <div className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-2">
-                  <ul className="divide-y divide-white/[0.06]">
-                    {suggestions.map((item) => {
-                      const famTheme = OLFACTORY_THEMES[item.olfactory_family];
-                      return (
-                        <li
-                          key={item.perfume_id}
-                          className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 hover:bg-white/[0.07] transition-colors"
-                        >
-                          <Link href={`/parfum/${item.perfume_id}`} className="min-w-0 flex-1">
-                            <p className="font-display text-lg font-medium text-white truncate">
-                              {item.name}
-                            </p>
-                            <p className="text-xs text-slate-400 truncate">
-                              {item.brand} {item.year ? `• ${item.year}` : ""}
-                            </p>
-                          </Link>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span
-                              className="hidden sm:inline-block rounded-full px-2 py-0.5 text-[10px] font-medium"
-                              style={{
-                                backgroundColor: famTheme.badgeBg,
-                                border: `1px solid ${famTheme.badgeBorder}`,
-                                color: famTheme.badgeText,
-                              }}
-                            >
-                              {famTheme.labelFr}
-                            </span>
-                            <Link
-                              href={`/parfum/${item.perfume_id}#dupes-orientaux`}
-                              className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-400/25 transition-colors"
-                            >
-                              Dupes →
-                            </Link>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
+                <PerfumeSuggestionsDropdown
+                  items={suggestions}
+                  mode="link"
+                  onSelect={() => setShowSuggestions(false)}
+                />
               )}
             </div>
 
