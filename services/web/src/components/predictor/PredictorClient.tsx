@@ -641,7 +641,7 @@ export function PredictorClient() {
                           {CONCENTRATION_LABELS[d.concentration_type]?.short || "EDP"}
                         </p>
                       </div>
-                      <DupeMatchRing similarityScore={d.similarity_score} size={48} />
+                      <DupeMatchRing similarityScore={d.similarity_score} size={54} />
                     </Link>
                   ))}
                 </div>
