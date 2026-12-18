@@ -104,6 +104,15 @@ def _clean_float(val: Any) -> float | None:
         return None
 
 
+def _clean_pct(val: Any) -> float | None:
+    """Normalize a 0..1 DuckDB fraction (or 0..100 percentage) to a 0..100 percentage."""
+    f = _clean_float(val)
+    if f is None:
+        return None
+    pct = f * 100.0 if 0.0 <= f <= 1.0 else f
+    return round(max(0.0, min(100.0, pct)), 1)
+
+
 def _clean_int(val: Any, default: int = 0) -> int:
     if val is None:
         return default
@@ -529,13 +538,13 @@ class DuckDBCatalogRepository:
         )
 
         seasonality = SeasonProfile(
-            winter_pct=_clean_float(row[28]),
-            spring_pct=_clean_float(row[29]),
-            summer_pct=_clean_float(row[30]),
-            autumn_pct=_clean_float(row[31]),
+            winter_pct=_clean_pct(row[28]),
+            spring_pct=_clean_pct(row[29]),
+            summer_pct=_clean_pct(row[30]),
+            autumn_pct=_clean_pct(row[31]),
             dominant_season=str(row[32]) if row[32] is not None else None,
-            day_pct=_clean_float(row[33]),
-            night_pct=_clean_float(row[34]),
+            day_pct=_clean_pct(row[33]),
+            night_pct=_clean_pct(row[34]),
             dominant_daypart=str(row[35]) if row[35] is not None else None,
             season_votes=_clean_int(row[36]),
         )

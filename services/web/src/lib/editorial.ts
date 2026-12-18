@@ -195,29 +195,48 @@ export function getWearingGuide(perfume: PerfumeDetail): WearingGuide {
     else valueLabel = "Positionnement luxe / collector";
   }
 
+  // Defensively handle both 0..1 fractions (legacy/cached) and 0..100 percentages at group level
+  const rawSeasons = [sea.winter_pct, sea.spring_pct, sea.summer_pct, sea.autumn_pct].filter(
+    (v): v is number => v !== null && !Number.isNaN(v)
+  );
+  const seasonsAreFractions = rawSeasons.length > 0 && Math.max(...rawSeasons) <= 1;
+  const toSeasonPct = (val: number | null, fallback: number): number => {
+    if (val === null || Number.isNaN(val)) return fallback;
+    return Math.max(0, Math.min(100, seasonsAreFractions ? val * 100 : val));
+  };
+
+  const rawDayNight = [sea.day_pct, sea.night_pct].filter(
+    (v): v is number => v !== null && !Number.isNaN(v)
+  );
+  const dayNightAreFractions = rawDayNight.length > 0 && Math.max(...rawDayNight) <= 1;
+  const toDayNightPct = (val: number | null, fallback: number): number => {
+    if (val === null || Number.isNaN(val)) return fallback;
+    return Math.max(0, Math.min(100, dayNightAreFractions ? val * 100 : val));
+  };
+
   const seasonBars = [
     {
       key: "winter",
       label: SEASON_LABELS_FR.winter,
-      pct: sea.winter_pct ?? 25,
+      pct: toSeasonPct(sea.winter_pct, 25),
       gradient: "from-sky-400 to-indigo-400",
     },
     {
       key: "spring",
       label: SEASON_LABELS_FR.spring,
-      pct: sea.spring_pct ?? 25,
+      pct: toSeasonPct(sea.spring_pct, 25),
       gradient: "from-emerald-400 to-teal-300",
     },
     {
       key: "summer",
       label: SEASON_LABELS_FR.summer,
-      pct: sea.summer_pct ?? 25,
+      pct: toSeasonPct(sea.summer_pct, 25),
       gradient: "from-amber-300 to-yellow-200",
     },
     {
       key: "autumn",
       label: SEASON_LABELS_FR.autumn,
-      pct: sea.autumn_pct ?? 25,
+      pct: toSeasonPct(sea.autumn_pct, 25),
       gradient: "from-orange-500 to-amber-400",
     },
   ];
@@ -229,8 +248,8 @@ export function getWearingGuide(perfume: PerfumeDetail): WearingGuide {
     valueLabel,
     valueScore: pv,
     seasonBars,
-    dayPct: sea.day_pct ?? 50,
-    nightPct: sea.night_pct ?? 50,
+    dayPct: toDayNightPct(sea.day_pct, 50),
+    nightPct: toDayNightPct(sea.night_pct, 50),
   };
 }
 
