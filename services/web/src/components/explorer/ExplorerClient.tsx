@@ -184,7 +184,7 @@ export function ExplorerClient() {
         {/* Liquid Glass Filter Panel */}
         <GlassCard padding="md" className="relative z-30 mb-8 space-y-5 overflow-visible">
           {/* Row 1: Search + Brand + Sort */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div className="relative z-30 grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="relative md:col-span-6">
               <label htmlFor="explorer-search" className="sr-only">
                 Rechercher un parfum
@@ -210,7 +210,7 @@ export function ExplorerClient() {
               />
 
               {showSuggestions && query.trim().length >= 2 && suggestions.length > 0 && (
-                <div className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-2">
+                <div className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 max-h-[420px] overflow-y-auto rounded-2xl p-2">
                   <ul className="divide-y divide-white/[0.06]">
                     {suggestions.map((item) => {
                       const famTheme = OLFACTORY_THEMES[item.olfactory_family];
@@ -219,7 +219,11 @@ export function ExplorerClient() {
                           key={item.perfume_id}
                           className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 hover:bg-white/[0.07] transition-colors"
                         >
-                          <Link href={`/parfum/${item.perfume_id}`} className="min-w-0 flex-1">
+                          <Link
+                            href={`/parfum/${item.perfume_id}`}
+                            onClick={() => setShowSuggestions(false)}
+                            className="min-w-0 flex-1"
+                          >
                             <p className="font-display text-lg font-medium text-white truncate">
                               {item.name}
                             </p>

@@ -318,7 +318,7 @@ export function HomeInteractive({
             </div>
 
             {/* Live Instant Search Bar (Try the SaaS immediately) */}
-            <div className="relative pt-2 max-w-xl">
+            <div className="relative z-30 pt-2 max-w-xl">
               <form onSubmit={handleSearchSubmit} className="relative">
                 <label htmlFor="hero-search" className="sr-only">
                   Testez immédiatement : recherchez un parfum de référence ou une maison
@@ -343,7 +343,7 @@ export function HomeInteractive({
 
               {/* Live Instant Suggestions Dropdown */}
               {(suggestions.length > 0 || searching) && query.trim().length >= 2 && (
-                <div className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-2">
+                <div className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 max-h-[420px] overflow-y-auto rounded-2xl p-2">
                   {searching && suggestions.length === 0 ? (
                     <p className="px-4 py-3 text-xs text-slate-400">Recherche olfactive…</p>
                   ) : (

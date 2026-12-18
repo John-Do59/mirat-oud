@@ -552,7 +552,7 @@ export function PredictorClient() {
             )}
           </div>
 
-          <div className="relative">
+          <div className="relative z-30">
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-amber-300/80" />
             <input
               type="search"
@@ -586,7 +586,7 @@ export function PredictorClient() {
             />
 
             {refOpen && !selectedRef && refQuery.trim().length >= 2 && (
-              <div className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-2">
+              <div className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 max-h-[420px] overflow-y-auto rounded-2xl p-2">
                 {refSearching && refSuggestions.length === 0 ? (
                   <p className="flex items-center gap-2 px-4 py-3 text-xs text-slate-300">
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-300" />
