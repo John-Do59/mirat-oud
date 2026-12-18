@@ -115,3 +115,14 @@ def test_cors_middleware_avoids_wildcard_methods_and_headers() -> None:
     assert cors_mw is not None
     assert "*" not in cors_mw.kwargs.get("allow_methods", [])
     assert "*" not in cors_mw.kwargs.get("allow_headers", [])
+
+
+def test_clean_pct_normalizes_duckdb_fractions_to_percentages() -> None:
+    from app.services.catalog_repo import _clean_pct
+
+    assert _clean_pct(0.4776) == 47.8
+    assert _clean_pct(0.6948) == 69.5
+    assert _clean_pct(0.0) == 0.0
+    assert _clean_pct(1.0) == 100.0
+    assert _clean_pct(47.8) == 47.8
+    assert _clean_pct(None) is None
