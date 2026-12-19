@@ -37,6 +37,7 @@ class MLHealthResponse(BaseModel):
     similarity_ready: bool
     reranker_ready: bool = False
     performance_ready: bool
+    layering_ready: bool = False
     duckdb_ready: bool
     redis_connected: bool
     oriental_candidates_count: int
@@ -180,3 +181,126 @@ class PerformancePredictResponse(BaseModel):
     seasonality: SeasonalityPrediction
     inference_ms: float
     cached: bool = False
+
+
+# ============================================================================
+# Model 3: Unsupervised NPMI Oriental Layering Simulator + CatBoost/SHAP
+# ============================================================================
+
+LayeringVerdict = Literal[
+    "Accord Royal",
+    "Synergie Équilibrée",
+    "Mariage Audacieux",
+    "Doublon Redondant",
+    "Association Risquée",
+]
+
+
+class LayeringSimulateRequest(BaseModel):
+    base_perfume_id: str = Field(..., min_length=1, description="First-layer (Base) perfume_id.")
+    top_perfume_id: str = Field(..., min_length=1, description="Second-layer (Top) perfume_id.")
+    base_ratio: float = Field(
+        default=0.6,
+        ge=0.25,
+        le=0.80,
+        description="Proportion of Base layer in merged olfactory formula (0.25..0.80).",
+    )
+    top_shap_drivers: int = Field(default=8, ge=3, le=16)
+
+
+class LayeringPerfumeBrief(BaseModel):
+    perfume_id: str
+    name: str
+    brand: str
+    olfactory_family: OlfactoryFamily
+    concentration_type: ConcentrationType = "unknown"
+    is_oriental_house: bool = False
+    mean_volatility: float
+    longevity_score: float | None = None
+    sillage_score: float | None = None
+
+
+class LayeringNoteBridge(BaseModel):
+    canonical_id: str
+    label_fr: str
+    facet_fr: str
+    olfactory_family: OlfactoryFamily
+    orb_color_hex: str
+    asset_path: str | None = None
+    volatility_score: float
+
+
+class LayeringPairInsight(BaseModel):
+    base_note_id: str
+    base_note_fr: str
+    top_note_id: str
+    top_note_fr: str
+    npmi: float
+
+
+class LayeringScoreBreakdown(BaseModel):
+    synergy_npmi: float = Field(..., ge=0.0, le=100.0)
+    bridge_notes: float = Field(..., ge=0.0, le=100.0)
+    volatility_architecture: float = Field(..., ge=0.0, le=100.0)
+    anti_redundancy: float = Field(..., ge=0.0, le=100.0)
+
+
+class LayeringRitual(BaseModel):
+    should_swap_order: bool = False
+    swap_reason_fr: str | None = None
+    base_dosage_fr: str
+    top_dosage_fr: str
+    steps_fr: list[str]
+
+
+class LayeringSimulateResponse(BaseModel):
+    base_perfume: LayeringPerfumeBrief
+    top_perfume: LayeringPerfumeBrief
+    base_ratio: float
+    harmony_score: float = Field(..., ge=0.0, le=100.0)
+    verdict: LayeringVerdict
+    verdict_summary_fr: str
+    breakdown: LayeringScoreBreakdown
+    bridge_notes: list[LayeringNoteBridge] = Field(default_factory=list)
+    synergy_pairs: list[LayeringPairInsight] = Field(default_factory=list)
+    conflict_pairs: list[LayeringPairInsight] = Field(default_factory=list)
+    warnings_fr: list[str] = Field(default_factory=list)
+    ritual: LayeringRitual
+    combined_prediction: PerformancePredictResponse
+    longevity_delta_vs_base: float | None = None
+    longevity_delta_vs_top: float | None = None
+    sillage_delta_vs_base: float | None = None
+    sillage_delta_vs_top: float | None = None
+    model_version: str
+    corpus_size: int
+    inference_ms: float
+
+
+class LayeringPartnerItem(BaseModel):
+    perfume_id: str
+    slug: str
+    name: str
+    brand: str
+    year: int | None = None
+    gender: str
+    concentration_type: ConcentrationType = "unknown"
+    olfactory_family: OlfactoryFamily
+    harmony_score: float = Field(..., ge=0.0, le=100.0)
+    verdict: LayeringVerdict
+    recommended_role: Literal["base", "top"]
+    bridge_notes_fr: list[str] = Field(default_factory=list)
+    top_synergy_fr: str | None = None
+    rating_score: float | None = None
+    longevity_score: float | None = None
+    sillage_score: float | None = None
+    price_per_100ml_eur: float | None = None
+    price_confidence: PriceConfidence = "none"
+
+
+class LayeringSuggestionsResponse(BaseModel):
+    reference_perfume_id: str
+    reference_name: str
+    reference_brand: str
+    partners: list[LayeringPartnerItem]
+    total_candidates_scanned: int
+    inference_ms: float
