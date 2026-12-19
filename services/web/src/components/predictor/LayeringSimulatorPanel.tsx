@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeftRight,
+  Bookmark,
+  BookmarkCheck,
   CheckCircle2,
   Droplets,
   Layers,
@@ -245,6 +247,9 @@ export function LayeringSimulatorPanel({ initialBaseId }: LayeringSimulatorPanel
   const [result, setResult] = useState<LayeringSimulateResponse | null>(null);
   const [simulating, setSimulating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [savingLayering, setSavingLayering] = useState(false);
+  const [savedLayeringHash, setSavedLayeringHash] = useState<string | null>(null);
+  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
   const loadPerfumeSummaryById = useCallback(async (perfumeId: string): Promise<PerfumeSummary | null> => {
     const detail = await getPerfumeDetail(perfumeId);
@@ -312,6 +317,7 @@ export function LayeringSimulatorPanel({ initialBaseId }: LayeringSimulatorPanel
   async function runSimulation(bId: string, tId: string, ratioPct = baseRatio) {
     setSimulating(true);
     setError(null);
+    setSaveFeedback(null);
     try {
       let accessToken: string | null = null;
       if (isSupabaseConfigured()) {
@@ -338,6 +344,82 @@ export function LayeringSimulatorPanel({ initialBaseId }: LayeringSimulatorPanel
       }
     } finally {
       setSimulating(false);
+    }
+  }
+
+  const currentLayeringHash = result
+    ? `layering:${result.base_perfume.perfume_id}:${result.top_perfume.perfume_id}:${Math.round(result.base_ratio * 100)}`
+    : null;
+  const isCurrentLayeringSaved = Boolean(
+    currentLayeringHash && savedLayeringHash === currentLayeringHash
+  );
+
+  async function handleSaveLayering() {
+    if (!result || !currentLayeringHash || !isSupabaseConfigured()) return;
+    setSavingLayering(true);
+    setSaveFeedback(null);
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        setSaveFeedback("Connectez-vous pour enregistrer ce layering dans votre Garde-Robe.");
+        return;
+      }
+
+      const ratioPct = Math.round(result.base_ratio * 100);
+      const formulaLabel = `Layering · ${result.base_perfume.name} × ${result.top_perfume.name} (${Math.round(result.harmony_score)}%)`.slice(
+        0,
+        120
+      );
+      const bridgeNoteNames = result.bridge_notes.map((n) => n.label_fr).slice(0, 6);
+      const synergyBaseNotes = Array.from(
+        new Set(result.synergy_pairs.map((p) => p.base_note_fr))
+      ).slice(0, 6);
+      const synergyTopNotes = Array.from(
+        new Set(result.synergy_pairs.map((p) => p.top_note_fr))
+      ).slice(0, 6);
+
+      const lonScore = Math.min(5, Math.max(1, Number(result.combined_prediction.longevity.score.toFixed(2))));
+      const silScore = Math.min(4, Math.max(1, Number(result.combined_prediction.sillage.score.toFixed(2))));
+
+      const { error: saveErr } = await supabase.from("saved_predictions").upsert(
+        {
+          user_id: user.id,
+          formula_hash: currentLayeringHash,
+          formula_label: formulaLabel,
+          olfactory_family: result.base_perfume.olfactory_family,
+          concentration_type: result.base_perfume.concentration_type,
+          gender: "unisex",
+          top_notes: synergyTopNotes,
+          middle_notes: bridgeNoteNames,
+          base_notes: synergyBaseNotes,
+          accords: {
+            harmony_score: Math.round(result.harmony_score),
+            base_ratio_pct: ratioPct,
+          },
+          longevity_score: lonScore,
+          longevity_label: result.combined_prediction.longevity.label,
+          sillage_score: silScore,
+          sillage_label: result.combined_prediction.sillage.label,
+          dominant_season: result.combined_prediction.seasonality.dominant_season,
+          dominant_daypart: result.combined_prediction.seasonality.dominant_daypart,
+          created_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,formula_hash" }
+      );
+
+      if (saveErr) {
+        setSaveFeedback("Impossible d'enregistrer ce layering pour le moment.");
+      } else {
+        setSavedLayeringHash(currentLayeringHash);
+        setSaveFeedback("Layering enregistré dans l'onglet Prédictions IA de votre Garde-Robe.");
+      }
+    } catch {
+      setSaveFeedback("Impossible d'enregistrer ce layering pour le moment.");
+    } finally {
+      setSavingLayering(false);
     }
   }
 
@@ -636,7 +718,43 @@ export function LayeringSimulatorPanel({ initialBaseId }: LayeringSimulatorPanel
                     <p className="mt-1 text-xs text-slate-300">{result.verdict_summary_fr}</p>
                   </div>
                 </div>
+
+                {isSupabaseConfigured() && (
+                  <button
+                    type="button"
+                    disabled={savingLayering}
+                    onClick={handleSaveLayering}
+                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                      isCurrentLayeringSaved
+                        ? "border-emerald-400/45 bg-emerald-500/18 text-emerald-100"
+                        : "border-amber-300/40 bg-amber-400/14 text-amber-100 hover:bg-amber-400/24"
+                    }`}
+                  >
+                    {savingLayering ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : isCurrentLayeringSaved ? (
+                      <BookmarkCheck className="h-3.5 w-3.5" />
+                    ) : (
+                      <Bookmark className="h-3.5 w-3.5" />
+                    )}
+                    {isCurrentLayeringSaved ? "Layering sauvegardé" : "Sauvegarder ce layering"}
+                  </button>
+                )}
               </div>
+
+              {saveFeedback && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/12 px-4 py-2.5 text-xs text-emerald-100">
+                  <span>{saveFeedback}</span>
+                  {isCurrentLayeringSaved && (
+                    <Link
+                      href="/garde-robe?tab=predictions"
+                      className="font-semibold text-amber-200 underline underline-offset-2 hover:text-amber-100"
+                    >
+                      Voir ma Garde-Robe →
+                    </Link>
+                  )}
+                </div>
+              )}
 
               {/* 4 Transparent Sub-Scores */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 tabular-nums">

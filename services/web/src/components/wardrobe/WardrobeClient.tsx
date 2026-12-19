@@ -585,6 +585,11 @@ export function WardrobeClient({
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
+                            {pred.formula_hash.startsWith("layering:") && (
+                              <span className="inline-block rounded-full border border-amber-300/45 bg-amber-400/18 px-2.5 py-0.5 text-[10px] font-semibold text-amber-100">
+                                Layering Oriental
+                              </span>
+                            )}
                             <span
                               className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
                               style={{
@@ -672,7 +677,7 @@ export function WardrobeClient({
                 <FlaskConical className="h-7 w-7 text-amber-300 mx-auto" />
                 <h2 className="text-lg font-semibold text-white">Aucune prédiction IA enregistrée</h2>
                 <p className="text-sm text-slate-400 max-w-md mx-auto">
-                  Lancez une estimation de tenue, sillage et saisonnalité dans le Studio Prédictif IA : elle sera sauvegardée automatiquement ici.
+                  Lancez une estimation dans le Studio Prédictif IA ou sauvegardez un duo depuis le Simulateur de Layering Oriental pour le retrouver ici.
                 </p>
                 <Link
                   href="/predicteur"
