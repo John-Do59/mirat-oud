@@ -1,5 +1,5 @@
 import type { PerfumeDetail } from "./types";
-import { CONCENTRATION_LABELS, SEASON_LABELS_FR, getOlfactoryTheme } from "./olfactory";
+import { CONCENTRATION_LABELS, getOlfactoryTheme } from "./olfactory";
 
 const ACCORD_FR_MAP: Record<string, string> = {
   oud: "oud résineux",
@@ -144,7 +144,10 @@ export interface WearingGuide {
   presenceLabel: string;
   valueLabel: string | null;
   valueScore: number | null;
-  seasonBars: { key: string; label: string; pct: number; gradient: string }[];
+  winterPct: number;
+  springPct: number;
+  summerPct: number;
+  autumnPct: number;
   dayPct: number;
   nightPct: number;
 }
@@ -214,40 +217,16 @@ export function getWearingGuide(perfume: PerfumeDetail): WearingGuide {
     return Math.max(0, Math.min(100, dayNightAreFractions ? val * 100 : val));
   };
 
-  const seasonBars = [
-    {
-      key: "winter",
-      label: SEASON_LABELS_FR.winter,
-      pct: toSeasonPct(sea.winter_pct, 25),
-      gradient: "from-sky-400 to-indigo-400",
-    },
-    {
-      key: "spring",
-      label: SEASON_LABELS_FR.spring,
-      pct: toSeasonPct(sea.spring_pct, 25),
-      gradient: "from-emerald-400 to-teal-300",
-    },
-    {
-      key: "summer",
-      label: SEASON_LABELS_FR.summer,
-      pct: toSeasonPct(sea.summer_pct, 25),
-      gradient: "from-amber-300 to-yellow-200",
-    },
-    {
-      key: "autumn",
-      label: SEASON_LABELS_FR.autumn,
-      pct: toSeasonPct(sea.autumn_pct, 25),
-      gradient: "from-orange-500 to-amber-400",
-    },
-  ];
-
   return {
     occasionTitle,
     occasionSubtitle,
     presenceLabel,
     valueLabel,
     valueScore: pv,
-    seasonBars,
+    winterPct: toSeasonPct(sea.winter_pct, 25),
+    springPct: toSeasonPct(sea.spring_pct, 25),
+    summerPct: toSeasonPct(sea.summer_pct, 25),
+    autumnPct: toSeasonPct(sea.autumn_pct, 25),
     dayPct: toDayNightPct(sea.day_pct, 50),
     nightPct: toDayNightPct(sea.night_pct, 50),
   };

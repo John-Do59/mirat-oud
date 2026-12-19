@@ -17,10 +17,8 @@ import {
   GitCompareArrows,
   Heart,
   Loader2,
-  Moon,
   Sparkles,
   Star,
-  Sun,
   TrendingUp,
   Wind,
 } from "lucide-react";
@@ -51,6 +49,7 @@ import { GlassCard } from "@/components/glass/GlassCard";
 import { BottleSilhouette } from "@/components/glass/BottleSilhouette";
 import { NoteCapsule } from "@/components/glass/NoteCapsule";
 import { DupeMatchRing } from "@/components/glass/DupeMatchRing";
+import { SeasonalityBars } from "@/components/glass/SeasonalityBars";
 import { ShapExplainabilityPanel } from "@/components/glass/ShapExplainabilityPanel";
 
 interface PerfumeDetailClientProps {
@@ -660,46 +659,14 @@ export function PerfumeDetailClient({
               <p className="mt-1 text-xs text-slate-300">{wearingGuide.occasionSubtitle}</p>
             </div>
 
-            <div className="space-y-2.5 pt-1 tabular-nums">
-              {wearingGuide.seasonBars.map((s) => (
-                <div key={s.key} className="flex items-center gap-3 text-xs">
-                  <span className="w-20 text-slate-300">{s.label}</span>
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
-                    <div
-                      className={`h-full rounded-full bg-gradient-to-r ${s.gradient}`}
-                      style={{ width: `${Math.max(6, Math.min(100, s.pct))}%` }}
-                    />
-                  </div>
-                  <span className="w-9 text-right text-[11px] text-slate-400">
-                    {Math.round(s.pct)}%
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Day vs Night balance bar */}
-            <div className="space-y-1.5 border-t border-white/10 pt-3 tabular-nums">
-              <div className="flex items-center justify-between text-xs text-slate-300">
-                <span className="inline-flex items-center gap-1.5">
-                  <Sun className="h-3.5 w-3.5 text-amber-300" />
-                  Jour {Math.round(wearingGuide.dayPct)}%
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  Nuit {Math.round(wearingGuide.nightPct)}%
-                  <Moon className="h-3.5 w-3.5 text-indigo-300" />
-                </span>
-              </div>
-              <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                <div
-                  className="bg-gradient-to-r from-amber-300 to-amber-500"
-                  style={{ width: `${Math.max(5, Math.min(95, wearingGuide.dayPct))}%` }}
-                />
-                <div
-                  className="bg-gradient-to-r from-indigo-500 to-violet-400"
-                  style={{ width: `${Math.max(5, Math.min(95, wearingGuide.nightPct))}%` }}
-                />
-              </div>
-            </div>
+            <SeasonalityBars
+              winterPct={wearingGuide.winterPct}
+              springPct={wearingGuide.springPct}
+              summerPct={wearingGuide.summerPct}
+              autumnPct={wearingGuide.autumnPct}
+              dayPct={wearingGuide.dayPct}
+              nightPct={wearingGuide.nightPct}
+            />
           </GlassCard>
         </div>
 
