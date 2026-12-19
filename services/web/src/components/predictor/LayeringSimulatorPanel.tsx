@@ -47,20 +47,20 @@ const VERDICT_BADGE_STYLES: Record<string, string> = {
 
 const QUICK_DUOS = [
   {
-    label: "Khamrah × Black Saffron",
-    subtitle: "Gourmand Épicé + Safran & Oud",
+    label: "Khamrah × Aventus",
+    subtitle: "Gourmand Épicé + Frais Boisé",
     baseId: "75805",
-    topId: "84109",
-  },
-  {
-    label: "Aventus × Althaïr",
-    subtitle: "Frais Boisé + Vanille Bourbon",
-    baseId: "84109",
     topId: "9828",
   },
   {
-    label: "BR540 × Liquid Brun",
-    subtitle: "Ambré Boisé + Praline Vanillée",
+    label: "Althaïr × BR540",
+    subtitle: "Vanille Bourbon + Ambre Boisé",
+    baseId: "84109",
+    topId: "33519",
+  },
+  {
+    label: "Liquid Brun × BR540",
+    subtitle: "Praline Vanillée + Safran Ambré",
     baseId: "94713",
     topId: "33519",
   },
@@ -329,8 +329,13 @@ export function LayeringSimulatorPanel({ initialBaseId }: LayeringSimulatorPanel
         accessToken
       );
       setResult(res);
-    } catch {
-      setError("Impossible de simuler ce layering pour le moment. Vérifiez votre connexion ou réessayez.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.includes("401") || msg.includes("403")) {
+        setError("Votre session a expiré. Veuillez vous reconnecter pour lancer une simulation de layering.");
+      } else {
+        setError("Impossible de simuler ce layering pour le moment. Vérifiez votre connexion ou réessayez.");
+      }
     } finally {
       setSimulating(false);
     }
