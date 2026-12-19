@@ -13,7 +13,7 @@ MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from train_layering_affinity import compute_npmi_matrix  # noqa: E402
+from train_layering_affinity import benchmark_layering_models, compute_npmi_matrix  # noqa: E402
 
 
 def test_compute_npmi_matrix_positive_synergy_and_negative_clash() -> None:
@@ -60,3 +60,42 @@ def test_trained_layering_artifact_integrity_when_present() -> None:
     # Classic Oriental perfumery pair Oud x Saffron must show strong positive NPMI
     assert note_npmi["oud"]["saffron"] > 0.25
     assert note_npmi["incense"]["myrrh"] > 0.15
+
+
+def test_benchmark_layering_models_compares_all_5_candidates_ci_safe() -> None:
+    """Verify the Zero-Leakage 5-model benchmark runs cleanly and ranks all 5 families."""
+    vocab = ["oud", "amber", "vanilla", "saffron", "rose", "citrus", "marine", "mint"]
+    vol = {
+        "oud": 0.12,
+        "amber": 0.18,
+        "vanilla": 0.22,
+        "rose": 0.52,
+        "saffron": 0.60,
+        "citrus": 0.85,
+        "marine": 0.88,
+        "mint": 0.90,
+    }
+    baskets = (
+        [(["oud", "amber", "saffron", "rose"], 4.4)] * 50
+        + [(["vanilla", "amber", "rose", "saffron"], 4.3)] * 50
+        + [(["citrus", "marine", "mint", "rose"], 4.2)] * 50
+        + [(["oud", "vanilla", "saffron", "amber"], 4.5)] * 50
+    )
+    bm = benchmark_layering_models(
+        baskets,
+        vocab,
+        vol,
+        test_ratio=0.25,
+        negatives_per_positive=3,
+        max_test_queries=40,
+    )
+    assert len(bm["leaderboard"]) == 5
+    model_names = {r["model"] for r in bm["leaderboard"]}
+    assert model_names == {
+        "Jaccard_Cooccurrence",
+        "TFIDF_Cosine",
+        "TruncatedSVD_k12",
+        "Smoothed_NPMI",
+        "Hybrid_NPMI_SVD",
+    }
+    assert bm["champion_metrics"]["roc_auc"] > 0.55
