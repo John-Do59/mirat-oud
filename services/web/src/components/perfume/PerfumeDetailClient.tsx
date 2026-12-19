@@ -16,6 +16,7 @@ import {
   Filter,
   GitCompareArrows,
   Heart,
+  Layers,
   Loader2,
   Sparkles,
   Star,
@@ -583,13 +584,22 @@ export function PerfumeDetailClient({
                   </button>
                 )}
 
-                <a
-                  href="#dupes-orientaux"
-                  className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-100 hover:border-amber-300/45 hover:text-amber-200 transition-colors"
-                >
-                  <GitCompareArrows className="h-3.5 w-3.5 text-amber-300" />
-                  Comparer les Dupes Orientaux
-                </a>
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/predicteur?tab=layering&base=${encodeURIComponent(perfume.perfume_id)}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/12 px-4 py-2 text-xs font-medium text-amber-100 hover:border-amber-300/60 hover:bg-amber-400/20 transition-colors"
+                  >
+                    <Layers className="h-3.5 w-3.5 text-amber-300" />
+                    Tester en Layering
+                  </Link>
+                  <a
+                    href="#dupes-orientaux"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-100 hover:border-amber-300/45 hover:text-amber-200 transition-colors"
+                  >
+                    <GitCompareArrows className="h-3.5 w-3.5 text-amber-300" />
+                    Comparer les Dupes Orientaux
+                  </a>
+                </div>
               </div>
 
               {saveMessage && (

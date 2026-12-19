@@ -24,6 +24,7 @@ from detect_drift import (
     load_monitoring_dataframe,
 )
 from track_mlflow import sync_all_to_mlflow
+from train_layering_affinity import train_and_export_layering_affinity
 from train_performance import train_and_export_performance
 from train_reranker import train_and_benchmark_reranker
 from train_similarity import train_and_export_similarity
@@ -77,6 +78,15 @@ def main() -> None:
 
     logger.info("=== [4/6] STAGE-2 ZERO-LEAKAGE LTR RE-RANKER (v4) ===")
     rerank_report = train_and_benchmark_reranker(top_m=args.top_m)
+
+    logger.info("=== [4B/6] UNSUPERVISED LAYERING AFFINITY MODEL (NPMI v1) ===")
+    layering_report = train_and_export_layering_affinity()
+    logger.info(
+        "Layering NPMI v1 ready on %d perfumes (%d concepts, %d accords).",
+        layering_report["corpus_size"],
+        layering_report["canonical_concepts_count"],
+        layering_report["accord_vocab_count"],
+    )
 
     logger.info("=== [5/6] FREEZE DATA DRIFT REFERENCE BASELINE (PSI + KS) ===")
     mon_df = load_monitoring_dataframe(DEFAULT_DUCKDB_PATH)

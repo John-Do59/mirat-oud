@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   FlaskConical,
   GitCompareArrows,
+  Layers,
   Loader2,
   Plus,
   RotateCcw,
@@ -32,6 +33,7 @@ import {
   getOlfactoryTheme,
 } from "@/lib/olfactory";
 import { PerfumeSuggestionsDropdown } from "@/components/glass/PerfumeSuggestionsDropdown";
+import { LayeringSimulatorPanel } from "@/components/predictor/LayeringSimulatorPanel";
 import {
   getNotesCatalog,
   getOrientalDupes,
@@ -148,8 +150,17 @@ const QUICK_NOTES_BY_TIER: Record<"top" | "middle" | "base", string[]> = {
   base: ["Amber", "Vanilla", "Sandalwood", "Tonka Bean", "Musk", "Cedar", "Benzoin", "Leather", "Vetiver"],
 };
 
-export function PredictorClient() {
+interface PredictorClientProps {
+  initialTab?: "formula" | "layering";
+  initialBaseId?: string | null;
+}
+
+export function PredictorClient({
+  initialTab = "formula",
+  initialBaseId = null,
+}: PredictorClientProps) {
   const router = useRouter();
+  const [studioMode, setStudioMode] = useState<"formula" | "layering">(initialTab);
   const [family, setFamily] = useState<OlfactoryFamily>("amber_oriental");
   const [concentration, setConcentration] = useState<ConcentrationType>("extrait");
   const [gender, setGender] = useState<"male" | "female" | "unisex">("unisex");
@@ -515,15 +526,63 @@ export function PredictorClient() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={resetFormula}
-            className="relative z-10 self-start md:self-auto inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#090c14]/70 px-4 py-2 text-xs font-medium text-slate-100 backdrop-blur-xl hover:border-amber-300/45 hover:text-amber-100 transition-colors cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Réinitialiser
-          </button>
+          {studioMode === "formula" && (
+            <button
+              type="button"
+              onClick={resetFormula}
+              className="relative z-10 self-start md:self-auto inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#090c14]/70 px-4 py-2 text-xs font-medium text-slate-100 backdrop-blur-xl hover:border-amber-300/45 hover:text-amber-100 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Réinitialiser
+            </button>
+          )}
         </div>
+
+        {/* Liquid Glass Studio Mode Switcher: Custom Formula Predictor vs Oriental Layering Simulator */}
+        <div className="flex justify-center">
+          <div
+            role="tablist"
+            aria-label="Mode du Studio IA"
+            className="liquid-tab-rail inline-flex flex-wrap items-center gap-1.5 rounded-full p-1.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={studioMode === "formula"}
+              onClick={() => setStudioMode("formula")}
+              className={`relative inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-all cursor-pointer ${
+                studioMode === "formula"
+                  ? "liquid-tab-pill text-amber-100"
+                  : "liquid-tab-item"
+              }`}
+            >
+              <FlaskConical className="h-4 w-4" />
+              Formule Sur-Mesure
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={studioMode === "layering"}
+              onClick={() => setStudioMode("layering")}
+              className={`relative inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-all cursor-pointer ${
+                studioMode === "layering"
+                  ? "liquid-tab-pill text-amber-100"
+                  : "liquid-tab-item"
+              }`}
+            >
+              <Layers className="h-4 w-4" />
+              Simulateur de Layering
+              <span className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
+                Nouveau
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {studioMode === "layering" ? (
+          <LayeringSimulatorPanel initialBaseId={initialBaseId} />
+        ) : (
+        <>
 
         {/* Reference Perfume Lookup -> Auto-fill Studio + Instant Oriental Dupes */}
         <GlassCard padding="md" className="relative z-30 space-y-4 overflow-visible">
@@ -1047,6 +1106,8 @@ export function PredictorClient() {
             {prediction && <ShapExplainabilityPanel prediction={prediction} />}
           </div>
         </form>
+        </>
+        )}
       </div>
     </div>
   );
