@@ -1,16 +1,17 @@
-# Méthodologie Machine Learning & Guide des 5 Notebooks
+# Méthodologie Machine Learning & Guide des 6 Notebooks
 ## Mir'at Oud (مِرْآة العُود) — *Oriental Fragrance & Dupe Intelligence*
 
-Ce document présente l'intégralité de la démarche scientifique Machine Learning de **Mir'at Oud** — de l'exploration initiale jusqu'aux modèles Champions en production (**v3/v4**) — ainsi que le contenu détaillé des **5 notebooks Jupyter** versionnés dans `services/ml-pipeline/notebooks/`.
+Ce document présente l'intégralité de la démarche scientifique Machine Learning de **Mir'at Oud** — de l'exploration initiale jusqu'aux **3 systèmes ML Champions en production (v3/v4/layering v1)** — ainsi que le contenu détaillé des **6 notebooks Jupyter** versionnés dans `services/ml-pipeline/notebooks/`.
 
 ---
 
-## 1. Vue d'ensemble des 2 Systèmes ML en Production
+## 1. Vue d'ensemble des 3 Systèmes ML en Production
 
-| Système ML | Architecture Champion | Artefact servi | Métriques clés (Test Hold-Out / Zero-Touch) | Latence inférence |
+| Système ML | Architecture Champion | Artefact servi | Métriques clés (Test Hold-Out / Zero-Touch / Split-Perfume) | Latence inférence |
 | :--- | :--- | :--- | :--- | :---: |
 | **Moteur 1 — Recherche de Dupes Orientaux (v4)** | **Two-Stage** : Stage-1 Cosine CSR (`3 301` dims) → Top-60 → Stage-2 **LightGBM LambdaRank** (`24` features hybrides) | `all_perfumes_matrix.npz`, `oriental_candidates_matrix.npz`, `reranker_model.txt` *(Booster texte natif, 0 pickle)* | Zero-Touch Curated (`137` refs) : **`P@1 = 38,69 %`** (+89,3 %), **`HitRate@10 = 68,61 %`**, **`Graded NDCG@10 = 0,5014`** (+51,5 %) | Stage-1 `< 3 ms` + Stage-2 **`1,13 ms`** |
 | **Moteur 2 — Prédiction Tenue, Sillage & Saisonnalité (v3)** | **3 modèles CatBoost** (`486` features) + **Exact TreeSHAP natif** | `longevity_catboost.cbm`, `sillage_catboost.cbm`, `seasonality_catboost.cbm` | Tenue **`R² = 0,5396`** (`Spearman = 0,7417`, `60,7 %` du Noise Ceiling) • Sillage **`R² = 0,4571`** (`Spearman = 0,6870`) • Saison Top-1 **`58,15 %`** / Top-2 **`86,92 %`** • Jour/Nuit **`82,40 %`** • SHAP additivity **`0.0`** | `< 15 ms` (avec TreeSHAP exact) |
+| **Moteur 3 — Simulateur de Layering Oriental (v1)** | **Modèle Statistique Non-Supervisé `Smoothed_NPMI`** (`45` concepts × `65` accords, `41 224` formules Gold) + **Simulation Contrefactuelle CatBoost + Exact TreeSHAP** | `models/layering_v1/affinity_matrix.json` *(122 Ko, 0 pickle, 0 scikit-learn)* + modèles CatBoost v3 | Split-Perfume Zero-Leakage (`9 000` paires) : **`ROC-AUC = 0,6569`** (+10,75 pts vs Jaccard), **`PR-AUC = 0,2647`** (+58,8 % vs hasard), **`Top-1 = 31,0 %`** (~2× hasard), **`NDCG@5 = 0,6422`** | `1,6 µs/paire` (NPMI) • `< 20 ms` (Simulation + SHAP) • `< 90 ms` (Scan `7 540` orientaux) |
 
 ---
 
@@ -88,7 +89,38 @@ La crédibilité professionnelle du projet repose sur des garde-fous stricts vé
 
 ---
 
-## 4. Guide Complet des 5 Notebooks Jupyter (`services/ml-pipeline/notebooks/`)
+### 3.3 Moteur 3 — Simulateur de Layering Oriental (`train_layering_affinity.py`, `layering_engine.py`)
+
+En parfumerie orientale (tradition du *Attar / Huile concentrée + Eau de Parfum*), superposer deux fragrances obéit à des lois d'affinité chimique et de volatilité. Aucun dataset public étiqueté par des humains n'existant pour le layering, **nous avons refusé de fabriquer des labels synthétiques biaisés** et adopté une démarche rigoureuse en **Cold-Start V1** :
+
+1. **Modèle Statistique Non-Supervisé (`Smoothed_NPMI` — Bouma 2009)** :
+   - Entraîné sur **`41 224` parfums haute confiance** de la couche Gold (`rating_score >= 3,8` et `rating_votes >= 20`, pondérés par `log1p(votes) × quality`).
+   - Pour chaque paire de notes canoniques $(a, b)$ parmi les `45` concepts (et les `65` accords), le modèle calcule la **Normalized Pointwise Mutual Information lissée** :
+     $$\text{NPMI}(a, b) = \frac{\log_2\left(\frac{P(a, b)}{P(a)\,P(b)}\right)}{-\log_2 P(a, b)} \in [-1, +1]$$
+   - Contrairement à un comptage brut ou à Jaccard qui favorisent artificiellement les notes omniprésentes (*Musc*, *Bergamote*, *Vanille*), le NPMI divise la co-occurrence observée par l'espérance sous indépendance $P(a)P(b)$, isolant les **vraies synergies olfactives** (*Bois d'Oud × Safran* `+0,425`, *Rhum & Cognac × Tabac* `+0,298`, *Encens × Myrrhe* `+0,283`) et les **vrais conflits** (*Caramel & Sucre × Vétiver* `-0,182`, *Herbes Aromatiques × Caramel* `-0,178`).
+   - Un lissage de shrinkage (`c / (c + k)`) annule le bruit des paires trop rares (`min_pair_support = 25`), et la matrice finale pèse seulement **`122 Ko`** en JSON pur (zéro `pickle`, zéro `scikit-learn` en prod).
+
+2. **Benchmark Zero-Leakage de 5 Modèles (*Split-Perfume Volatility Recovery*)** :
+   - **Protocole anti-fuite :** Split `80/20` (`seed=42`) sur les `41 224` parfums Gold. Les 5 modèles sont entraînés exclusivement sur les `32 979` formules d'entraînement. Sur le jeu de test jamais vu (`1 500` parfums très bien notés `>= 4,1`), chaque parfum est coupé en **2 moitiés physiques** (Base de fond lourde vs Couche de tête/cœur fraîche). Chaque modèle doit retrouver la vraie moitié associée parmi `5` distracteurs aléatoires (`9 000` paires évaluées).
+
+| Rang | Modèle (Famille Non-Supervisée) | ROC-AUC | PR-AUC | Top-1 Acc. | NDCG@5 | Latence / paire |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| **#1** | **`Smoothed_NPMI`** *(Information Mutuelle — **Champion**)* | **`0,6569`** | **`0,2647`** | **`31,0 %`** | **`0,6422`** | **`1,6 µs`** |
+| #2 | `Hybrid_NPMI_SVD` *(65 % NPMI + 35 % SVD)* | `0,6389` | `0,2474` | `31,2 %` | `0,6378` | `1,7 µs` |
+| #3 | `TruncatedSVD_k12` *(Factorisation Matricielle, 12 dims)* | `0,6093` | `0,2262` | `30,6 %` | `0,6244` | `1,6 µs` |
+| #4 | `TFIDF_Cosine` *(Vectorisation TF-IDF + Cosinus)* | `0,5527` | `0,2019` | `23,7 %` | `0,5670` | `1,6 µs` |
+| #5 | `Jaccard_Cooccurrence` *(Baseline Co-occurrence)* | `0,5494` | `0,2007` | `22,9 %` | `0,5589` | `1,6 µs` |
+| — | *Hasard théorique (1 positif / 6 candidats)* | *0,5000* | *0,1667* | *16,7 %* | *0,4890* | — |
+
+3. **Pourquoi un `ROC-AUC = 0,6569` est scientifiquement crédible en production (Cold-Start V1 → HITL V2)** :
+   - **Problème fondamentalement multi-solutions (*Many-to-Many*) :** En parfumerie, il n'existe pas *une seule* « bonne » couche supérieure pour une base donnée (*Vanille + Ambre* s'accorde légitimement avec Cannelle, Rose, Safran, Bergamote ou Fleur d'Oranger). Dans le benchmark *Split-Perfume*, 2 à 3 des 5 « négatifs aléatoires » sont en réalité artistiquement compatibles, plafonnant mécaniquement l'AUC bien sous `1,0` *(comme le Noise Ceiling du Moteur 2)*.
+   - **Gains réels significatifs :** `+10,75 pts` de ROC-AUC face à Jaccard, **`+58,8 %` de lift PR-AUC** par rapport au hasard, et un **Top-1 quasi doublé (`31,0 %` vs `16,7 %`)** en `1,6 µs/paire`.
+   - **Score d'Harmonie composite & Simulation Contrefactuelle CatBoost + TreeSHAP :** En production, `Smoothed_NPMI` ne travaille jamais seul — il représente **40 %** du score d'harmonie, complété par les **Notes Ponts** (`22 %`), l'**Architecture de Volatilité physique** (Base lourde vs Top plus frais, `20 %`) et un garde-fou **Anti-Redondance** (`18 %`, qui pénalise les doublons identiques : *Khamrah × Khamrah* = `44,0/100` *Doublon Redondant* vs *Khamrah × Aventus* = `74,6/100` *Synergie Équilibrée*). La formule fusionnée (`486` features pondérées selon le ratio utilisateur) est ensuite passée en **inférence contrefactuelle** dans les modèles **CatBoost v3 + Exact TreeSHAP** pour prédire et expliquer la tenue, le sillage et la saisonnalité du duo, avec suggestion automatique parmi `7 540` partenaires orientaux (`337` huiles/attars, `84` extraits, `78` élixirs) en `< 90 ms`.
+   - **Trajectoire industrielle Cold-Start V1 → HITL V2 :** Cette approche sans étiquettes inventées est le standard industriel (type *Cold-Start* Spotify/Netflix). En **V2**, un bouton opt-in 👍/👎 stocké dans Supabase (RLS) collectera de vrais feedbacks humains pour entraîner un re-ranker supervisé (*Human-in-the-Loop*).
+
+---
+
+## 4. Guide Complet des 6 Notebooks Jupyter (`services/ml-pipeline/notebooks/`)
 
 > Tous les notebooks sont validés par `ci_quality_gate.py` : format `nbformat >= 4`, syntaxe Python AST 100 % valide, et **sorties systématiquement vidées avant commit** (hygiène Git / reproductibilité).
 
@@ -99,19 +131,21 @@ La crédibilité professionnelle du projet repose sur des garde-fous stricts vé
 | **03** | [`03_catboost_performance_shap.ipynb`](../services/ml-pipeline/notebooks/03_catboost_performance_shap.ipynb) | 13 *(6 code)* | **Benchmark Multi-Modèles & TreeSHAP** : comparaison 6 familles + ablation composition seule + calcul du **Noise Ceiling**, analyse des résidus tenue/sillage, matrice de confusion saisonnalité & jour/nuit, **SHAP Beeswarm global** et **SHAP Waterfalls locaux** sur des parfums iconiques. |
 | **04** | [`04_3bricks_enrichment_and_v3_benchmarks.ipynb`](../services/ml-pipeline/notebooks/04_3bricks_enrichment_and_v3_benchmarks.ipynb) | 12 *(6 code)* | **Audit 3 Briques & Champions v3** : gains quantitatifs de la fusion Brique 1 + Prix Brique 2 + Taxonomie/Curated Brique 3, grid search des 12 configurations Similarité v2 vs v3, re-benchmark complet des 6 familles sur `486` features, et validation physique de la volatilité canonique ($r = -0,3493$). |
 | **05** | [`05_two_stage_reranking_v4.ipynb`](../services/ml-pipeline/notebooks/05_two_stage_reranking_v4.ipynb) | 6 *(3 code)* | **Two-Stage Learning-to-Rank v4** : leaderboard complet sur Internal Hold-Out (`509` refs) & Zero-Touch Curated (`137` refs), audit zéro-fuite (`overlap = 0`), importance des 24 features LambdaRank, et contrôles qualitatifs avant/après re-ranking (*Aventus → CDNIM*, *Oud for Greatness → Oud for Glory*, *Althaïr → Liquid Brun*). |
+| **06** | [`06_layering_affinity_benchmark_and_shap.ipynb`](../services/ml-pipeline/notebooks/06_layering_affinity_benchmark_and_shap.ipynb) | 12 *(6 code)* | **Simulateur de Layering Oriental (Modèle 3)** : construction de la matrice d'affinité `Smoothed_NPMI` (`41 224` parfums), benchmark Zero-Leakage de 5 modèles non-supervisés (*Split-Perfume Volatility Recovery*, `9 000` paires), heatmap des synergies & conflits, simulation contrefactuelle CatBoost + Exact TreeSHAP (*Khamrah × Aventus*, *Althaïr × BR540*, garde-fou doublon *Khamrah × Khamrah*) et suggestion de partenaires orientaux/attars. |
 
 ---
 
 ## 5. Orchestration Reproductible (`run_ml_training.py`)
 
-Un seul script rejoue l'intégralité du cycle ML + MLOps v4 en 6 étapes :
+Un seul script rejoue l'intégralité du cycle ML + MLOps v4 (3 systèmes ML) en 7 étapes automatisées :
 
 ```bash
 services/ml-pipeline/.venv/bin/python services/ml-pipeline/scripts/run_ml_training.py
-# [1/6] Gold Data Contracts (20 checks Pydantic)
-# [2/6] Stage-1 Similarity v3
-# [3/6] CatBoost + TreeSHAP Performance v3
-# [4/6] Stage-2 Zero-Leakage LTR Re-ranker v4
-# [5/6] Freeze PSI/KS Drift Reference Baseline
-# [6/6] Sync Experiments & @champion Models -> MLflow SQLite Registry
+# [1/6]  Gold Data Contracts (20 checks Pydantic)
+# [2/6]  Stage-1 Similarity v3
+# [3/6]  CatBoost + TreeSHAP Performance v3
+# [4/6]  Stage-2 Zero-Leakage LTR Re-ranker v4
+# [4B/6] Model 3 Oriental Layering Affinity (Smoothed_NPMI + 5-Model Benchmark)
+# [5/6]  Freeze PSI/KS Drift Reference Baseline
+# [6/6]  Sync Experiments & @champion Models -> MLflow SQLite Registry
 ```

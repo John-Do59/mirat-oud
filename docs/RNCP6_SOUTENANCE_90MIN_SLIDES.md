@@ -21,7 +21,7 @@
 ### Acte I — Problématique, Produit & Cadrage (`Slides 1–5`, ~5 min)
 1. **Slide 1 — Couverture** : Logo médaillon doré **Mir'at Oud (مِرْآة العُود)**, *Oriental Fragrance & Dupe Intelligence (by Mory AI Labs)*, RNCP37827 Niveau 6, Nom & Date.
 2. **Slide 2 — Le problème métier & l'opportunité** `[C14]` : Explosion des maisons orientales vs prix de la niche ; difficulté du *blind buy* et des dupes subjectifs.
-3. **Slide 3 — Proposition de valeur & Périmètre produit** `[C14]` : Les 4 piliers (Explorateur 140k+, Moteur Dupe IA v4, Prédicteur Tenue/Sillage SHAP, Garde-Robe RLS) + arbitrage **Option 2** (public vs protégé JWT).
+3. **Slide 3 — Proposition de valeur & Périmètre produit** `[C14]` : Les 4 piliers (Explorateur 140k+, Moteur Dupe IA v4, Studio IA : Prédicteur Tenue/Sillage SHAP + Simulateur de Layering Oriental, Garde-Robe RLS) + arbitrage **Option 2** (public vs protégé JWT).
 4. **Slide 4 — Veille technique, scientifique & réglementaire** `[C6]` : DuckDB vs Postgres, Two-Stage LTR, CatBoost+SHAP, RGPD/AI Act, Propriété Intellectuelle (0 photo de flacon scrappée), Dependabot.
 5. **Slide 5 — Pilotage Agile & GitFlow** `[C16]` : Frise des 13 jalons PR (`#1` → `#39`), workflow `feature/* → develop → main`, culture qualité.
 
@@ -42,7 +42,8 @@
 17. **Slide 17 — Prédiction Tenue, Sillage & Saisonnalité : Benchmark 6 familles** `[C7, C8]` : Tableau comparatif (CatBoost #1 > LightGBM > Ridge > HistGB > RF > DummyMean) + `mean_note_volatility` ($r = -0,349$).
 18. **Slide 18 — Crédibilité scientifique : Analyse du Noise Ceiling** `[C7]` : Pourquoi `R² = 0,54` (Spearman `0,74`) en tenue capture **60,7 % du plafond théorique** (`R²_max = 0,889`) sur des votes humains subjectifs.
 19. **Slide 19 — Explicabilité exacte TreeSHAP (Global & Local)** `[C8, C9]` : Additivité exacte (`0.0`), Top features SHAP + restitution pédagogique traduite en français dans l'UI.
-20. **Slide 20 — API d'inférence `ml-service` & Parité Training-Serving** `[C9, C12]` : Architecture découplée (0 `scikit-learn` en prod), `test_training_serving_parity.py` (`atol=1e-5`), **69/69 tests pytest**.
+19bis. **Slide 19bis — Moteur 3 : Simulateur de Layering Oriental (`Smoothed_NPMI` + Contrefactuel CatBoost/SHAP)** `[C7, C8, C9]` : Approche rigoureuse *Cold-Start V1* (0 label inventé) sur `41 224` parfums Gold ; benchmark Zero-Leakage de 5 modèles non-supervisés (*Split-Perfume*, `9 000` paires) → **`Smoothed_NPMI` #1** (`ROC-AUC = 0,6569`, `PR-AUC = 0,2647` **+58,8 %** vs hasard, `Top-1 = 31,0 %` ~2× hasard, `1,6 µs/paire`, `122 Ko` JSON) ; score composite (40 % NPMI + 22 % Notes Ponts + 20 % Volatilité + 18 % Anti-Redondance) + prédiction contrefactuelle CatBoost/SHAP et scan de `7 540` partenaires orientaux/attars (`< 90 ms`).
+20. **Slide 20 — API d'inférence `ml-service` & Parité Training-Serving** `[C9, C12]` : Architecture découplée servant les 3 moteurs IA (0 `scikit-learn` en prod), `test_training_serving_parity.py` (`atol=1e-5`), **84/84 tests pytest** (`48` pipeline + `20` catalog + `16` ml-service) et **6 notebooks** validés en CI.
 
 ### Acte IV — Frontend, Industrialisation, MLOps & Incidents (`Slides 21–28`, ~10 min)
 21. **Slide 21 — UX Dark Mode Liquid Glass & Architecture Next.js 15** `[C10, C17]` : App Router, SSR + middleware Auth, 9 routes (`103 kB` JS partagé), `1,25 Mo` d'assets `.webp` propriétaires, 0 jargon ML en UI.
@@ -68,9 +69,10 @@
    - Montrer la landing Liquid Glass, la navbar, puis taper `"YSL La Nuit"` ou `"Aventus"` dans la recherche → montrer l'autocomplétion instantanée (abréviation `YSL` résolue côté `catalog-api`).
 2. **`01:30 – 03:30` — Fiche Parfum & Moteur Dupe IA v4 (`/parfum/53641` Initio Oud for Greatness ou `/parfum/9828` Creed Aventus)** :
    - Montrer le **Champion Dupe** mis en avant (*Lattafa Oud for Glory* / *Armaf Club de Nuit Intense Man*), le filtre par concentration (`Eau de Parfum` / `Extrait`), la pyramide olfactive visuelle (`.webp`), l'économie estimée si prix vérifié, et le panneau SHAP.
-3. **`03:30 – 05:30` — Sécurité JWT & Studio Prédicteur IA (`/predicteur`)** :
+3. **`03:30 – 05:30` — Sécurité JWT, Studio Prédicteur IA & Simulateur de Layering (`/predicteur`)** :
    - En navigation privée (déconnecté) : tenter `/predicteur` → redirection automatique vers `/connexion?next=/predicteur` (middleware SSR).
-   - Se connecter → composer une formule *Extrait Oud / Ambre / Vanille* → prédire en direct → montrer la bascule des drivers TreeSHAP et comparer avec une brume *Citron / Bergamote*.
+   - Se connecter → composer une formule *Extrait Oud / Ambre / Vanille* → prédire en direct → montrer la bascule des drivers TreeSHAP.
+   - Basculer sur l'onglet **Simulateur de Layering Oriental** (`45s`) → tester *Lattafa Khamrah × Creed Aventus* (`74,6/100` *Synergie Équilibrée*, ordre d'application physique + TreeSHAP contrefactuel) puis cliquer sur une suggestion automatique d'huile/attar oriental.
 4. **`05:30 – 07:00` — Garde-Robe RLS & RGPD (`/garde-robe` + `/confidentialite`)** :
    - Ajouter un parfum en favori → prouver la persistance Supabase RLS → cliquer **« Exporter mes données (JSON) »** (Art. 20) et montrer la zone de suppression sécurisée `SUPPRIMER` (Art. 17, sans supprimer le compte de démo !).
 5. **`07:00 – 10:00` — Coulisses MLOps & CI/CD (Terminal + GitHub)** :
@@ -80,7 +82,7 @@
 
 ---
 
-## 4. Top 18 Questions Pièges du Jury & Réponses Prêtes à l'Oral
+## 4. Top 19 Questions Pièges du Jury & Réponses Prêtes à l'Oral
 
 1. **« Pourquoi utiliser DuckDB au lieu de tout mettre dans PostgreSQL/Supabase ? »**
    > *Réponse :* Deux profils de charge opposés. Supabase Postgres gère l'**OLTP** (utilisateurs, écritures concurrentes, Auth JWT, RLS, RGPD). DuckDB gère l'**OLAP** (lecture analytique en colonnes sur `140 237` lignes, `136,85 Mo` monté en `:ro`, intégration native Parquet Médaillon, < 15 ms, zéro surcoût réseau/cloud). C'est le pattern moderne de séparation OLTP/OLAP utilisé en production.
@@ -117,4 +119,6 @@
 17. **« Quel est l'incident technique le plus marquant que vous avez résolu ? »**
     > *Réponse :* Deux exemples complémentaires : côté ML, `LGBMRanker` plantait en production car nous avions volontairement retiré `scikit-learn` de `ml-service` → résolu en exportant un Booster texte natif `reranker_model.txt` (zéro pickle, `1,13 ms`, image plus légère). Côté CI, un bug amont de `next/font/google` (`loader.js:122`) cassait le build Next.js 15.5 → résolu par polices Google préconnectées rendant le build 100 % déterministe et hors-ligne.
 18. **« Si vous aviez 3 mois de plus (v2), que feriez-vous en priorité ? »**
-    > *Réponse :* (1) Découper les 4 gros composants React et ajouter une suite E2E Playwright ; (2) extraire un package Python interne `mirat-common` (`auth`, `cache`, `metrics`) ; (3) migrer les métadonnées `.joblib` vers JSON+NPZ signés SHA-256 ; (4) enrichir la couverture prix via des APIs partenaires et collecter un feedback utilisateur *thumbs up/down* (opt-in) pour ré-entraîner le Re-ranker en boucle fermée.
+    > *Réponse :* (1) Découper les 4 gros composants React et ajouter une suite E2E Playwright ; (2) extraire un package Python interne `mirat-common` (`auth`, `cache`, `metrics`) ; (3) migrer les métadonnées `.joblib` vers JSON+NPZ signés SHA-256 ; (4) enrichir la couverture prix via des APIs partenaires et collecter un feedback utilisateur *thumbs up/down* (opt-in) pour ré-entraîner le Re-ranker et le Simulateur de Layering en boucle fermée (*Human-in-the-Loop*).
+19. **« Un `ROC-AUC = 0,66` sur le Simulateur de Layering, est-ce crédible en production ? Pourquoi `Smoothed_NPMI` plutôt qu'un modèle supervisé ? »**
+    > *Réponse :* C'est précisément un choix de **rigueur scientifique** : aucun dataset public étiqueté par des humains n'existe pour le layering, et nous avons refusé de fabriquer des labels artificiels. Nous avons donc benchmarqué **5 modèles non-supervisés** sur un protocole *Zero-Leakage* (*Split-Perfume Volatility Recovery*, `9 000` paires) : **`Smoothed_NPMI` finit #1** (`+10,75 pts` d'AUC vs Jaccard, **`+58,8 %` de lift PR-AUC** et **Top-1 quasi doublé `31 %` vs `16,7 %` hasard**) en `1,6 µs/paire`. En parfumerie, le problème est fondamentalement *many-to-many* (une base *Vanille + Ambre* s'accorde légitimement avec 10+ couches supérieures différentes), ce qui plafonne mécaniquement l'AUC sous `1,0`. En production, NPMI ne pèse que **40 %** du score d'harmonie (complété par les Notes Ponts, l'architecture de volatilité physique, le garde-fou anti-doublon et l'inférence contrefactuelle **CatBoost + Exact TreeSHAP**). C'est le pattern industriel **Cold-Start V1 → HITL V2** : V1 démarre proprement et de manière 100 % explicable, et V2 ajoutera des votes 👍/👎 en Supabase RLS pour entraîner un re-ranker supervisé.
