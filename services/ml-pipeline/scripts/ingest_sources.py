@@ -21,6 +21,7 @@ from config import (
     RAW_ECOMMERCE_DIR,
     RAW_OLGA_DIR,
 )
+from ingest_external_apis import ingest_all_external_sources
 from ingest_raw import ingest_raw_dataset
 
 logging.basicConfig(
@@ -39,8 +40,9 @@ SOURCE_REGISTRY: dict[str, tuple[str, Path]] = {
 def ingest_supplementary_sources(
     sources: list[str] | None = None,
     force_download: bool = False,
+    include_external_apis: bool = True,
 ) -> dict[str, Path]:
-    """Download the requested Kaggle datasets into their respective raw subdirectories."""
+    """Download the requested Kaggle datasets + Brick 4 external REST APIs / HF Open Data."""
     selected = sources or ["olga", "ecommerce"]
     manifests: dict[str, Path] = {}
     for key in selected:
@@ -53,6 +55,9 @@ def ingest_supplementary_sources(
             output_dir=out_dir,
             force_download=force_download,
         )
+    if include_external_apis:
+        logger.info("=== Ingesting Brick 4 external REST APIs & Hugging Face Open Data ===")
+        ingest_all_external_sources(offline_fallback=True, update_reference=True)
     return manifests
 
 

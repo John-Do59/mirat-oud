@@ -33,6 +33,8 @@ REQUIRED_GOLD_TABLES: dict[str, int] = {
     "dupe_curated_ground_truth": 150,
     "dupe_eval_ground_truth": 5_000,
     "notes_catalog": 2_000,
+    "note_molecules": 50,
+    "houses_metadata": 100,
 }
 
 REQUIRED_GOLD_VIEWS: tuple[str, ...] = (
@@ -139,7 +141,7 @@ def evaluate_data_contracts(duckdb_path: Path = DEFAULT_DUCKDB_PATH) -> DataCont
                 passed=len(missing_tables) == 0,
                 observed=sorted(existing_tables),
                 expected=f"All required tables present: {sorted(REQUIRED_GOLD_TABLES)}",
-                message="All 6 Gold base tables exist." if not missing_tables else f"Missing tables: {missing_tables}",
+                message="All 8 Gold base tables exist." if not missing_tables else f"Missing tables: {missing_tables}",
             )
         )
 
@@ -413,6 +415,56 @@ def evaluate_data_contracts(duckdb_path: Path = DEFAULT_DUCKDB_PATH) -> DataCont
                         if integrity_ok
                         else "Referential integrity failure on gold.dupe_curated_ground_truth."
                     ),
+                )
+            )
+
+        # 8. Brick 4: PubChem molecular bounds & canonical mention coverage
+        if "note_molecules" in existing_tables:
+            bad_mol = int(
+                con.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM gold.note_molecules
+                    WHERE pubchem_cid IS NULL OR pubchem_cid <= 0
+                       OR molecular_weight IS NULL OR molecular_weight < 50 OR molecular_weight > 1000
+                    """
+                ).fetchone()[0]
+            )
+            checks.append(
+                ContractCheck(
+                    check_id="domain_pubchem_molecular_bounds",
+                    category="domain_bounds",
+                    table="gold.note_molecules",
+                    passed=bad_mol == 0,
+                    observed=bad_mol,
+                    expected="0 molecules with invalid PubChem CID or MW outside [50, 1000] g/mol",
+                    message=(
+                        "All PubChem reference aroma molecules have valid CIDs and MW in [50, 1000] g/mol."
+                        if bad_mol == 0
+                        else f"{bad_mol} rows violate PubChem molecular weight or CID bounds."
+                    ),
+                )
+            )
+
+        if "notes_catalog" in existing_tables:
+            cov_row = con.execute(
+                """
+                SELECT
+                    SUM(CASE WHEN is_taxonomy_mapped THEN perfume_count ELSE 0 END) * 100.0
+                    / NULLIF(SUM(perfume_count), 0)
+                FROM gold.notes_catalog
+                """
+            ).fetchone()
+            cov_pct = round(float(cov_row[0] or 0.0), 2)
+            checks.append(
+                ContractCheck(
+                    check_id="taxonomy_mention_coverage",
+                    category="integrity",
+                    table="gold.notes_catalog",
+                    passed=cov_pct >= 95.0,
+                    observed=cov_pct,
+                    expected=">= 95.0% of catalog note mentions mapped to canonical taxonomy",
+                    message=f"Canonical taxonomy covers {cov_pct:.2f}% of all perfume note mentions.",
                 )
             )
     finally:

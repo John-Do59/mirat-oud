@@ -54,7 +54,7 @@ def test_trained_layering_artifact_integrity_when_present() -> None:
     payload = json.loads(artifact_path.read_text(encoding="utf-8"))
     assert payload["model_version"] == "layering_npmi_v1"
     assert payload["corpus_size"] >= 30_000
-    assert len(payload["canonical_concepts"]) == 45
+    assert len(payload["canonical_concepts"]) >= 55
 
     note_npmi = payload["note_npmi"]
     # Classic Oriental perfumery pair Oud x Saffron must show strong positive NPMI
