@@ -1,17 +1,19 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import type { AppLocale } from "@/i18n/routing";
 import type { PerfumeSummary } from "@/lib/types";
-import { OLFACTORY_THEMES } from "@/lib/olfactory";
+import { OLFACTORY_THEMES, getFamilyLabel } from "@/lib/olfactory";
 
 export interface PerfumeSuggestionsDropdownProps {
   items: PerfumeSummary[];
   loading?: boolean;
   loadingLabel?: string;
   emptyMessage?: string;
-  /** "link" opens /parfum/[id] + Dupes shortcut; "select" calls onSelect(item). */
+  /** "link" opens /parfum/[id] + Alternatives shortcut; "select" calls onSelect(item). */
   mode?: "link" | "select";
   actionLabel?: string;
   activeIndex?: number;
@@ -22,24 +24,30 @@ export interface PerfumeSuggestionsDropdownProps {
 export function PerfumeSuggestionsDropdown({
   items,
   loading = false,
-  loadingLabel = "Recherche olfactive…",
+  loadingLabel,
   emptyMessage,
   mode = "link",
-  actionLabel = "Charger & Estimer",
+  actionLabel,
   activeIndex = -1,
   onActiveIndexChange,
   onSelect,
 }: PerfumeSuggestionsDropdownProps) {
+  const locale = useLocale() as AppLocale;
+  const t = useTranslations("common");
+  const resolvedLoadingLabel = loadingLabel ?? t("searching");
+  const resolvedActionLabel =
+    actionLabel ?? (locale === "en" ? "Load & Estimate" : "Charger & Estimer");
+
   return (
     <div
       role="listbox"
-      aria-label="Suggestions de parfums"
+      aria-label={t("suggestionsAria")}
       className="glass-dropdown absolute left-0 right-0 top-full z-50 mt-2 max-h-[420px] overflow-y-auto rounded-2xl p-2"
     >
       {loading && items.length === 0 ? (
         <p className="flex items-center gap-2 px-4 py-3 text-xs text-slate-300">
           <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin text-amber-300" />
-          {loadingLabel}
+          {resolvedLoadingLabel}
         </p>
       ) : items.length === 0 && emptyMessage ? (
         <p className="px-4 py-3 text-xs text-slate-400">{emptyMessage}</p>
@@ -99,7 +107,7 @@ export function PerfumeSuggestionsDropdown({
                       color: famTheme.badgeText,
                     }}
                   >
-                    {famTheme.labelFr}
+                    {getFamilyLabel(famTheme, locale)}
                   </span>
 
                   {mode === "select" ? (
@@ -111,7 +119,7 @@ export function PerfumeSuggestionsDropdown({
                       }}
                       className="rounded-full border border-amber-300/45 bg-amber-400/20 px-3 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-400/30 transition-colors cursor-pointer"
                     >
-                      {actionLabel}
+                      {resolvedActionLabel}
                     </button>
                   ) : (
                     <Link
@@ -119,7 +127,7 @@ export function PerfumeSuggestionsDropdown({
                       onClick={() => onSelect?.(item)}
                       className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-400/25 transition-colors"
                     >
-                      Alternatives →
+                      {t("alternatives")}
                     </Link>
                   )}
                 </div>

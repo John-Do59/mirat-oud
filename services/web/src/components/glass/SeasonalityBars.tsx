@@ -1,6 +1,7 @@
 import React from "react";
 import { Moon, Sun } from "lucide-react";
-import { SEASON_LABELS_FR } from "@/lib/olfactory";
+import type { AppLocale } from "@/i18n/routing";
+import { getSeasonLabel } from "@/lib/olfactory";
 
 export interface SeasonalityBarsProps {
   winterPct: number;
@@ -11,13 +12,14 @@ export interface SeasonalityBarsProps {
   nightPct: number;
   compact?: boolean;
   showDayNightBar?: boolean;
+  locale?: AppLocale;
 }
 
 const SEASON_META = [
-  { key: "winter", label: SEASON_LABELS_FR.winter, gradient: "from-sky-400 to-indigo-400" },
-  { key: "spring", label: SEASON_LABELS_FR.spring, gradient: "from-emerald-400 to-teal-300" },
-  { key: "summer", label: SEASON_LABELS_FR.summer, gradient: "from-amber-300 to-yellow-200" },
-  { key: "autumn", label: SEASON_LABELS_FR.autumn, gradient: "from-orange-500 to-amber-400" },
+  { key: "winter", gradient: "from-sky-400 to-indigo-400" },
+  { key: "spring", gradient: "from-emerald-400 to-teal-300" },
+  { key: "summer", gradient: "from-amber-300 to-yellow-200" },
+  { key: "autumn", gradient: "from-orange-500 to-amber-400" },
 ] as const;
 
 export function SeasonalityBars({
@@ -29,6 +31,7 @@ export function SeasonalityBars({
   nightPct,
   compact = false,
   showDayNightBar = true,
+  locale = "fr",
 }: SeasonalityBarsProps) {
   const values: Record<(typeof SEASON_META)[number]["key"], number> = {
     winter: winterPct,
@@ -49,7 +52,7 @@ export function SeasonalityBars({
               className={`flex items-center ${compact ? "gap-2 text-[11px]" : "gap-3 text-xs"}`}
             >
               <span className={compact ? "w-16 text-slate-300" : "w-20 text-slate-300"}>
-                {s.label}
+                {getSeasonLabel(s.key, locale)}
               </span>
               <div
                 className={`${
@@ -85,11 +88,11 @@ export function SeasonalityBars({
         >
           <span className="inline-flex items-center gap-1.5">
             <Sun aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />
-            Jour {Math.round(dayPct)}%
+            {locale === "en" ? "Day" : "Jour"} {Math.round(dayPct)}%
           </span>
           <span className="inline-flex items-center gap-1.5">
             {compact && <Moon aria-hidden="true" className="h-3.5 w-3.5 text-indigo-300" />}
-            Nuit {Math.round(nightPct)}%
+            {locale === "en" ? "Night" : "Nuit"} {Math.round(nightPct)}%
             {!compact && <Moon aria-hidden="true" className="h-3.5 w-3.5 text-indigo-300" />}
           </span>
         </div>

@@ -1,4 +1,7 @@
 import React from "react";
+import { hasLocale } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
+import { routing, type AppLocale } from "@/i18n/routing";
 import {
   getFamilyDistribution,
   getFeaturedPerfumes,
@@ -8,7 +11,15 @@ import { HomeInteractive } from "@/components/home/HomeInteractive";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export default async function HomePage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale: rawLocale } = await params;
+  const locale: AppLocale = hasLocale(routing.locales, rawLocale) ? rawLocale : "fr";
+  setRequestLocale(locale);
+
   const [featuredOriental, familyStats, orientalHouses] = await Promise.all([
     getFeaturedPerfumes({ oriental_only: true, limit: 8 }).catch(() => []),
     getFamilyDistribution().catch(() => []),

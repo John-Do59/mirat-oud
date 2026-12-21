@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { useLocale } from "next-intl";
+import type { AppLocale } from "@/i18n/routing";
 import type { NoteItem } from "@/lib/types";
 import { getNoteFacetLabel } from "@/lib/editorial";
 
@@ -275,15 +277,25 @@ const VERIFIED_STUDIO_ASSETS = new Set([
  * Uses canonical French taxonomy metadata from the catalog API with zero-404 verified studio cutouts.
  */
 export function NoteCapsule({ note, tier = "base", showWeight = true }: NoteCapsuleProps) {
+  const locale = useLocale() as AppLocale;
   const [imgFailed, setImgFailed] = useState(false);
-  const facet = note.facet_fr || getNoteFacetLabel(note.slug);
+  const facet =
+    locale === "en"
+      ? getNoteFacetLabel(note.slug, "en")
+      : note.facet_fr || getNoteFacetLabel(note.slug, "fr");
   const resolvedSrc =
     note.asset_path && VERIFIED_STUDIO_ASSETS.has(note.asset_path)
       ? note.asset_path
       : resolveStudioIngredientPath(note.slug);
-  const displayName = note.label_fr && note.label_fr !== note.name ? note.label_fr : note.name;
+  // Use native English DuckDB note name when locale === "en"
+  const displayName =
+    locale === "en"
+      ? note.name
+      : note.label_fr && note.label_fr !== note.name
+        ? note.label_fr
+        : note.name;
   const subLabel =
-    note.label_fr && note.label_fr.toLowerCase() !== note.name.toLowerCase()
+    locale === "fr" && note.label_fr && note.label_fr.toLowerCase() !== note.name.toLowerCase()
       ? `${note.name} • ${facet}`
       : facet;
 

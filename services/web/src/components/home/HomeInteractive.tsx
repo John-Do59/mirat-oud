@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useLocale } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
+import type { AppLocale } from "@/i18n/routing";
 import {
   ArrowRight,
   CheckCircle2,
@@ -25,7 +26,14 @@ import type {
   OrientalHouseSummary,
   PerfumeSummary,
 } from "@/lib/types";
-import { OLFACTORY_FAMILY_LIST } from "@/lib/olfactory";
+import {
+  OLFACTORY_FAMILY_LIST,
+  getFamilyDescription,
+  getFamilyHeroIngredient,
+  getFamilyLabel,
+  getFamilyTag,
+} from "@/lib/olfactory";
+import { getFamilySlug, slugifyBrand } from "@/lib/seo";
 import { searchPerfumes } from "@/lib/api";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
 import { GlassCard } from "@/components/glass/GlassCard";
@@ -138,11 +146,93 @@ export function HomeInteractive({
   familyStats,
   orientalHouses,
 }: HomeInteractiveProps) {
+  const locale = useLocale() as AppLocale;
+  const isEn = locale === "en";
+  const numLocale = isEn ? "en-US" : "fr-FR";
   const router = useRouter();
   const [activeFamily, setActiveFamily] = useState<OlfactoryFamily>("amber_oriental");
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PerfumeSummary[]>([]);
   const [searching, setSearching] = useState(false);
+
+  const keyMetrics = isEn
+    ? [
+        { value: "140,237", label: "Fragrances analyzed", sub: "Complete encyclopedia" },
+        { value: "7,887", label: "Oriental Perfumes", sub: "Gulf & Niche Houses" },
+        { value: "9,562", label: "Verified Matches", sub: "Community validated" },
+        { value: "2,584", label: "Notes & Ingredients", sub: "Detailed pyramids & accords" },
+      ]
+    : KEY_METRICS;
+
+  const saasPillars = isEn
+    ? [
+        {
+          ...SAAS_PILLARS[0],
+          badge: "Oriental Olfactory Affinity",
+          title: "Find the closest Oriental alternative",
+          description:
+            "Compare any niche or designer fragrance against leading Middle Eastern houses (Lattafa, Armaf, Rasasi, Afnan, Swiss Arabian…). Filter directly by concentration: Extrait de Parfum, EDP Intense, Elixir, or Attar.",
+          highlights: [
+            "Olfactory DNA similarity score (accords + pyramid)",
+            "Longevity & sillage deltas vs. the reference fragrance",
+            "Community-validated badges across 9,562 pairs",
+          ],
+          cta: "View a live matchup",
+        },
+        {
+          ...SAAS_PILLARS[1],
+          badge: "AI Predictive Analysis",
+          title: "Predict longevity & sillage before buying",
+          description:
+            "Stop blind-buying in the dark: our olfactory AI analyzes accords, notes, and concentration to estimate longevity, projection, and ideal season — explaining the exact role of every ingredient.",
+          highlights: [
+            "Predictions across 140k perfumes and custom formulas",
+            "Note-by-note impact on longevity (+ / -)",
+            "Complete wearing guide: seasons, Day/Night & value",
+          ],
+          cta: "Open AI Studio",
+        },
+        {
+          ...SAAS_PILLARS[2],
+          badge: "Private Personal Space",
+          title: "Curate your Olfactory Wardrobe",
+          description:
+            "Organize your owned bottles, wishlist, and saved Oriental alternative comparisons in an encrypted personal vault synced across all your devices.",
+          highlights: [
+            "Structured collection (Favorite, Owned, Wishlist, Tested)",
+            "Save your favorite olfactory comparisons",
+            "Liquid Glass ambiance tailored to your signature family",
+          ],
+          cta: "Create my Wardrobe",
+        },
+      ]
+    : SAAS_PILLARS;
+
+  const workflowSteps = isEn
+    ? [
+        {
+          step: "Step 01",
+          title: "Pick a fragrance",
+          detail:
+            "Search an iconic scent (e.g., Althaïr, Aventus, Tobacco Vanille) or filter all 140,237 references by olfactory style.",
+          icon: Search,
+        },
+        {
+          step: "Step 02",
+          title: "Filter Oriental alternatives",
+          detail:
+            "Target an Extrait de Parfum or Eau de Parfum, inspect shared notes, and compare Longevity & Sillage verdicts.",
+          icon: Compass,
+        },
+        {
+          step: "Step 03",
+          title: "Verify with AI & save",
+          detail:
+            "Explore the skin evolution timeline, house story, and note-level impact, then save the bottle to your Wardrobe.",
+          icon: Sparkles,
+        },
+      ]
+    : WORKFLOW_STEPS;
 
   const familyCountMap = new Map(familyStats.map((f) => [f.olfactory_family, f]));
 
@@ -238,7 +328,7 @@ export function HomeInteractive({
                 </div>
                 <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-400/12 px-3.5 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-200 backdrop-blur-md">
                   <Sparkles className="h-3.5 w-3.5" />
-                  Parfumerie Orientale &amp; IA
+                  {isEn ? "Oriental Perfumery & AI" : "Parfumerie Orientale & IA"}
                 </span>
               </div>
 
@@ -263,9 +353,19 @@ export function HomeInteractive({
               </div>
 
               <p className="mt-4 max-w-md text-xs sm:text-sm leading-relaxed text-slate-300">
-                Le miroir olfactif qui déniche l&apos;alternative orientale exacte parmi{" "}
-                <span className="font-semibold text-white">140 237 fragrances</span> et prédit
-                tenue, sillage et saisonnalité avant d&apos;acheter.
+                {isEn ? (
+                  <>
+                    The olfactory mirror that finds the closest Oriental alternative across{" "}
+                    <span className="font-semibold text-white">140,237 fragrances</span> and
+                    predicts longevity, sillage, and seasonality before you buy.
+                  </>
+                ) : (
+                  <>
+                    Le miroir olfactif qui déniche l&apos;alternative orientale exacte parmi{" "}
+                    <span className="font-semibold text-white">140 237 fragrances</span> et prédit
+                    tenue, sillage et saisonnalité avant d&apos;acheter.
+                  </>
+                )}
               </p>
 
               {/* Primary SaaS CTAs directly above the fold */}
@@ -274,7 +374,7 @@ export function HomeInteractive({
                   href="/explorer"
                   className="inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-slate-950 shadow-[0_0_32px_-4px_rgba(245,158,11,0.65)] hover:from-amber-300 hover:to-amber-500 transition-all"
                 >
-                  Explorer le catalogue
+                  {isEn ? "Explore catalog" : "Explorer le catalogue"}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
@@ -282,7 +382,7 @@ export function HomeInteractive({
                   className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.07] px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-medium text-white backdrop-blur-xl hover:border-amber-300/45 hover:text-amber-100 transition-all"
                 >
                   <FlaskConical className="h-4 w-4 text-amber-300" />
-                  Essayer le Studio IA
+                  {isEn ? "Try AI Studio" : "Essayer le Studio IA"}
                 </Link>
               </div>
             </div>
@@ -293,19 +393,45 @@ export function HomeInteractive({
           {/* LEFT: Clear SaaS Value Proposition + Instant Search */}
           <div className="lg:col-span-7 space-y-6">
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[56px] font-medium leading-[1.05] tracking-[0.01em] text-white">
-              Trouvez l&apos;{" "}
-              <span className="italic text-gold-gradient">alternative orientale parfaite</span>,
-              expliquée par l&apos;IA.
+              {isEn ? (
+                <>
+                  Find your{" "}
+                  <span className="italic text-gold-gradient">perfect Oriental alternative</span>,
+                  explained by AI.
+                </>
+              ) : (
+                <>
+                  Trouvez l&apos;{" "}
+                  <span className="italic text-gold-gradient">alternative orientale parfaite</span>,
+                  expliquée par l&apos;IA.
+                </>
+              )}
             </h1>
 
             <p className="max-w-xl text-sm sm:text-base leading-relaxed text-slate-300">
-              <strong className="font-semibold text-white">Mir&apos;at Oud</strong> compare l&apos;ADN
-              olfactif de <span className="font-semibold text-white">140 237 fragrances</span> pour
-              dénicher les meilleures alternatives orientales en{" "}
-              <span className="text-amber-200">Extrait</span> ou{" "}
-              <span className="text-amber-200">Eau de Parfum</span>, prédire leur tenue et leur
-              sillage, et révéler l&apos;impact de chaque note grâce à notre{" "}
-              <span className="text-white">IA olfactive</span>.
+              {isEn ? (
+                <>
+                  <strong className="font-semibold text-white">Mir&apos;at Oud</strong> compares
+                  the olfactory DNA of{" "}
+                  <span className="font-semibold text-white">140,237 fragrances</span> to surface
+                  the closest Oriental alternatives in{" "}
+                  <span className="text-amber-200">Extrait</span> or{" "}
+                  <span className="text-amber-200">Eau de Parfum</span>, predict longevity and
+                  sillage, and reveal each note&apos;s impact via our{" "}
+                  <span className="text-white">olfactory AI</span>.
+                </>
+              ) : (
+                <>
+                  <strong className="font-semibold text-white">Mir&apos;at Oud</strong> compare
+                  l&apos;ADN olfactif de{" "}
+                  <span className="font-semibold text-white">140 237 fragrances</span> pour
+                  dénicher les meilleures alternatives orientales en{" "}
+                  <span className="text-amber-200">Extrait</span> ou{" "}
+                  <span className="text-amber-200">Eau de Parfum</span>, prédire leur tenue et leur
+                  sillage, et révéler l&apos;impact de chaque note grâce à notre{" "}
+                  <span className="text-white">IA olfactive</span>.
+                </>
+              )}
             </p>
 
             {/* Secondary quick link to personal Wardrobe */}
@@ -314,7 +440,7 @@ export function HomeInteractive({
                 href="/connexion"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-4 py-2 text-xs font-medium text-amber-200 hover:border-amber-300/45 hover:bg-amber-400/10 transition-all"
               >
-                Créer ma Garde-Robe gratuite →
+                {isEn ? "Create my free Wardrobe →" : "Créer ma Garde-Robe gratuite →"}
               </Link>
             </div>
 
@@ -322,7 +448,9 @@ export function HomeInteractive({
             <div className="relative z-30 pt-2 max-w-xl">
               <form onSubmit={handleSearchSubmit} className="relative">
                 <label htmlFor="hero-search" className="sr-only">
-                  Testez immédiatement : recherchez un parfum de référence ou une maison
+                  {isEn
+                    ? "Try instantly: search a reference perfume or house"
+                    : "Testez immédiatement : recherchez un parfum de référence ou une maison"}
                 </label>
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-amber-300/85" />
                 <input
@@ -331,14 +459,18 @@ export function HomeInteractive({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   enterKeyHint="search"
-                  placeholder="Testez en direct : Aventus, Althaïr, Khamrah, Tobacco Vanille…"
+                  placeholder={
+                    isEn
+                      ? "Try live: Aventus, Althaïr, Khamrah, Tobacco Vanille…"
+                      : "Testez en direct : Aventus, Althaïr, Khamrah, Tobacco Vanille…"
+                  }
                   className="glass-input w-full rounded-full py-3.5 pl-11 pr-28 text-sm placeholder:text-slate-400 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.85)]"
                 />
                 <button
                   type="submit"
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full border border-white/18 bg-white/[0.10] px-4 py-2 text-xs font-semibold text-white hover:border-amber-300/45 hover:bg-amber-400/20 hover:text-amber-100 transition-all cursor-pointer"
                 >
-                  Rechercher
+                  {isEn ? "Search" : "Rechercher"}
                 </button>
               </form>
 
@@ -347,7 +479,6 @@ export function HomeInteractive({
                 <PerfumeSuggestionsDropdown
                   items={suggestions}
                   loading={searching}
-                  loadingLabel="Recherche olfactive…"
                   mode="link"
                 />
               )}
@@ -355,7 +486,7 @@ export function HomeInteractive({
               {/* Iconic Shortcut Pills */}
               <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
                 <span className="text-[10px] uppercase tracking-[0.18em] text-slate-500 mr-1">
-                  Exemples :
+                  {isEn ? "Examples:" : "Exemples :"}
                 </span>
                 {ICONIC_SHORTCUTS.map((sc) => (
                   <Link
@@ -370,7 +501,7 @@ export function HomeInteractive({
             </div>
           </div>
 
-          {/* RIGHT: Interactive Neo-Glass Product Showcase (Shows what the SaaS actually does) */}
+          {/* RIGHT: Interactive Neo-Glass Product Showcase */}
           <div className="lg:col-span-5">
             <GlassCard padding="lg" className="space-y-5">
               {/* Showcase Header */}
@@ -378,14 +509,14 @@ export function HomeInteractive({
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300">
                     <Zap className="h-3 w-3" />
-                    Aperçu Moteur d&apos;Affinité &amp; IA
+                    {isEn ? "Affinity & AI Engine Preview" : "Aperçu Moteur d'Affinité & IA"}
                   </span>
                   <p className="font-display text-xl text-white mt-0.5">
-                    Duel Olfactif Instantané
+                    {isEn ? "Instant Olfactory Matchup" : "Duel Olfactif Instantané"}
                   </p>
                 </div>
                 <span className="tabular-nums rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-200">
-                  Analyse instantanée
+                  {isEn ? "Instant analysis" : "Analyse instantanée"}
                 </span>
               </div>
 
@@ -393,7 +524,7 @@ export function HomeInteractive({
               <div className="grid grid-cols-11 items-center gap-2">
                 <div className="col-span-4 glass-alcove rounded-2xl p-3 flex flex-col items-center text-center">
                   <span className="text-[9px] uppercase tracking-wider text-slate-400 mb-1">
-                    Référence Niche
+                    {isEn ? "Niche Reference" : "Référence Niche"}
                   </span>
                   <BottleSilhouette family="gourmand" isOriental={false} size="sm" />
                   <p className="font-display text-base font-medium text-white mt-1.5 leading-tight">
@@ -407,20 +538,22 @@ export function HomeInteractive({
                 <div className="col-span-3 flex flex-col items-center justify-center gap-1.5">
                   <DupeMatchRing similarityScore={0.91} size={66} />
                   <span className="text-[10px] font-medium text-amber-200 text-center">
-                    ADN commun
+                    {isEn ? "Shared DNA" : "ADN commun"}
                   </span>
                 </div>
 
                 <div className="col-span-4 glass-alcove rounded-2xl p-3 flex flex-col items-center text-center border-amber-300/25">
                   <span className="inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-amber-300 mb-1">
                     <Crown className="h-2.5 w-2.5" />
-                    Alternative Orientale
+                    {isEn ? "Oriental Alternative" : "Alternative Orientale"}
                   </span>
                   <BottleSilhouette family="amber_oriental" isOriental={true} size="sm" />
                   <p className="font-display text-base font-medium text-amber-100 mt-1.5 leading-tight">
                     Extrait / EDP
                   </p>
-                  <p className="text-[10px] text-slate-400">Maisons du Golfe</p>
+                  <p className="text-[10px] text-slate-400">
+                    {isEn ? "Gulf Houses" : "Maisons du Golfe"}
+                  </p>
                 </div>
               </div>
 
@@ -429,19 +562,19 @@ export function HomeInteractive({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <span className="inline-flex items-center gap-1 font-medium text-emerald-200">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Validé par la communauté
+                    {isEn ? "Community validated" : "Validé par la communauté"}
                   </span>
                   <span className="tabular-nums inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
                     <TrendingUp className="h-3 w-3" />
-                    +0.4 Tenue
+                    {isEn ? "+0.4 Longevity" : "+0.4 Tenue"}
                   </span>
                 </div>
 
                 <div className="space-y-1.5 pt-1 text-[11px]">
                   {[
-                    { name: "Vanille Bourbon", pct: 95, color: "#FDBA74" },
-                    { name: "Ambre & Cannelle", pct: 84, color: "#F59E0B" },
-                    { name: "Praline & Bois de Gaïac", pct: 72, color: "#EA580C" },
+                    { name: isEn ? "Bourbon Vanilla" : "Vanille Bourbon", pct: 95, color: "#FDBA74" },
+                    { name: isEn ? "Amber & Cinnamon" : "Ambre & Cannelle", pct: 84, color: "#F59E0B" },
+                    { name: isEn ? "Praline & Guaiac Wood" : "Praline & Bois de Gaïac", pct: 72, color: "#EA580C" },
                   ].map((bar) => (
                     <div key={bar.name} className="flex items-center gap-2.5">
                       <span className="w-32 truncate text-slate-300">{bar.name}</span>
@@ -464,7 +597,7 @@ export function HomeInteractive({
                 <div className="flex items-center gap-3 tabular-nums text-slate-200">
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5 text-amber-300" />
-                    Tenue IA <strong className="text-white">4.3/5</strong>
+                    {isEn ? "AI Longevity" : "Tenue IA"} <strong className="text-white">4.3/5</strong>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Wind className="h-3.5 w-3.5 text-sky-300" />
@@ -475,7 +608,7 @@ export function HomeInteractive({
                   href="/parfum/84109"
                   className="font-semibold text-amber-200 hover:text-amber-100 transition-colors"
                 >
-                  Ouvrir cette fiche →
+                  {isEn ? "Open full profile →" : "Ouvrir cette fiche →"}
                 </Link>
               </div>
             </GlassCard>
@@ -484,7 +617,7 @@ export function HomeInteractive({
 
         {/* 2. KEY METRICS CREDIBILITY BAR */}
         <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
-          {KEY_METRICS.map((m) => (
+          {keyMetrics.map((m) => (
             <div key={m.label} className="glass-capsule rounded-2xl px-5 py-4">
               <p className="font-display text-3xl sm:text-4xl font-medium text-gold-gradient">
                 {m.value}
@@ -500,19 +633,22 @@ export function HomeInteractive({
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14">
         <div className="max-w-2xl mb-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
-            Pourquoi Mir&apos;at Oud
+            {isEn ? "Why Mir'at Oud" : "Pourquoi Mir'at Oud"}
           </p>
           <h2 className="font-display mt-1 text-3xl sm:text-5xl font-medium text-white">
-            L&apos;intelligence olfactive réunie dans un seul SaaS
+            {isEn
+              ? "Olfactory intelligence unified in one platform"
+              : "L'intelligence olfactive réunie dans un seul SaaS"}
           </h2>
           <p className="mt-2.5 text-sm text-slate-300 leading-relaxed">
-            Fini les dizaines d&apos;onglets et les avis contradictoires : découvrez, comparez et
-            validez chaque parfum oriental sur des données vérifiées et une intelligence artificielle transparente.
+            {isEn
+              ? "No more endless tabs and conflicting opinions: discover, compare, and validate every Oriental fragrance with verified data and transparent AI."
+              : "Fini les dizaines d'onglets et les avis contradictoires : découvrez, comparez et validez chaque parfum oriental sur des données vérifiées et une intelligence artificielle transparente."}
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {SAAS_PILLARS.map((pillar) => {
+          {saasPillars.map((pillar) => {
             const Icon = pillar.icon;
             return (
               <div
@@ -593,20 +729,22 @@ export function HomeInteractive({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
-                Parcours en 30 secondes
+                {isEn ? "30-second journey" : "Parcours en 30 secondes"}
               </p>
               <h2 className="font-display mt-1 text-3xl sm:text-4xl font-medium text-white">
-                Comment fonctionne Mir&apos;at Oud ?
+                {isEn ? "How does Mir'at Oud work?" : "Comment fonctionne Mir'at Oud ?"}
               </h2>
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
               <ShieldCheck className="h-4 w-4 text-emerald-300" />
-              Accès libre au catalogue • Compte gratuit pour la Garde-Robe
+              {isEn
+                ? "Free catalog access • Free account for Wardrobe"
+                : "Accès libre au catalogue • Compte gratuit pour la Garde-Robe"}
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {WORKFLOW_STEPS.map((st) => {
+            {workflowSteps.map((st) => {
               const Icon = st.icon;
               return (
                 <div key={st.step} className="glass-capsule rounded-2xl p-5 space-y-3">
@@ -630,14 +768,18 @@ export function HomeInteractive({
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
-              Architecture Olfactive
+              {isEn ? "Olfactory Architecture" : "Architecture Olfactive"}
             </p>
             <h2 className="font-display mt-1 text-3xl sm:text-4xl font-medium text-white">
-              Explorez les 5 Styles &amp; Familles Olfactives
+              {isEn
+                ? "Explore the 5 Olfactory Styles & Families"
+                : "Explorez les 5 Styles & Familles Olfactives"}
             </h2>
           </div>
           <p className="text-xs text-slate-400">
-            Survolez une famille pour teinter l&apos;ambiance Liquid Glass en direct.
+            {isEn
+              ? "Hover a family to tint the Liquid Glass ambiance live."
+              : "Survolez une famille pour teinter l'ambiance Liquid Glass en direct."}
           </p>
         </div>
 
@@ -648,7 +790,7 @@ export function HomeInteractive({
             return (
               <Link
                 key={fam.id}
-                href={`/explorer?family=${fam.id}`}
+                href={`/familles/${getFamilySlug(fam.id)}`}
                 onMouseEnter={() => setActiveFamily(fam.id)}
                 onFocus={() => setActiveFamily(fam.id)}
                 className={`neo-visual-card group relative flex flex-col justify-between min-h-[340px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 ${
@@ -659,7 +801,7 @@ export function HomeInteractive({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={fam.macroAsset}
-                  alt={`Matières brutes et élixir — ${fam.labelFr}`}
+                  alt={`${getFamilyLabel(fam, locale)} — Mir'at Oud`}
                   loading="lazy"
                   className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.07]"
                 />
@@ -675,7 +817,7 @@ export function HomeInteractive({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src="/brand/mirat-oud-medallion-256.webp?v=2"
-                      alt="Emblème Mir'at Oud"
+                      alt="Mir'at Oud"
                       width={32}
                       height={32}
                       loading="lazy"
@@ -698,7 +840,7 @@ export function HomeInteractive({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={fam.iconAsset}
-                        alt={fam.heroIngredientLabel}
+                        alt={getFamilyHeroIngredient(fam, locale)}
                         width={32}
                         height={32}
                         loading="lazy"
@@ -706,23 +848,25 @@ export function HomeInteractive({
                       />
                     </div>
                     <h3 className="font-display text-xl font-medium text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
-                      {fam.labelFr}
+                      {getFamilyLabel(fam, locale)}
                     </h3>
                   </div>
 
                   <p className="mt-2 text-[11px] font-medium text-amber-200/95">
-                    {fam.editorialTag}
+                    {getFamilyTag(fam, locale)}
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-200/85 line-clamp-2">
-                    {fam.description}
+                    {getFamilyDescription(fam, locale)}
                   </p>
 
                   <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs tabular-nums">
                     <span className="text-slate-200/90">
-                      {stats ? `${stats.perfume_count.toLocaleString("fr-FR")} réf.` : "—"}
+                      {stats
+                        ? `${stats.perfume_count.toLocaleString(numLocale)} ${isEn ? "refs" : "réf."}`
+                        : "—"}
                     </span>
                     <span className="inline-flex items-center gap-1 font-medium text-amber-200 group-hover:text-amber-100">
-                      Explorer{" "}
+                      {isEn ? "Explore" : "Explorer"}{" "}
                       <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </div>
@@ -733,24 +877,27 @@ export function HomeInteractive({
         </div>
       </section>
 
-      {/* 5B. EDITORIAL CAMPAIGN — POUR ELLE, MIXTE & POUR LUI (Adaptive Dark Obsidian <-> Light Haussmann) */}
+      {/* 5B. EDITORIAL CAMPAIGN — POUR ELLE, MIXTE & POUR LUI */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
             <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
               <Sparkles className="h-3.5 w-3.5" />
-              Un Nouvel Art de Vivre Oriental
+              {isEn ? "A New Oriental Art de Vivre" : "Un Nouvel Art de Vivre Oriental"}
             </p>
             <h2 className="font-display mt-1 text-3xl sm:text-4xl font-medium text-white">
-              Signatures Orientales —{" "}
-              <span className="italic text-gold-gradient">Pour Elle, Mixte &amp; Pour Lui</span>
+              {isEn ? "Oriental Signatures — " : "Signatures Orientales — "}
+              <span className="italic text-gold-gradient">
+                {isEn ? "For Her, Unisex & For Him" : "Pour Elle, Mixte & Pour Lui"}
+              </span>
             </h2>
           </div>
           <Link
             href="/explorer?oriental=true"
             className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-200 hover:border-amber-300/40 hover:text-amber-100 transition-colors"
           >
-            Voir les 7 887 fragrances orientales <ArrowRight className="h-3.5 w-3.5" />
+            {isEn ? "Browse all 7,887 Oriental fragrances" : "Voir les 7 887 fragrances orientales"}{" "}
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
@@ -783,7 +930,7 @@ export function HomeInteractive({
                   className="h-5 w-5 rounded-full object-contain"
                 />
                 <span className="text-[10px] font-semibold uppercase tracking-[0.20em] text-amber-200">
-                  Pour Elle
+                  {isEn ? "For Her" : "Pour Elle"}
                 </span>
               </div>
               <span
@@ -797,13 +944,23 @@ export function HomeInteractive({
 
             <div className="relative z-10 mt-auto space-y-2.5">
               <h3 className="font-display text-3xl font-medium text-white leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
-                Élégance &amp; <span className="italic text-gold-gradient">Sillage Velouté</span>
+                {isEn ? (
+                  <>
+                    Elegance &amp; <span className="italic text-gold-gradient">Velvety Trail</span>
+                  </>
+                ) : (
+                  <>
+                    Élégance &amp; <span className="italic text-gold-gradient">Sillage Velouté</span>
+                  </>
+                )}
               </h3>
               <p className="text-xs leading-relaxed text-slate-200/90">
-                Rose de Taïf, vanille de Madagascar, praline ambrée et muscs soyeux.
+                {isEn
+                  ? "Taif rose, Madagascar vanilla, amber praline, and silky musks."
+                  : "Rose de Taïf, vanille de Madagascar, praline ambrée et muscs soyeux."}
               </p>
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                {["Rose de Taïf", "Vanille", "Ambre", "Musc"].map((note) => (
+                {(isEn ? ["Taif Rose", "Vanilla", "Amber", "Musk"] : ["Rose de Taïf", "Vanille", "Ambre", "Musc"]).map((note) => (
                   <span
                     key={note}
                     className="rounded-full border border-amber-300/25 bg-[#050406]/70 px-2.5 py-0.5 text-[10px] font-medium text-amber-100/95 backdrop-blur-md"
@@ -813,13 +970,13 @@ export function HomeInteractive({
                 ))}
               </div>
               <div className="pt-2 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200 group-hover:text-amber-100">
-                Explorer Pour Elle
+                {isEn ? "Explore For Her" : "Explorer Pour Elle"}
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </div>
             </div>
           </Link>
 
-          {/* Card 2 — MIXTE / DUO (Haussmannian Quiet Luxury) */}
+          {/* Card 2 — MIXTE / DUO */}
           <Link
             href="/explorer?gender=unisex&oriental=true"
             className="neo-visual-card group relative flex flex-col justify-between min-h-[500px] sm:min-h-[560px] p-6 sm:p-7"
@@ -827,7 +984,7 @@ export function HomeInteractive({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/brand/editorial-duo-haussmann.webp"
-              alt="Mir'at Oud Mixte — Duo Haute Parfumerie Orientale, Art de Vivre"
+              alt="Mir'at Oud Unisex"
               loading="lazy"
               className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-[1.04]"
             />
@@ -840,14 +997,14 @@ export function HomeInteractive({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/brand/mirat-oud-medallion-256.webp?v=2"
-                  alt="Emblème Mir'at Oud"
+                  alt="Mir'at Oud"
                   width={22}
                   height={22}
                   loading="lazy"
                   className="h-5 w-5 rounded-full object-contain"
                 />
                 <span className="text-[10px] font-semibold uppercase tracking-[0.20em] text-amber-200">
-                  Créations Mixtes
+                  {isEn ? "Unisex Creations" : "Créations Mixtes"}
                 </span>
               </div>
               <span
@@ -861,13 +1018,23 @@ export function HomeInteractive({
 
             <div className="relative z-10 mt-auto space-y-2.5">
               <h3 className="font-display text-3xl font-medium text-white leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
-                L&apos;Art de Vivre <span className="italic text-gold-gradient">Sans Frontière</span>
+                {isEn ? (
+                  <>
+                    Art de Vivre <span className="italic text-gold-gradient">Without Borders</span>
+                  </>
+                ) : (
+                  <>
+                    L&apos;Art de Vivre <span className="italic text-gold-gradient">Sans Frontière</span>
+                  </>
+                )}
               </h3>
               <p className="text-xs leading-relaxed text-slate-200/90">
-                Extraits de parfum et élixirs de niche partagés — du safran doré au bois d&apos;oud royal.
+                {isEn
+                  ? "Shared niche extraits and elixirs — from golden saffron to royal agarwood."
+                  : "Extraits de parfum et élixirs de niche partagés — du safran doré au bois d'oud royal."}
               </p>
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                {["Oud Royal", "Ambre Gris", "Fève Tonka", "Encens"].map((note) => (
+                {(isEn ? ["Royal Oud", "Ambergris", "Tonka Bean", "Incense"] : ["Oud Royal", "Ambre Gris", "Fève Tonka", "Encens"]).map((note) => (
                   <span
                     key={note}
                     className="rounded-full border border-amber-300/25 bg-[#050406]/70 px-2.5 py-0.5 text-[10px] font-medium text-amber-100/95 backdrop-blur-md"
@@ -877,7 +1044,7 @@ export function HomeInteractive({
                 ))}
               </div>
               <div className="pt-2 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200 group-hover:text-amber-100">
-                Explorer les Mixtes
+                {isEn ? "Explore Unisex" : "Explorer les Mixtes"}
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </div>
             </div>
@@ -891,7 +1058,7 @@ export function HomeInteractive({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/brand/editorial-homme-light.webp"
-              alt="Mir'at Oud Pour Lui — Salon Haussmannien Crème et Or, vaporisation haute parfumerie"
+              alt="Mir'at Oud For Him"
               loading="lazy"
               className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-[1.04]"
             />
@@ -904,14 +1071,14 @@ export function HomeInteractive({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/brand/mirat-oud-medallion-256.webp?v=2"
-                  alt="Emblème Mir'at Oud"
+                  alt="Mir'at Oud"
                   width={22}
                   height={22}
                   loading="lazy"
                   className="h-5 w-5 rounded-full object-contain"
                 />
                 <span className="text-[10px] font-semibold uppercase tracking-[0.20em] text-amber-200">
-                  Pour Lui
+                  {isEn ? "For Him" : "Pour Lui"}
                 </span>
               </div>
               <span
@@ -925,13 +1092,23 @@ export function HomeInteractive({
 
             <div className="relative z-10 mt-auto space-y-2.5">
               <h3 className="font-display text-3xl font-medium text-white leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
-                Caractère &amp; <span className="italic text-gold-gradient">Bois d&apos;Oud</span>
+                {isEn ? (
+                  <>
+                    Character &amp; <span className="italic text-gold-gradient">Agarwood</span>
+                  </>
+                ) : (
+                  <>
+                    Caractère &amp; <span className="italic text-gold-gradient">Bois d&apos;Oud</span>
+                  </>
+                )}
               </h3>
               <p className="text-xs leading-relaxed text-slate-200/90">
-                Oud fumé, safran incandescent, cannelle épicée et bois de santal noble.
+                {isEn
+                  ? "Smoky oud, glowing saffron, warm cinnamon, and noble sandalwood."
+                  : "Oud fumé, safran incandescent, cannelle épicée et bois de santal noble."}
               </p>
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                {["Bois d'Oud", "Safran", "Cannelle", "Santal"].map((note) => (
+                {(isEn ? ["Agarwood", "Saffron", "Cinnamon", "Sandalwood"] : ["Bois d'Oud", "Safran", "Cannelle", "Santal"]).map((note) => (
                   <span
                     key={note}
                     className="rounded-full border border-amber-300/25 bg-[#050406]/70 px-2.5 py-0.5 text-[10px] font-medium text-amber-100/95 backdrop-blur-md"
@@ -941,7 +1118,7 @@ export function HomeInteractive({
                 ))}
               </div>
               <div className="pt-2 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200 group-hover:text-amber-100">
-                Explorer Pour Lui
+                {isEn ? "Explore For Him" : "Explorer Pour Lui"}
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </div>
             </div>
@@ -956,29 +1133,32 @@ export function HomeInteractive({
             <div>
               <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
                 <Sparkles className="h-3.5 w-3.5" />
-                Aperçu Live du Catalogue
+                {isEn ? "Live Catalog Preview" : "Aperçu Live du Catalogue"}
               </p>
               <h2 className="font-display mt-1 text-3xl sm:text-4xl font-medium text-white">
-                Pépites &amp; Best-sellers Orientaux
+                {isEn ? "Oriental Gems & Bestsellers" : "Pépites & Best-sellers Orientaux"}
               </h2>
             </div>
             <Link
               href="/explorer?oriental=true"
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-200 hover:border-amber-300/40 hover:text-amber-100 transition-colors"
             >
-              Tout le catalogue oriental <ArrowRight className="h-3.5 w-3.5" />
+              {isEn ? "Full Oriental catalog" : "Tout le catalogue oriental"}{" "}
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           {featuredOriental.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
               {featuredOriental.map((perfume) => (
-                <PerfumeCard key={perfume.perfume_id} perfume={perfume} />
+                <PerfumeCard key={perfume.perfume_id} perfume={perfume} locale={locale} />
               ))}
             </div>
           ) : (
             <GlassCard className="text-center text-sm text-slate-400">
-              Catalogue en cours de chargement… Veuillez actualiser dans un instant.
+              {isEn
+                ? "Catalog loading… Please refresh in a moment."
+                : "Catalogue en cours de chargement… Veuillez actualiser dans un instant."}
             </GlassCard>
           )}
         </div>
@@ -988,17 +1168,17 @@ export function HomeInteractive({
           <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-300/90">
-                Maisons du Golfe &amp; Orientales
+                {isEn ? "Gulf & Middle Eastern Houses" : "Maisons du Golfe & Orientales"}
               </p>
               <h2 className="font-display mt-1 text-2xl sm:text-3xl font-medium text-white">
-                Top Maisons Orientales Référencées
+                {isEn ? "Top Indexed Oriental Houses" : "Top Maisons Orientales Référencées"}
               </h2>
             </div>
             <Link
               href="/explorer?oriental=true"
               className="text-xs font-medium text-amber-200 hover:text-amber-100"
             >
-              Explorer toutes les maisons →
+              {isEn ? "Explore all houses →" : "Explorer toutes les maisons →"}
             </Link>
           </div>
 
@@ -1006,12 +1186,14 @@ export function HomeInteractive({
             {orientalHouses.slice(0, 12).map((house) => (
               <Link
                 key={house.brand_normalized}
-                href={`/explorer?brand=${encodeURIComponent(house.brand)}&oriental=true`}
+                href={`/maisons/${slugifyBrand(house.brand)}`}
                 className="glass-capsule rounded-2xl p-3.5 hover:border-amber-300/40 transition-colors"
               >
                 <p className="text-sm font-semibold text-white truncate">{house.brand}</p>
                 <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>{house.perfume_count} réf.</span>
+                  <span>
+                    {house.perfume_count} {isEn ? "refs" : "réf."}
+                  </span>
                   {house.avg_longevity && (
                     <span className="text-amber-200/90">{house.avg_longevity.toFixed(1)}/5</span>
                   )}
@@ -1022,25 +1204,23 @@ export function HomeInteractive({
         </GlassCard>
       </section>
 
-      {/* 7. FINAL SAAS CONVERSION CTA — NOCTURNAL COLLECTOR COFFRET SHOWCASE */}
+      {/* 7. FINAL SAAS CONVERSION CTA */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-8">
         <div className="neo-visual-card group relative min-h-[440px] lg:min-h-[540px] flex items-center justify-center text-center px-6 py-14 sm:py-20">
-          {/* Full-bleed adaptive showcase: 5-Elixir royal display (Dark) <-> Haussmann boutique gallery (Light) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/boutique-5-elixirs-dark.webp"
-            alt="Étale complète des 5 élixirs Mir'at Oud sur marbre obsidienne devant vitrines dorées"
+            alt="Mir'at Oud 5 Elixirs showcase"
             loading="lazy"
             className="theme-dark-only absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/boutique-gallery-light.webp"
-            alt="Galerie-boutique haussmannienne Mir'at Oud — Vitrine complète des flacons ambrés"
+            alt="Mir'at Oud boutique gallery"
             loading="lazy"
             className="theme-light-only absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
           />
-          {/* Balanced dark shadow overlay keeping lantern, moon & coffret luminous */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(7,9,15,0.68)_0%,rgba(7,9,15,0.82)_100%)]"
@@ -1055,7 +1235,7 @@ export function HomeInteractive({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/brand/mirat-oud-medallion-256.webp?v=2"
-                alt="Emblème Mir'at Oud"
+                alt="Mir'at Oud"
                 width={84}
                 height={84}
                 loading="lazy"
@@ -1070,19 +1250,29 @@ export function HomeInteractive({
               مِرْآة العُود
             </span>
             <h2 className="font-display text-3xl sm:text-5xl font-medium text-white leading-tight drop-shadow-[0_4px_18px_rgba(0,0,0,0.8)]">
-              Prêt à découvrir votre prochaine{" "}
-              <span className="italic text-gold-gradient">signature orientale</span> ?
+              {isEn ? (
+                <>
+                  Ready to discover your next{" "}
+                  <span className="italic text-gold-gradient">Oriental signature</span>?
+                </>
+              ) : (
+                <>
+                  Prêt à découvrir votre prochaine{" "}
+                  <span className="italic text-gold-gradient">signature orientale</span> ?
+                </>
+              )}
             </h2>
             <p className="text-sm sm:text-base text-slate-200/95">
-              Créez votre Garde-Robe olfactive gratuite en 10 secondes ou testez dès maintenant le
-              Studio Prédictif IA.
+              {isEn
+                ? "Create your free Olfactory Wardrobe in 10 seconds or launch the AI Predictive Studio right now."
+                : "Créez votre Garde-Robe olfactive gratuite en 10 secondes ou testez dès maintenant le Studio Prédictif IA."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link
                 href="/connexion"
                 className="inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-7 py-3.5 text-sm font-semibold text-slate-950 shadow-[0_0_32px_-4px_rgba(245,158,11,0.65)] hover:from-amber-300 hover:to-amber-500 transition-all"
               >
-                Créer mon compte gratuit
+                {isEn ? "Create my free account" : "Créer mon compte gratuit"}
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -1090,7 +1280,7 @@ export function HomeInteractive({
                 className="inline-flex items-center gap-2 rounded-full border border-white/22 bg-[#090c14]/65 px-7 py-3.5 text-sm font-medium text-white backdrop-blur-xl hover:border-amber-300/50 hover:text-amber-100 transition-all"
               >
                 <FlaskConical className="h-4 w-4 text-amber-300" />
-                Lancer le Studio Prédictif IA
+                {isEn ? "Launch AI Predictive Studio" : "Lancer le Studio Prédictif IA"}
               </Link>
             </div>
           </div>

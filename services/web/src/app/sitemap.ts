@@ -8,7 +8,7 @@ import {
   FAMILY_SEO_LIST,
   SITEMAP_MAX_PERFUMES,
   SITEMAP_PERFUMES_PER_CHUNK,
-  SITE_URL,
+  buildLocalizedUrl,
   getSitemapChunkIds,
   slugifyBrand,
 } from "@/lib/seo";
@@ -52,6 +52,29 @@ function computePerfumeLastModified(year: number | null | undefined, fallback: D
   return new Date(Date.UTC(clampedYear, 11, 31));
 }
 
+function buildBilingualEntry(
+  path: string,
+  lastModified: Date,
+  changeFrequency: NonNullable<MetadataRoute.Sitemap[number]["changeFrequency"]>,
+  priority: number
+): MetadataRoute.Sitemap[number] {
+  const frUrl = buildLocalizedUrl(path, "fr");
+  const enUrl = buildLocalizedUrl(path, "en");
+  return {
+    url: frUrl,
+    lastModified,
+    changeFrequency,
+    priority,
+    alternates: {
+      languages: {
+        fr: frUrl,
+        en: enUrl,
+        "x-default": frUrl,
+      },
+    },
+  };
+}
+
 export async function generateSitemaps(): Promise<Array<{ id: number }>> {
   return getSitemapChunkIds().map((id) => ({ id }));
 }
@@ -66,43 +89,18 @@ export default async function sitemap({
   const entries: MetadataRoute.Sitemap = [];
 
   // Sitemap 0 carries static public pages + /familles/[slug] + /maisons/[slug]
-  // Note: /garde-robe, /connexion, and /predicteur are strictly excluded.
+  // Note: /garde-robe, /connexion, and /predicteur (FR & EN) are strictly excluded.
   if (chunkId === 0) {
     entries.push(
-      {
-        url: `${SITE_URL}/`,
-        lastModified: now,
-        changeFrequency: "weekly",
-        priority: 1.0,
-      },
-      {
-        url: `${SITE_URL}/explorer`,
-        lastModified: now,
-        changeFrequency: "daily",
-        priority: 0.9,
-      },
-      {
-        url: `${SITE_URL}/confidentialite`,
-        lastModified: now,
-        changeFrequency: "yearly",
-        priority: 0.3,
-      },
-      {
-        url: `${SITE_URL}/mentions-legales`,
-        lastModified: now,
-        changeFrequency: "yearly",
-        priority: 0.3,
-      }
+      buildBilingualEntry("/", now, "weekly", 1.0),
+      buildBilingualEntry("/explorer", now, "daily", 0.9),
+      buildBilingualEntry("/confidentialite", now, "yearly", 0.3),
+      buildBilingualEntry("/mentions-legales", now, "yearly", 0.3)
     );
 
     // Thematic family hub pages
     for (const fam of FAMILY_SEO_LIST) {
-      entries.push({
-        url: `${SITE_URL}/familles/${fam.slug}`,
-        lastModified: now,
-        changeFrequency: "weekly",
-        priority: 0.85,
-      });
+      entries.push(buildBilingualEntry(`/familles/${fam.slug}`, now, "weekly", 0.85));
     }
 
     // Thematic house hub pages (all 71+ Oriental houses, plus flagship fallback)
@@ -118,12 +116,7 @@ export default async function sitemap({
     }
 
     for (const slug of houseSlugs) {
-      entries.push({
-        url: `${SITE_URL}/maisons/${slug}`,
-        lastModified: now,
-        changeFrequency: "weekly",
-        priority: 0.85,
-      });
+      entries.push(buildBilingualEntry(`/maisons/${slug}`, now, "weekly", 0.85));
     }
   }
 
@@ -177,12 +170,7 @@ export default async function sitemap({
   }
 
   for (const [perfumeId, lastMod] of perfumeMap.entries()) {
-    entries.push({
-      url: `${SITE_URL}/parfum/${perfumeId}`,
-      lastModified: lastMod,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    });
+    entries.push(buildBilingualEntry(`/parfum/${perfumeId}`, lastMod, "weekly", 0.8));
   }
 
   return entries;

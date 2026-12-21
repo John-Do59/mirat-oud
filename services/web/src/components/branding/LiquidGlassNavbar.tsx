@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Compass,
@@ -15,27 +14,29 @@ import {
   User,
   X,
 } from "lucide-react";
+import { Link, usePathname } from "@/i18n/navigation";
 import { BrandTitle } from "./BrandTitle";
 import { ThemeToggle } from "./ThemeToggle";
+import { LocaleSwitcher } from "./LocaleSwitcher";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 interface NavItem {
   href: string;
-  label: string;
+  labelKey: "home" | "explorer" | "studio" | "wardrobe";
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   matchPrefixes?: string[];
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Accueil", icon: Sparkles },
+  { href: "/", labelKey: "home", icon: Sparkles },
   {
     href: "/explorer",
-    label: "Explorer",
+    labelKey: "explorer",
     icon: Compass,
-    matchPrefixes: ["/explorer", "/parfum"],
+    matchPrefixes: ["/explorer", "/parfum", "/maisons", "/familles"],
   },
-  { href: "/predicteur", label: "Studio IA", icon: FlaskConical },
-  { href: "/garde-robe", label: "Garde-Robe", icon: Heart },
+  { href: "/predicteur", labelKey: "studio", icon: FlaskConical },
+  { href: "/garde-robe", labelKey: "wardrobe", icon: Heart },
 ];
 
 function isNavItemActive(item: NavItem, pathname: string): boolean {
@@ -52,6 +53,8 @@ function isNavItemActive(item: NavItem, pathname: string): boolean {
 
 export function LiquidGlassNavbar() {
   const pathname = usePathname();
+  const locale = useLocale();
+  const t = useTranslations("nav");
   const prefersReducedMotion = useReducedMotion();
   const railRef = useRef<HTMLUListElement | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -115,7 +118,7 @@ export function LiquidGlassNavbar() {
     setMobileOpen(false);
     // Cleanly leave protected pages (/predicteur, /garde-robe) after sign-out
     if (pathname.startsWith("/garde-robe") || pathname.startsWith("/predicteur")) {
-      window.location.assign("/");
+      window.location.assign(locale === "en" ? "/en" : "/");
     } else {
       window.location.reload();
     }
@@ -127,10 +130,7 @@ export function LiquidGlassNavbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full">
-      <nav
-        aria-label="Navigation principale"
-        className="liquid-navbar w-full"
-      >
+      <nav aria-label={t("ariaLabel")} className="liquid-navbar w-full">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3">
           <div className="flex items-center justify-between gap-3 sm:gap-4">
             {/* Bilingual Brand Identity */}
@@ -172,7 +172,7 @@ export function LiquidGlassNavbar() {
                           isActive ? "text-amber-300 scale-105" : "opacity-80"
                         }`}
                       />
-                      <span className="relative z-10">{item.label}</span>
+                      <span className="relative z-10">{t(item.labelKey)}</span>
                       {isActive && (
                         <span
                           aria-hidden="true"
@@ -185,8 +185,9 @@ export function LiquidGlassNavbar() {
               })}
             </ul>
 
-            {/* Desktop Right Theme Toggle + Auth Glass Controls */}
+            {/* Desktop Right Language Switcher + Theme Toggle + Auth Glass Controls */}
             <div className="hidden md:flex items-center gap-2 shrink-0">
+              <LocaleSwitcher />
               <ThemeToggle />
               {userEmail ? (
                 <>
@@ -201,10 +202,10 @@ export function LiquidGlassNavbar() {
                     type="button"
                     onClick={handleSignOut}
                     className="liquid-glass-btn flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:border-rose-400/45 hover:text-rose-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70"
-                    aria-label="Se déconnecter"
+                    aria-label={t("logoutAria")}
                   >
                     <LogOut aria-hidden={true} className="h-3.5 w-3.5 shrink-0" />
-                    <span>Sortir</span>
+                    <span>{t("logout")}</span>
                   </button>
                 </>
               ) : (
@@ -214,20 +215,21 @@ export function LiquidGlassNavbar() {
                   className="liquid-glass-cta flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
                 >
                   <LogIn aria-hidden={true} className="h-3.5 w-3.5 shrink-0" />
-                  <span>Connexion</span>
+                  <span>{t("login")}</span>
                 </Link>
               )}
             </div>
 
-            {/* Mobile Theme Toggle + Liquid Glass Menu Button */}
-            <div className="md:hidden flex items-center gap-2">
+            {/* Mobile Language Switcher + Theme Toggle + Liquid Glass Menu Button */}
+            <div className="md:hidden flex items-center gap-1.5">
+              <LocaleSwitcher compact />
               <ThemeToggle compact />
               <button
                 type="button"
                 onClick={() => setMobileOpen((prev) => !prev)}
                 aria-expanded={mobileOpen}
                 aria-controls="mobile-nav-panel"
-                aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
+                aria-label={mobileOpen ? t("closeMenu") : t("openMenu")}
                 className="liquid-glass-btn flex h-9 w-9 items-center justify-center rounded-full text-slate-200 hover:text-amber-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
               >
                 {mobileOpen ? (
@@ -271,7 +273,7 @@ export function LiquidGlassNavbar() {
                               aria-hidden={true}
                               className={`h-4 w-4 ${isActive ? "text-amber-300" : "opacity-80"}`}
                             />
-                            <span>{item.label}</span>
+                            <span>{t(item.labelKey)}</span>
                           </span>
                           {isActive && (
                             <span
@@ -293,7 +295,9 @@ export function LiquidGlassNavbar() {
                       className="liquid-glass-btn flex w-full items-center justify-center gap-2 rounded-2xl py-2.5 text-sm font-medium text-rose-200 cursor-pointer"
                     >
                       <LogOut aria-hidden={true} className="h-4 w-4" />
-                      <span>Déconnexion ({userEmail})</span>
+                      <span>
+                        {t("logoutFull")} ({userEmail})
+                      </span>
                     </button>
                   ) : (
                     <Link
@@ -302,7 +306,7 @@ export function LiquidGlassNavbar() {
                       className="liquid-glass-cta flex w-full items-center justify-center gap-2 rounded-2xl py-2.5 text-sm font-semibold"
                     >
                       <LogIn aria-hidden={true} className="h-4 w-4" />
-                      <span>Connexion / Inscription</span>
+                      <span>{t("loginFull")}</span>
                     </Link>
                   )}
                 </div>
