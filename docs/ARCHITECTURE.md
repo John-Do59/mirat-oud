@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Mir'at Oud suit une **architecture multiservices conteneurisée avec Docker Compose**, séparant clairement les responsabilités **OLTP vs OLAP**, **Entraînement vs Inférence**, et **Public vs Privé** :
+Mir'at Oud suit une **architecture multiservices conteneurisée avec Docker Compose**, séparant clairement les responsabilités **OLTP vs OLAP**, **Entraînement vs Inférence**, et **Public vs Privé**. Ce choix a été préféré à un **monolithe** (qui couplerait les dépendances ML lourdes au catalogue et mélangerait PII et données analytiques), au **100 % Serverless** (pénalisé par les *cold starts* sur le chargement de DuckDB `138 Mo` et des modèles CatBoost/LightGBM) et à **Kubernetes** (sur-dimensionné en v1) : les modèles restent chauds en RAM (`< 20 ms`), chaque service a son image multi-stage optimisée, et la bascule vers un orchestrateur distribué reste naturelle en v2 :
 
 1. **La passerelle (`infra/nginx`)** — Reverse proxy Nginx 1.27 unifiant le frontend et les APIs (`:8080`), avec compression Gzip, en-têtes de sécurité (`server_tokens off`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`), **rate limiting** (`30r/s` catalogue, `10r/s` inférence ML, statut `429`), et isolation stricte des endpoints `/metrics`.
 2. **La présentation (`services/web`)** — Application Next.js 15 (App Router, React 19, TypeScript, Tailwind v4, *Dark Mode Liquid Glass*), authentification SSR Supabase (`middleware.ts` protégeant `/predicteur` et `/garde-robe`) et assets `.webp` propriétaires (`1,25 Mo`).
