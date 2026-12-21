@@ -213,7 +213,7 @@ erDiagram
 
 ## 4. Modèle Logique de Données (MLD) — DuckDB Gold (OLAP)
 
-Entrepôt analytique matérialisé par `services/ml-pipeline/scripts/build_gold.py` dans `services/ml-pipeline/data/gold/mirat_oud.duckdb` (`136,85 Mo`), monté en **lecture seule (`:ro`)** par `catalog-api` et `ml-service`.
+Entrepôt analytique matérialisé par `services/ml-pipeline/scripts/build_gold.py` dans `services/ml-pipeline/data/gold/mirat_oud.duckdb` (`138,42 Mo`, `8` tables, `9` index, `4` vues), monté en **lecture seule (`:ro`)** par `catalog-api` et `ml-service`.
 
 ```mermaid
 erDiagram

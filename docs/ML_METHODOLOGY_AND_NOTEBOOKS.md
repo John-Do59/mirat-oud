@@ -9,7 +9,7 @@ Ce document présente l'intégralité de la démarche scientifique Machine Learn
 
 | Système ML | Architecture Champion | Artefact servi | Métriques clés (Test Hold-Out / Zero-Touch / Split-Perfume) | Latence inférence |
 | :--- | :--- | :--- | :--- | :---: |
-| **Moteur 1 — Recherche de Dupes Orientaux (v4.1)** | **Two-Stage** : Stage-1 Cosine CSR (`55` concepts + accords) → Top-60 → Stage-2 **LightGBM LambdaRank** (`24` features hybrides) | `all_perfumes_matrix.npz`, `oriental_candidates_matrix.npz`, `reranker_model.txt` *(Booster texte natif, 0 pickle)* | Zero-Touch Curated (`137` refs) : **`P@1 = 41,61 %`** (+103,6 %), **`HitRate@10 = 67,15 %`**, **`Graded NDCG@10 = 0,5068`** (+51,9 %), **`MRR@20 = 0,5067`** | Stage-1 `< 3 ms` + Stage-2 **`1,83 ms`** |
+| **Moteur 1 — Recherche de Dupes Orientaux (v4.1)** | **Two-Stage** : Stage-1 Cosine CSR (`55` concepts + accords) → Top-60 → Stage-2 **LightGBM LambdaRank** (`24` features hybrides) | `all_perfumes_matrix.npz`, `oriental_candidates_matrix.npz`, `reranker_model.txt` *(Booster texte natif, 0 pickle)* | Zero-Touch Curated (`137` refs) : **`P@1 = 41,61 %`** *(vs `20,44 %`, soit **`×2,04`** / `+21,2 pts`)*, **`HitRate@10 = 67,15 %`**, **`Graded NDCG@10 = 0,5068`** (+51,9 % relatif), **`MRR@20 = 0,5067`** | Stage-1 `< 3 ms` + Stage-2 **`1,83 ms`** |
 | **Moteur 2 — Prédiction Tenue, Sillage & Saisonnalité (v3.1)** | **3 modèles CatBoost** (`499` features dont `55` concepts + 3 features physico-chimiques **PubChem NIH**) + **Exact TreeSHAP natif** | `longevity_catboost.cbm`, `sillage_catboost.cbm`, `seasonality_catboost.cbm` | Tenue **`R² = 0,5412`** (`Spearman = 0,7434`, `60,88 %` du Noise Ceiling) • Sillage **`R² = 0,4568`** (`Spearman = 0,6875`, `53,56 %`) • Saison Top-1 **`58,58 %`** / Top-2 **`86,89 %`** • Jour/Nuit **`82,37 %`** • SHAP additivity **`0.0`** | `< 15 ms` (avec TreeSHAP exact) |
 | **Moteur 3 — Simulateur de Layering Oriental (v1.1)** | **Modèle Statistique Non-Supervisé `Smoothed_NPMI`** (`55` concepts × `65` accords, `41 218` formules Gold) + **Simulation Contrefactuelle CatBoost + Exact TreeSHAP** | `models/layering_v1/affinity_matrix.json` *(JSON pur, 0 pickle, 0 scikit-learn)* + modèles CatBoost v3.1 | Split-Perfume Zero-Leakage (`9 000` paires) : **`ROC-AUC = 0,6647`** (+11,47 pts vs Jaccard), **`PR-AUC = 0,2756`** (+65,3 % vs hasard), **`Top-1 = 33,4 %`** (**2,0× hasard**), **`NDCG@5 = 0,6501`** | `1,68 µs/paire` (NPMI) • `< 20 ms` (Simulation + SHAP) • `< 90 ms` (Scan orientaux/attars) |
 
@@ -57,7 +57,7 @@ La crédibilité professionnelle du projet repose sur des garde-fous stricts vé
 | Test Interne Hold-Out (`509` refs) | `NDCG@10` | `0,2575` | **`0,3530`** | **+37,1 %** |
 | Test Interne Hold-Out (`509` refs) | `Precision@1` | `21,41 %` | **`32,22 %`** | **+50,5 %** |
 | Test Interne Hold-Out (`509` refs) | `HitRate@10` | `41,74 %` | **`51,08 %`** | **+9,3 pts** |
-| **Zero-Touch Curated (`137` refs)** | **`Precision@1`** | `20,44 %` | **`41,61 %`** | **+103,6 %** |
+| **Zero-Touch Curated (`137` refs)** | **`Precision@1`** | `20,44 %` | **`41,61 %`** | **`×2,04` (+21,2 pts)** |
 | **Zero-Touch Curated (`137` refs)** | **`HitRate@10`** | `57,66 %` | **`67,15 %`** | **+9,5 pts** |
 | **Zero-Touch Curated (`137` refs)** | **`Graded NDCG@10`** | `0,3336` | **`0,5068`** | **+51,9 %** |
 | **Zero-Touch Curated (`137` refs)** | **`MRR@20`** | `0,3058` | **`0,5067`** | **+65,7 %** |
@@ -123,7 +123,7 @@ En parfumerie orientale (tradition du *Attar / Huile concentrée + Eau de Parfum
 
 ## 4. Guide Complet des 6 Notebooks Jupyter (`services/ml-pipeline/notebooks/`)
 
-> Tous les notebooks sont validés par `ci_quality_gate.py` : format `nbformat >= 4`, syntaxe Python AST 100 % valide, et **sorties systématiquement vidées avant commit** (hygiène Git / reproductibilité).
+> Tous les **6 notebooks** suivent une trame pédagogique uniforme **0 emoji** (*Titre → Contexte & Objectifs → Hypothèses → Explications avant chaque cellule de code → Tableaux simples & graphiques matplotlib/seaborn → Conclusion & Verdict des hypothèses*), ont été **exécutés de bout en bout sans erreur** (avec `.info()`/`.describe()` sur les 4 Briques et vrais entraînements `.fit()`), puis vidés avant commit et validés par `ci_quality_gate.py` (`nbformat >= 4`, AST Python 100 % valide, `outputs == []`).
 
 | # | Notebook | Cellules | Objectif & Analyses clés |
 | :---: | :--- | :---: | :--- |
