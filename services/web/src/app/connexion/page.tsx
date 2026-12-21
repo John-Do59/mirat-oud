@@ -8,7 +8,8 @@ import { AuthForm } from "@/components/auth/AuthForm";
 export const metadata: Metadata = {
   title: "Connexion & Inscription",
   description:
-    "Connectez-vous à votre Garde-Robe olfactive Mir'at Oud pour sauvegarder vos parfums et vos comparaisons de dupes orientaux.",
+    "Connectez-vous à votre Garde-Robe olfactive Mir'at Oud pour sauvegarder vos parfums et vos comparaisons d'alternatives orientales.",
+  robots: { index: false, follow: false },
 };
 
 interface ConnexionPageProps {

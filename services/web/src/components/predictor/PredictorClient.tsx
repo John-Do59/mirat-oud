@@ -593,7 +593,7 @@ export function PredictorClient({
                 Recherche Rapide • Parfum Européen, Niche ou Oriental
               </span>
               <h2 className="font-display text-2xl font-medium text-white">
-                Trouver un Dupe Oriental ou charger une référence existante
+                Trouver une Alternative Orientale ou charger une référence existante
               </h2>
             </div>
             {selectedRef && (
@@ -662,7 +662,7 @@ export function PredictorClient({
           {loadingRef && (
             <div className="flex items-center gap-2 text-xs text-amber-200">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Chargement de la pyramide et recherche des dupes orientaux…
+              Chargement de la pyramide et recherche des alternatives orientales…
             </div>
           )}
 
@@ -676,7 +676,7 @@ export function PredictorClient({
                   href={`/parfum/${selectedRef.perfume_id}#dupes-orientaux`}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-amber-200 hover:text-amber-100"
                 >
-                  Voir tous les dupes &amp; filtrer par Extrait/EDP
+                  Voir toutes les alternatives &amp; filtrer par Extrait/EDP
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>

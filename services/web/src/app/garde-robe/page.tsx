@@ -13,7 +13,8 @@ import { WardrobeClient } from "@/components/wardrobe/WardrobeClient";
 export const metadata: Metadata = {
   title: "Ma Garde-Robe Olfactive",
   description:
-    "Retrouvez votre collection personnelle de parfums, vos dupes orientaux comparés, vos prédictions IA et votre profil olfactif Mir'at Oud.",
+    "Retrouvez votre collection personnelle de parfums, vos comparaisons d'alternatives orientales, vos prédictions IA et votre profil olfactif Mir'at Oud.",
+  robots: { index: false, follow: false },
 };
 
 interface GardeRobePageProps {
