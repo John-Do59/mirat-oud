@@ -191,7 +191,9 @@ export function LiquidGlassNavbar() {
               {userEmail ? (
                 <>
                   <Link
-                    href="/garde-robe"
+                    href="/garde-robe?tab=profile"
+                    title="Mon Profil, export & suppression des données (RGPD)"
+                    aria-label="Mon Profil et paramètres RGPD"
                     className="liquid-glass-btn flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
                   >
                     <User aria-hidden={true} className="h-3.5 w-3.5 text-amber-300 shrink-0" />
@@ -285,16 +287,26 @@ export function LiquidGlassNavbar() {
                   })}
                 </ul>
 
-                <div className="mt-2.5 pt-2.5 border-t border-white/[0.10]">
+                <div className="mt-2.5 pt-2.5 border-t border-white/[0.10] space-y-2">
                   {userEmail ? (
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      className="liquid-glass-btn flex w-full items-center justify-center gap-2 rounded-2xl py-2.5 text-sm font-medium text-rose-200 cursor-pointer"
-                    >
-                      <LogOut aria-hidden={true} className="h-4 w-4" />
-                      <span>Déconnexion ({userEmail})</span>
-                    </button>
+                    <>
+                      <Link
+                        href="/garde-robe?tab=profile"
+                        onClick={() => setMobileOpen(false)}
+                        className="liquid-glass-btn flex w-full items-center justify-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-amber-100"
+                      >
+                        <User aria-hidden={true} className="h-4 w-4 text-amber-300 shrink-0" />
+                        <span className="truncate">Mon Profil &amp; RGPD ({userEmail})</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        className="liquid-glass-btn flex w-full items-center justify-center gap-2 rounded-2xl py-2.5 text-sm font-medium text-rose-200 cursor-pointer"
+                      >
+                        <LogOut aria-hidden={true} className="h-4 w-4 shrink-0" />
+                        <span>Déconnexion</span>
+                      </button>
+                    </>
                   ) : (
                     <Link
                       href="/connexion"
