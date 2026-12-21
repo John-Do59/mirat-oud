@@ -52,13 +52,15 @@ logger = logging.getLogger("mirat_oud.automated_refresh")
 class RefreshRunReport(BaseModel):
     """Structured audit report produced by every scheduled or manual refresh run."""
 
-    report_version: str = "1.0.0"
+    report_version: str = "1.1.0"
     started_at_utc: str
     finished_at_utc: str
     duration_seconds: float
-    mode: Literal["dry_run", "full_refresh", "medallion_only"]
+    mode: Literal["dry_run", "external_apis_only", "full_refresh", "medallion_only"]
     status: Literal["SUCCESS", "ROLLED_BACK", "FAILED"]
     ingest_executed: bool = False
+    sources_refreshed: list[str] = Field(default_factory=list)
+    external_sources_status: dict[str, str] = Field(default_factory=dict)
     backup_path: str | None = None
     rolled_back: bool = False
     contracts_status: Literal["PASS", "FAIL", "SKIPPED"] = "SKIPPED"
@@ -113,10 +115,16 @@ def restore_duckdb_backup(backup_path: Path | None, target_path: Path) -> bool:
     return True
 
 
+def _default_run_external_apis() -> dict[str, Any]:
+    from ingest_external_apis import ingest_all_external_sources
+
+    return ingest_all_external_sources(offline_fallback=True, update_reference=True)
+
+
 def _default_run_medallion(ingest: bool, force_ingest: bool) -> None:
     cmd = [sys.executable, str(SCRIPT_DIR / "run_medallion.py")]
     if ingest:
-        cmd.append("--ingest")
+        cmd.extend(["--ingest", "--sources", "all"])
     if force_ingest:
         cmd.append("--force-ingest")
     logger.info("Executing Medallion orchestrator: %s", " ".join(cmd))
@@ -181,25 +189,31 @@ def run_automated_refresh(
     ref_profile_path: Path = DEFAULT_REF_PROFILE_PATH,
     report_path: Path = DEFAULT_REFRESH_REPORT_PATH,
     ingest: bool = False,
+    external_apis_only: bool = False,
     force_ingest: bool = False,
     retrain_on_drift: bool = True,
     force_retrain: bool = False,
     skip_mlflow: bool = False,
     dry_run: bool = False,
     keep_backups: int = 5,
+    external_runner: Callable[[], dict[str, Any]] = _default_run_external_apis,
     medallion_runner: Callable[[bool, bool], None] = _default_run_medallion,
     contracts_runner: Callable[[Path], dict[str, Any]] = _default_evaluate_contracts,
     drift_runner: Callable[[Path, Path], dict[str, Any]] = _default_evaluate_drift,
     training_runner: Callable[[bool], None] = _default_run_training,
 ) -> RefreshRunReport:
-    """Execute the full automated data refresh with contract gate, rollback & drift retraining."""
+    """Execute the full automated multi-source refresh with contract gate, rollback & drift retraining."""
     started_at = datetime.now(timezone.utc).isoformat()
     t0 = time.perf_counter()
     notes: list[str] = []
+    sources_refreshed: list[str] = []
+    external_sources_status: dict[str, str] = {}
 
-    mode: Literal["dry_run", "full_refresh", "medallion_only"]
+    mode: Literal["dry_run", "external_apis_only", "full_refresh", "medallion_only"]
     if dry_run:
         mode = "dry_run"
+    elif external_apis_only:
+        mode = "external_apis_only"
     elif ingest:
         mode = "full_refresh"
     else:
@@ -219,7 +233,7 @@ def run_automated_refresh(
 
     try:
         if dry_run:
-            notes.append("Dry-run mode: skipped Kaggle ingestion, DuckDB mutation, and model training.")
+            notes.append("Dry-run mode: skipped external ingestion, DuckDB mutation, and model training.")
             if duckdb_path.exists():
                 c_res = contracts_runner(duckdb_path)
                 contracts_status = c_res["status"]
@@ -239,14 +253,40 @@ def run_automated_refresh(
                 notes.append(
                     f"Gold warehouse not present at {duckdb_path} (expected on lightweight CI runner); preflight OK."
                 )
+        elif external_apis_only:
+            # Refresh all 4 zero-key Brick 4 sources (Frankfurter ECB v2, PubChem NIH, HF 10ml, HF Scento)
+            ext_summary = external_runner()
+            for src_key, payload in ext_summary.items():
+                src_status = str(payload.get("status", "ok")) if isinstance(payload, dict) else "ok"
+                external_sources_status[src_key] = src_status
+                sources_refreshed.append(src_key)
+            notes.append(
+                "Refreshed 4 zero-key Brick 4 sources: " + ", ".join(sources_refreshed) + "."
+            )
+            if duckdb_path.exists():
+                c_res = contracts_runner(duckdb_path)
+                contracts_status = c_res["status"]
+                contracts_passed = int(c_res["passed"])
+                contracts_total = int(c_res["total"])
+                if contracts_status != "PASS":
+                    status = "FAILED"
+                    notes.append("Gold warehouse failed contracts check after external refresh.")
+            else:
+                notes.append(
+                    "Lightweight CI runner without Kaggle DuckDB: external APIs & Hugging Face manifests refreshed cleanly."
+                )
         else:
             # 1. Pre-refresh snapshot for atomic rollback
             backup_path = backup_duckdb(duckdb_path, backup_dir, keep_backups=keep_backups)
 
-            # 2. Rebuild Medallion layers (optional Kaggle re-ingest -> Bronze -> Silver -> Gold)
+            # 2. Rebuild Medallion layers (optional Multi-Source re-ingest -> Bronze -> Silver -> Gold)
             medallion_runner(ingest, force_ingest)
+            if ingest:
+                sources_refreshed.extend(
+                    ["kaggle_primary", "kaggle_olga", "kaggle_ecommerce", "frankfurter_fx", "pubchem_molecules", "hf_10ml_prices", "hf_scento"]
+                )
 
-            # 3. Strict 20-check Data Contracts Gate (rollback on any error)
+            # 3. Strict 24-check Data Contracts Gate (rollback on any error)
             c_res = contracts_runner(duckdb_path)
             contracts_status = c_res["status"]
             contracts_passed = int(c_res["passed"])
@@ -283,7 +323,7 @@ def run_automated_refresh(
                     )
     except Exception as exc:
         logger.exception("Automated refresh encountered an unexpected error: %s", exc)
-        if not dry_run and backup_path is not None:
+        if not dry_run and not external_apis_only and backup_path is not None:
             rolled_back = restore_duckdb_backup(backup_path, duckdb_path)
             status = "ROLLED_BACK" if rolled_back else "FAILED"
         else:
@@ -297,7 +337,9 @@ def run_automated_refresh(
         duration_seconds=round(time.perf_counter() - t0, 2),
         mode=mode,
         status=status,
-        ingest_executed=bool(ingest and not dry_run),
+        ingest_executed=bool((ingest or external_apis_only) and not dry_run),
+        sources_refreshed=sources_refreshed,
+        external_sources_status=external_sources_status,
         backup_path=str(backup_path) if backup_path else None,
         rolled_back=rolled_back,
         contracts_status=contracts_status,
@@ -333,7 +375,12 @@ def main() -> None:
     parser.add_argument(
         "--ingest",
         action="store_true",
-        help="Re-download Kaggle raw datasets (Brick 1a/1b/2) before running Medallion.",
+        help="Re-download Kaggle + Brick 4 external sources before running Medallion.",
+    )
+    parser.add_argument(
+        "--external-apis-only",
+        action="store_true",
+        help="Refresh only the 4 zero-key Brick 4 sources (Frankfurter ECB v2, PubChem NIH, HF 10ml, HF Scento).",
     )
     parser.add_argument(
         "--force-ingest",
@@ -377,6 +424,7 @@ def main() -> None:
 
     report = run_automated_refresh(
         ingest=args.ingest,
+        external_apis_only=args.external_apis_only,
         force_ingest=args.force_ingest,
         retrain_on_drift=args.retrain_on_drift,
         force_retrain=args.force_retrain,

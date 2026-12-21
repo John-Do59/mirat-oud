@@ -2,7 +2,9 @@ name: Mir'at Oud — Scheduled Data Refresh & Drift Gate
 
 on:
   schedule:
-    # Monthly automated data refresh on the 1st of every month at 03:00 UTC
+    # Weekly automatic refresh of zero-key external APIs & Open Data (Frankfurter ECB, PubChem NIH, HF 10ml & Scento)
+    - cron: "0 4 * * 1"
+    # Monthly full multi-source Medallion refresh (External APIs + Kaggle + 24 Data Contracts + Drift + Conditional Retrain)
     - cron: "0 3 1 * *"
   workflow_dispatch:
     inputs:
@@ -10,16 +12,17 @@ on:
         description: "Refresh execution mode"
         type: choice
         required: true
-        default: dry-run
+        default: external-apis-refresh
         options:
-          - dry-run
+          - external-apis-refresh
           - full-refresh
+          - dry-run
       force_ingest:
-        description: "Force fresh Kaggle dataset download"
+        description: "Force fresh Kaggle dataset download (full-refresh only)"
         type: boolean
         default: false
       retrain_on_drift:
-        description: "Trigger CatBoost/LightGBM retraining + MLflow sync if PSI >= 0.25"
+        description: "Trigger CatBoost/LightGBM/NPMI retraining + MLflow sync if PSI >= 0.25"
         type: boolean
         default: true
       force_retrain:
@@ -58,13 +61,14 @@ jobs:
       - name: Run governance preflight gate (reference taxonomy, ground truth, RGPD/RLS)
         run: .venv-ml/bin/python services/ml-pipeline/scripts/ci_quality_gate.py
 
-      - name: Execute automated data refresh orchestrator
+      - name: Execute automated multi-source data refresh orchestrator
         id: refresh
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          INPUT_MODE: ${{ inputs.mode || 'full-refresh' }}
+          GITHUB_EVENT_SCHEDULE: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ inputs.mode || '' }}
           INPUT_FORCE_INGEST: ${{ inputs.force_ingest || 'false' }}
           INPUT_RETRAIN_ON_DRIFT: ${{ inputs.retrain_on_drift || 'true' }}
           INPUT_FORCE_RETRAIN: ${{ inputs.force_retrain || 'false' }}
@@ -74,10 +78,24 @@ jobs:
             HAS_KAGGLE="true"
           fi
 
-          if [[ "${INPUT_MODE}" == "dry-run" ]] || [[ "${HAS_KAGGLE}" != "true" ]]; then
-            echo "Running non-destructive dry-run preflight (mode=${INPUT_MODE}, kaggle_secrets=${HAS_KAGGLE})."
+          RESOLVED_MODE="${INPUT_MODE}"
+          if [[ -z "${RESOLVED_MODE}" ]]; then
+            if [[ "${GITHUB_EVENT_SCHEDULE}" == "0 4 * * 1" ]]; then
+              RESOLVED_MODE="external-apis-refresh"
+            else
+              RESOLVED_MODE="full-refresh"
+            fi
+          fi
+
+          if [[ "${RESOLVED_MODE}" == "dry-run" ]]; then
+            echo "Running non-destructive dry-run preflight."
             .venv-ml/bin/python services/ml-pipeline/scripts/automated_refresh.py \
               --dry-run \
+              --report-output services/ml-pipeline/models/monitoring/refresh_run_report.json
+          elif [[ "${RESOLVED_MODE}" == "external-apis-refresh" ]] || [[ "${HAS_KAGGLE}" != "true" ]]; then
+            echo "Refreshing 4 zero-key Brick 4 sources (Frankfurter ECB, PubChem NIH, HF 10ml, HF Scento) | mode=${RESOLVED_MODE}, kaggle_secrets=${HAS_KAGGLE}."
+            .venv-ml/bin/python services/ml-pipeline/scripts/automated_refresh.py \
+              --external-apis-only \
               --report-output services/ml-pipeline/models/monitoring/refresh_run_report.json
           else
             ARGS=(--ingest --report-output services/ml-pipeline/models/monitoring/refresh_run_report.json)
@@ -114,6 +132,7 @@ jobs:
                   "| :--- | :--- |",
                   f"| **Status** | `{r['status']}` |",
                   f"| **Mode** | `{r['mode']}` |",
+                  f"| **Sources Refreshed** | `{', '.join(r.get('sources_refreshed', [])) or 'none'}` |",
                   f"| **Duration** | `{r['duration_seconds']} s` |",
                   f"| **Data Contracts** | `{r['contracts_status']}` (`{r['contracts_passed']}/{r['contracts_total']}`) |",
                   f"| **Data Drift (PSI/KS)** | `{r['drift_status']}` (max PSI: `{r['drift_max_psi']}`) |",
@@ -138,3 +157,6 @@ jobs:
             services/ml-pipeline/models/monitoring/data_contract_report.json
             services/ml-pipeline/models/monitoring/drift_report.json
             services/ml-pipeline/models/monitoring/mlflow_registry_summary.json
+            services/ml-pipeline/data/raw/ingestion_audit.json
+            services/ml-pipeline/data/reference/fx_rates.json
+            services/ml-pipeline/data/reference/pubchem_note_molecules.json

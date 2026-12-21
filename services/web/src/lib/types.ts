@@ -53,6 +53,35 @@ export interface NoteItem {
   facet_fr?: string | null;
   olfactory_family?: OlfactoryFamily | null;
   orb_color_hex?: string | null;
+  material_origin?: string | null;
+  scent_description?: string | null;
+}
+
+export interface NoteMoleculeItem {
+  canonical_id: string;
+  label_fr: string;
+  olfactory_family?: OlfactoryFamily | null;
+  default_tier: string;
+  volatility_score: number;
+  pubchem_cid: number;
+  molecule_name: string;
+  molecular_formula?: string | null;
+  molecular_weight?: number | null;
+  xlogp?: number | null;
+  tpsa?: number | null;
+  source?: string;
+}
+
+export interface HouseMetadata {
+  brand_normalized: string;
+  house_id: string;
+  house_name: string;
+  country?: string | null;
+  founded_year?: number | null;
+  house_type?: string | null;
+  portrait?: string | null;
+  scento_perfume_count: number;
+  attribution?: string;
 }
 
 export interface OlfactoryPyramid {
@@ -127,6 +156,8 @@ export interface PerfumeDetail {
   community: CommunityMetrics;
   seasonality: SeasonProfile;
   pricing?: PriceEstimate | null;
+  house_metadata?: HouseMetadata | null;
+  note_molecules?: NoteMoleculeItem[];
 }
 
 export interface PaginatedPerfumesResponse {
@@ -240,6 +271,9 @@ export interface NoteCatalogItem {
   facet_fr?: string | null;
   olfactory_family?: OlfactoryFamily | null;
   orb_color_hex?: string | null;
+  material_origin?: string | null;
+  material_family?: string | null;
+  scent_description?: string | null;
 }
 
 // Supabase user tables (aligned with supabase/migrations/001_init_schema.sql)
