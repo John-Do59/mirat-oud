@@ -173,6 +173,9 @@ services:
       - GOLD_DATA_DIR=/pipeline/data/gold
       - MODELS_DIR=/pipeline/models
       - MLFLOW_TRACKING_URI=${MLFLOW_TRACKING_URI:-sqlite:////pipeline/mlflow.db}
+      - KAGGLE_API_TOKEN=${KAGGLE_API_TOKEN:-}
+      - KAGGLE_USERNAME=${KAGGLE_USERNAME:-}
+      - KAGGLE_KEY=${KAGGLE_KEY:-}
     volumes:
       - ./services/ml-pipeline/data:/pipeline/data
       - ./services/ml-pipeline/models:/pipeline/models
