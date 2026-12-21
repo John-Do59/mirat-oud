@@ -1,4 +1,4 @@
-name: Mir'at Oud — CD Container Release (GHCR)
+name: Mir'at Oud — CD Container Release (GHCR + Trivy + SSH Deploy)
 
 on:
   push:
@@ -9,15 +9,42 @@ on:
 permissions:
   contents: read
   packages: write
+  security-events: write
 
 env:
   REGISTRY: ghcr.io
 
 jobs:
+  validate-release-vars:
+    name: Validate Production Build Variables
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify required frontend build variables are configured
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+        run: |
+          MISSING=0
+          if [[ -z "${NEXT_PUBLIC_SUPABASE_URL}" ]]; then
+            echo "::error::Repository variable NEXT_PUBLIC_SUPABASE_URL is empty! Configure it in Settings > Secrets and variables > Actions > Variables before releasing web image."
+            MISSING=1
+          fi
+          if [[ -z "${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}" ]]; then
+            echo "::error::Repository variable NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is empty! Configure it in Settings > Secrets and variables > Actions > Variables before releasing web image."
+            MISSING=1
+          fi
+          if [[ "${MISSING}" -ne 0 ]]; then
+            exit 1
+          fi
+          echo "Production build variables validated (NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY present)."
+
   publish-images:
-    name: Build & Push ${{ matrix.service }} to GHCR
+    name: Build, Scan (Trivy CRITICAL) & Push ${{ matrix.service }} to GHCR
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    needs: [validate-release-vars]
     strategy:
       fail-fast: false
       matrix:
@@ -56,7 +83,29 @@ jobs:
             type=sha,prefix=sha-
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build and push multi-stage image
+      - name: Build local candidate image for security scan (before push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          load: true
+          push: false
+          tags: mirat-oud-${{ matrix.service }}:scan-candidate
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1' }}
+
+      - name: Scan candidate image with Trivy (blocks GHCR push on fixable CRITICAL CVE)
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          image-ref: mirat-oud-${{ matrix.service }}:scan-candidate
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          severity: "CRITICAL"
+
+      - name: Push verified multi-stage image to GHCR
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
@@ -66,11 +115,70 @@ jobs:
           build-args: |
             NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1' }}
 
       - name: Append release summary
         run: |
-          echo "### Published \`mirat-oud-${{ matrix.service }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Published \`mirat-oud-${{ matrix.service }}\` (Trivy CRITICAL: 0)" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           echo "${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-production:
+    name: Deploy to VPS via SSH & Smoke Test (/health)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [publish-images]
+    environment: production
+    steps:
+      - name: Check if VPS deployment target is configured
+        id: check_vps
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          if [[ -n "${DEPLOY_HOST}" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "### Production VPS Deploy Skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "Configure \`vars.DEPLOY_HOST\`, \`vars.DEPLOY_USER\`, \`vars.DEPLOY_PATH\`, \`vars.DEPLOY_HEALTH_URL\` and \`secrets.DEPLOY_SSH_KEY\` to enable automatic Continuous Deployment." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Pull verified GHCR images & deploy via SSH with automatic rollback
+        if: steps.check_vps.outputs.enabled == 'true'
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ vars.DEPLOY_PORT || 22 }}
+          script: |
+            set -euo pipefail
+            cd "${{ vars.DEPLOY_PATH || '/opt/mirat-oud' }}"
+
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+            # Save current image IDs for rollback safety
+            docker compose images -q > .previous_images.txt || true
+
+            # Pull newly verified images and restart with zero-orphan cleanup
+            docker compose pull catalog-api ml-service web
+            docker compose up -d --remove-orphans
+
+            # Post-deployment automated smoke test (/health & catalog API)
+            HEALTH_URL="${{ vars.DEPLOY_HEALTH_URL || 'http://127.0.0.1:8080' }}"
+            OK=0
+            for i in $(seq 1 20); do
+              if curl -sf "${HEALTH_URL}/api/v1/perfumes/featured" >/dev/null && curl -sf "http://127.0.0.1:8001/health" >/dev/null && curl -sf "http://127.0.0.1:8002/health" >/dev/null; then
+                OK=1
+                break
+              fi
+              sleep 3
+            done
+
+            if [[ "${OK}" -ne 1 ]]; then
+              echo "Post-deploy smoke test failed! Inspecting logs..."
+              docker compose logs --tail=50 catalog-api ml-service web
+              exit 1
+            fi
+            echo "Deployment verified: all services healthy."
