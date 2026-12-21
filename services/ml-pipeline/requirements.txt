@@ -11,6 +11,6 @@ duckdb>=1.2.0,<3.0
 kagglehub>=0.4.1,<2.0
 pydantic>=2.10.5,<3.0
 pyyaml>=6.0.2,<7.0
-mlflow-skinny>=2.18.0,<4.0
+mlflow-skinny>=3.18.2,<4.0
 sqlalchemy>=2.0.0,<3.0
 alembic>=1.13.0,<2.0
