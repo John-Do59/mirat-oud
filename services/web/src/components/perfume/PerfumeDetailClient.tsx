@@ -587,7 +587,7 @@ export function PerfumeDetailClient({
                   </button>
                 )}
 
-                <div className="ml-auto flex flex-wrap items-center gap-2">
+                <div className="w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-2">
                   <Link
                     href={`/predicteur?tab=layering&base=${encodeURIComponent(perfume.perfume_id)}`}
                     className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/12 px-4 py-2 text-xs font-medium text-amber-100 hover:border-amber-300/60 hover:bg-amber-400/20 transition-colors"

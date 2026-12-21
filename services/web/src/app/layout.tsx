@@ -37,12 +37,12 @@ export default function RootLayout({
         <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
       </head>
       <body className="antialiased selection:bg-amber-400/30 selection:text-amber-100">
-        <div className="relative flex min-h-screen flex-col">
+        <div className="relative flex min-h-screen flex-col overflow-x-clip">
           <LiquidGlassNavbar />
           <main className="flex-1 pt-6">{children}</main>
           <footer className="site-footer mt-24 border-t border-white/[0.08] backdrop-blur-2xl">
-            <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-6 py-8 text-xs text-slate-400">
-              <div className="flex items-center gap-2.5">
+            <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6 py-8 text-xs text-slate-400">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/brand/mirat-oud-medallion-256.webp?v=2"

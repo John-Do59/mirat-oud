@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -69,6 +69,18 @@ export function WardrobeClient({
 
   const [tab, setTab] = useState<"collection" | "dupes" | "predictions" | "profile">(initialTab);
   const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  // Keep active tab synced when navigating via URL query (e.g. clicking email -> /garde-robe?tab=profile)
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  function handleSelectTab(nextTab: "collection" | "dupes" | "predictions" | "profile") {
+    setTab(nextTab);
+    router.replace(nextTab === "collection" ? "/garde-robe" : `/garde-robe?tab=${nextTab}`, {
+      scroll: false,
+    });
+  }
 
   const [perfumes, setPerfumes] = useState<SavedPerfumeRow[]>(initialPerfumes);
   const [dupes, setDupes] = useState<SavedDupeRow[]>(initialDupes);
@@ -333,7 +345,7 @@ export function WardrobeClient({
               { id: "collection", label: `Ma Collection (${perfumes.length})`, icon: Heart },
               { id: "dupes", label: `Mes Dupes Comparés (${dupes.length})`, icon: GitCompareArrows },
               { id: "predictions", label: `Mes Prédictions IA (${predictions.length})`, icon: FlaskConical },
-              { id: "profile", label: "Mon Profil Olfactif", icon: User },
+              { id: "profile", label: "Mon Profil & RGPD", icon: User },
             ] as const
           ).map((t) => {
             const Icon = t.icon;
@@ -342,7 +354,7 @@ export function WardrobeClient({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => handleSelectTab(t.id)}
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                   active
                     ? "border border-amber-300/50 bg-amber-400/20 text-amber-100"
@@ -840,7 +852,7 @@ export function WardrobeClient({
                   <div className="flex items-start gap-2 text-xs text-rose-100">
                     <AlertTriangle className="h-4 w-4 text-rose-300 shrink-0 mt-0.5" />
                     <p>
-                      Action irréversible : votre compte, votre profil, votre Garde-Robe et tous vos duels sauvegardés seront définitivement effacés en cascade. Tapez <strong className="text-white">SUPPRIMER</strong> pour confirmer.
+                      Action irréversible : votre compte, votre profil, votre Garde-Robe, vos duels et toutes vos prédictions/layerings IA sauvegardés seront définitivement effacés en cascade. Tapez <strong className="text-white">SUPPRIMER</strong> pour confirmer.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5">
