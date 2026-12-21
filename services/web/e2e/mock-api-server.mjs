@@ -321,15 +321,35 @@ const server = http.createServer((req, res) => {
     ]);
   }
   if (p === "/api/v1/perfumes/search") {
+    const brandParam = (url.searchParams.get("brand") || "").toLowerCase().trim();
+    const familyParam = (url.searchParams.get("olfactory_family") || "").toLowerCase().trim();
+    const orientalParam = url.searchParams.get("is_oriental_house");
+    const limit = Number(url.searchParams.get("limit") || 18);
+    const offset = Number(url.searchParams.get("offset") || 0);
+
+    let items = [SAMPLE_PERFUME_SUMMARY, SAMPLE_DUPE_SUMMARY];
+    if (brandParam) {
+      const tokens = brandParam.split(/\s+/).filter(Boolean);
+      items = items.filter((item) =>
+        tokens.every((t) => item.brand.toLowerCase().includes(t))
+      );
+    }
+    if (familyParam) {
+      items = items.filter((item) => item.olfactory_family === familyParam);
+    }
+    if (orientalParam === "true") {
+      items = items.filter((item) => item.is_oriental_house);
+    }
+
     return sendJson(res, 200, {
       query: url.searchParams.get("q"),
-      total: 2,
-      limit: 18,
-      offset: 0,
-      items: [SAMPLE_PERFUME_SUMMARY, SAMPLE_DUPE_SUMMARY],
+      total: items.length,
+      limit,
+      offset,
+      items: items.slice(offset, offset + limit),
     });
   }
-  if (p.match(/^\/api\/v1\/perfumes\/[^/]+\/dupes$/)) {
+  if (p.match(/^\/api\/v1\/dupes\/[^/]+$/) || p.match(/^\/api\/v1\/perfumes\/[^/]+\/dupes$/)) {
     return sendJson(res, 200, SAMPLE_DUPES_RESPONSE);
   }
   if (p.match(/^\/api\/v1\/perfumes\/[^/]+$/)) {
@@ -349,7 +369,63 @@ const server = http.createServer((req, res) => {
         avg_sillage: 2.6,
         total_popularity: 45000,
       },
+      {
+        brand: "French Avenue",
+        brand_normalized: "french avenue",
+        perfume_count: 85,
+        avg_rating: 4.3,
+        avg_longevity: 3.9,
+        avg_sillage: 2.8,
+        total_popularity: 12000,
+      },
+      {
+        brand: "Armaf",
+        brand_normalized: "armaf",
+        perfume_count: 320,
+        avg_rating: 4.1,
+        avg_longevity: 3.8,
+        avg_sillage: 2.7,
+        total_popularity: 38000,
+      },
     ]);
+  }
+  if (p === "/api/v1/houses/metadata") {
+    const q = (url.searchParams.get("q") || "").toLowerCase().trim();
+    const allHouses = [
+      {
+        brand_normalized: "lattafa perfumes",
+        house_id: "lattafa-perfumes",
+        house_name: "Lattafa Perfumes",
+        country: "Émirats arabes unis",
+        founded_year: 1980,
+        house_type: "oriental",
+        portrait:
+          "Maison emblématique de Dubaï reconnue pour ses créations ambrées, boisées et gourmandes à fort sillage.",
+        scento_perfume_count: 540,
+        attribution: "Scento Open Perfume Database (CC BY 4.0)",
+      },
+      {
+        brand_normalized: "initio parfums prives",
+        house_id: "initio-parfums-prives",
+        house_name: "Initio Parfums Prives",
+        country: "France",
+        founded_year: 2015,
+        house_type: "niche",
+        portrait:
+          "Maison française de haute parfumerie spécialisée dans les élixirs magnétiques.",
+        scento_perfume_count: 19,
+        attribution: "Scento Open Perfume Database (CC BY 4.0)",
+      },
+    ];
+    const filtered = q
+      ? allHouses.filter(
+          (h) =>
+            h.house_name.toLowerCase().includes(q) ||
+            h.brand_normalized.includes(q) ||
+            h.house_id.includes(q)
+        )
+      : allHouses;
+    return sendJson(res, 200, filtered);
   }
   if (p === "/api/v1/notes") {
     return sendJson(res, 200, [
