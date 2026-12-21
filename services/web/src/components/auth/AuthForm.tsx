@@ -149,7 +149,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                 Votre écrin olfactif <span className="italic text-gold-gradient">personnel</span>
               </h2>
               <p className="text-xs sm:text-sm leading-relaxed text-slate-200/90 max-w-md">
-                Conservez vos flacons favoris, vos duels de dupes orientaux et accédez au Studio Prédictif IA sur tous vos appareils.
+                Conservez vos flacons favoris, vos duels d&apos;alternatives orientales et accédez au Studio Prédictif IA sur tous vos appareils.
               </p>
             </div>
           </div>
@@ -181,7 +181,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
               </div>
             </div>
             <p className="text-xs text-slate-300">
-              Synchronisez votre Garde-Robe olfactive et vos comparaisons de dupes orientaux en toute sécurité sur tous vos appareils.
+              Synchronisez votre Garde-Robe olfactive et vos comparaisons d&apos;alternatives orientales en toute sécurité sur tous vos appareils.
             </p>
           </div>
 

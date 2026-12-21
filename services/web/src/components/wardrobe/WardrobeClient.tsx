@@ -309,7 +309,7 @@ export function WardrobeClient({
             </div>
             <div className="glass-capsule rounded-2xl px-4 py-2.5 text-center">
               <p className="text-xl font-bold text-amber-200">{dupes.length}</p>
-              <p className="text-[11px] text-slate-300">Dupes sauvés</p>
+              <p className="text-[11px] text-slate-300">Duels sauvés</p>
             </div>
             <div className="rounded-2xl border border-white/15 bg-[#090c14]/65 px-4 py-2 text-center backdrop-blur-xl">
               <p className="font-mono text-lg font-bold text-amber-200">{predictions.length}</p>
@@ -331,7 +331,7 @@ export function WardrobeClient({
           {(
             [
               { id: "collection", label: `Ma Collection (${perfumes.length})`, icon: Heart },
-              { id: "dupes", label: `Mes Dupes Comparés (${dupes.length})`, icon: GitCompareArrows },
+              { id: "dupes", label: `Mes Comparaisons (${dupes.length})`, icon: GitCompareArrows },
               { id: "predictions", label: `Mes Prédictions IA (${predictions.length})`, icon: FlaskConical },
               { id: "profile", label: "Mon Profil Olfactif", icon: User },
             ] as const
@@ -540,7 +540,7 @@ export function WardrobeClient({
                         href={`/parfum/${pair.dupe_perfume_id}`}
                         className="text-xs font-medium text-amber-200 hover:text-amber-100"
                       >
-                        Voir la fiche du dupe →
+                        Voir l&apos;alternative →
                       </Link>
                       <button
                         type="button"
@@ -559,13 +559,13 @@ export function WardrobeClient({
                 <GitCompareArrows className="h-7 w-7 text-amber-300 mx-auto" />
                 <h2 className="text-lg font-semibold text-white">Aucune comparaison sauvegardée</h2>
                 <p className="text-sm text-slate-400 max-w-md mx-auto">
-                  Ouvrez n&apos;importe quelle fiche parfum et cliquez sur « Sauvegarder ce dupe » pour constituer votre liste d&apos;alternatives orientales.
+                  Ouvrez n&apos;importe quelle fiche parfum et cliquez sur « Sauvegarder ce duel » pour constituer votre liste d&apos;alternatives orientales.
                 </p>
                 <Link
                   href="/explorer"
                   className="inline-flex items-center gap-2 rounded-full border border-amber-300/45 bg-amber-400/20 px-5 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-400/30 transition-colors"
                 >
-                  Trouver un Dupe Oriental →
+                  Explorer les Alternatives Orientales →
                 </Link>
               </GlassCard>
             )}

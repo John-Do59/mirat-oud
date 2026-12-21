@@ -35,7 +35,7 @@ export function BrandTitle({ size = "nav", showSubtitle = false }: BrandTitlePro
         </h1>
         {showSubtitle && (
           <p className="mt-3 text-[11px] sm:text-xs uppercase tracking-[0.32em] text-slate-300/80">
-            Haute Parfumerie &amp; Oriental Dupe Intelligence —{" "}
+            Haute Parfumerie &amp; Intelligence Olfactive Orientale —{" "}
             <span className="text-amber-300/95">Mory AI Labs</span>
           </p>
         )}

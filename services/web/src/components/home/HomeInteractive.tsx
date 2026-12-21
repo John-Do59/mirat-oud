@@ -51,14 +51,14 @@ const ICONIC_SHORTCUTS = [
 const KEY_METRICS = [
   { value: "140 237", label: "Fragrances analysées", sub: "Encyclopédie complète" },
   { value: "7 887", label: "Parfums Orientaux", sub: "Maisons du Golfe & Niche" },
-  { value: "9 562", label: "Paires de Dupes", sub: "Validées communauté" },
+  { value: "9 562", label: "Correspondances", sub: "Validées communauté" },
   { value: "2 584", label: "Notes & Ingrédients", sub: "Pyramides & accords détaillés" },
 ];
 
 const SAAS_PILLARS = [
   {
     num: "01",
-    badge: "Dupe Match Oriental",
+    badge: "Affinité Olfactive Orientale",
     title: "Trouvez l'alternative orientale exacte",
     description:
       "Comparez n'importe quel parfum de niche ou de créateur aux meilleures maisons orientales (Lattafa, Armaf, Rasasi, Afnan, Swiss Arabian…). Filtrez directement par concentration : Extrait de Parfum, EDP Intense, Élixir ou Attar.",
@@ -95,10 +95,10 @@ const SAAS_PILLARS = [
     badge: "Espace Personnel Privé",
     title: "Pilotez votre Garde-Robe Olfactive",
     description:
-      "Centralisez vos flacons possédés, vos envies (wishlist) et vos comparaisons de dupes orientaux dans un coffre personnel chiffré, synchronisé sur tous vos appareils.",
+      "Centralisez vos flacons possédés, vos envies (wishlist) et vos comparaisons d'alternatives orientales dans un coffre personnel chiffré, synchronisé sur tous vos appareils.",
     highlights: [
       "Collection structurée (Coup de cœur, Possédé, Wishlist, Testé)",
-      "Sauvegarde de vos meilleurs duels Référence ↔ Dupe",
+      "Sauvegarde de vos meilleurs duels olfactifs",
       "Ambiance Liquid Glass adaptée à votre famille signature",
     ],
     href: "/garde-robe",
@@ -119,7 +119,7 @@ const WORKFLOW_STEPS = [
   },
   {
     step: "Étape 02",
-    title: "Filtrez les dupes orientaux",
+    title: "Filtrez les alternatives orientales",
     detail:
       "Ciblez un Extrait de Parfum ou une Eau de Parfum, comparez les notes communes et lisez le verdict Tenue / Sillage.",
     icon: Compass,
@@ -293,9 +293,9 @@ export function HomeInteractive({
           {/* LEFT: Clear SaaS Value Proposition + Instant Search */}
           <div className="lg:col-span-7 space-y-6">
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[56px] font-medium leading-[1.05] tracking-[0.01em] text-white">
-              Trouvez le{" "}
-              <span className="italic text-gold-gradient">dupe oriental parfait</span>,
-              expliqué par l&apos;IA.
+              Trouvez l&apos;{" "}
+              <span className="italic text-gold-gradient">alternative orientale parfaite</span>,
+              expliquée par l&apos;IA.
             </h1>
 
             <p className="max-w-xl text-sm sm:text-base leading-relaxed text-slate-300">
@@ -378,7 +378,7 @@ export function HomeInteractive({
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300">
                     <Zap className="h-3 w-3" />
-                    Aperçu Moteur Dupe Match &amp; IA
+                    Aperçu Moteur d&apos;Affinité &amp; IA
                   </span>
                   <p className="font-display text-xl text-white mt-0.5">
                     Duel Olfactif Instantané
@@ -414,7 +414,7 @@ export function HomeInteractive({
                 <div className="col-span-4 glass-alcove rounded-2xl p-3 flex flex-col items-center text-center border-amber-300/25">
                   <span className="inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-amber-300 mb-1">
                     <Crown className="h-2.5 w-2.5" />
-                    Dupe Oriental
+                    Alternative Orientale
                   </span>
                   <BottleSilhouette family="amber_oriental" isOriental={true} size="sm" />
                   <p className="font-display text-base font-medium text-amber-100 mt-1.5 leading-tight">

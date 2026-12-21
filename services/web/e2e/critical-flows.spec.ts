@@ -34,8 +34,9 @@ test.describe("Mir'at Oud — Critical User Journeys (E2E)", () => {
     await page.goto("/parfum/53641");
     await expect(page.locator("h1").first()).toContainText(/Oud for Greatness/i);
 
-    // Champion Dupe / alternatives section visible
-    await expect(page.getByText(/Oud for Glory|Alternative|Dupe/i).first()).toBeVisible();
+    // Champion alternative section visible (Brand-Safe wording: zero "Clone")
+    await expect(page.getByText(/Oud for Glory|Alternatives Orientales/i).first()).toBeVisible();
+    await expect(page.getByText(/Clone de référence/i)).toHaveCount(0);
 
     // Brick 4 PubChem Molecular Signature <details> accordion (when present)
     const molSummary = page.locator("summary", { hasText: /Signature Moléculaire/i });
@@ -68,8 +69,25 @@ test.describe("Mir'at Oud — Critical User Journeys (E2E)", () => {
     await expect(consentCheckbox).not.toBeChecked();
   });
 
-  test("Privacy policy page (/confidentialite) is publicly accessible (GDPR Art. 13)", async ({ page }) => {
+  test("Privacy policy (/confidentialite), legal notice (/mentions-legales) and SEO routes (/robots.txt, /sitemap.xml) are valid", async ({
+    page,
+    request,
+  }) => {
     await page.goto("/confidentialite");
     await expect(page.locator("h1").first()).toContainText(/Confidentialité|Données|RGPD/i);
+
+    await page.goto("/mentions-legales");
+    await expect(page.locator("h1").first()).toContainText(/Mentions Légales/i);
+    await expect(page.getByText(/OVHcloud/i).first()).toBeVisible();
+
+    const robotsRes = await request.get("/robots.txt");
+    expect(robotsRes.status()).toBe(200);
+    const robotsText = await robotsRes.text();
+    expect(robotsText).toContain("sitemap.xml");
+
+    const sitemapRes = await request.get("/sitemap.xml");
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain("miratoud.com");
   });
 });

@@ -8,7 +8,10 @@ import { GlassCard } from "@/components/glass/GlassCard";
 export const metadata: Metadata = {
   title: "Politique de confidentialité & RGPD",
   description:
-    "Transparence, protection de vos données personnelles, hébergement UE et exercice de vos droits RGPD sur Mir'at Oud — by Mory AI Labs.",
+    "Transparence, protection de vos données personnelles, hébergement UE et exercice de vos droits RGPD sur Mir'at Oud (miratoud.com).",
+  alternates: {
+    canonical: "/confidentialite",
+  },
 };
 
 export default function PrivacyPolicyPage() {
@@ -55,7 +58,7 @@ export default function PrivacyPolicyPage() {
             <ul className="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
               <li>Votre adresse e-mail et votre mot de passe chiffré (authentification sécurisée).</li>
               <li>Votre nom affiché ou pseudo (optionnel) et votre famille olfactive signature.</li>
-              <li>Les parfums de votre Garde-Robe et vos duels de dupes sauvegardés.</li>
+              <li>Les parfums de votre Garde-Robe, vos comparaisons d&apos;alternatives sauvegardées et vos simulations IA.</li>
               <li>La date et la version de votre consentement RGPD.</li>
             </ul>
           </GlassCard>
@@ -66,7 +69,7 @@ export default function PrivacyPolicyPage() {
               2. Zéro donnée personnelle dans l&apos;IA
             </div>
             <p className="text-xs leading-relaxed text-slate-300">
-              Nos modèles d&apos;intelligence olfactive (recommandation de dupes orientaux et estimation de tenue/sillage) sont entraînés et exécutés <strong className="text-white">exclusivement sur des caractéristiques olfactives publiques et anonymes</strong> (pyramides de notes et accords).
+              Nos modèles d&apos;intelligence olfactive (recommandation d&apos;alternatives orientales, estimation de tenue/sillage et simulateur de layering) sont entraînés et exécutés <strong className="text-white">exclusivement sur des caractéristiques olfactives publiques et anonymes</strong> (pyramides de notes et accords).
             </p>
             <p className="text-xs leading-relaxed text-slate-300">
               Aucune donnée personnelle (e-mail, profil, historique privé) n&apos;est utilisée pour entraîner nos modèles, ni transmise à des tiers publicitaires.
@@ -134,7 +137,15 @@ export default function PrivacyPolicyPage() {
               </div>
             </div>
             <p className="text-xs text-slate-400 pt-1">
-              Responsable du traitement : Mory AI Labs (projet Mir&apos;at Oud). En cas de désaccord, vous disposez également du droit d&apos;introduire une réclamation auprès de la <strong className="text-slate-200">CNIL</strong> (www.cnil.fr).
+              Responsable du traitement : projet personnel <strong className="text-slate-200">Mir&apos;at Oud (miratoud.com)</strong> — contact :{" "}
+              <a href="mailto:contact@miratoud.com" className="text-amber-200 underline underline-offset-2 hover:text-amber-100">
+                contact@miratoud.com
+              </a>
+              . Consultez également nos{" "}
+              <Link href="/mentions-legales" className="text-amber-200 underline underline-offset-2 hover:text-amber-100">
+                Mentions légales
+              </Link>
+              . En cas de désaccord, vous disposez du droit d&apos;introduire une réclamation auprès de la <strong className="text-slate-200">CNIL</strong> (www.cnil.fr).
             </p>
           </section>
         </GlassCard>
