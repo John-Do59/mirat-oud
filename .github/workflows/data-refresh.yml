@@ -31,7 +31,8 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 concurrency:
   group: mirat-data-refresh
@@ -113,7 +114,7 @@ jobs:
             .venv-ml/bin/python services/ml-pipeline/scripts/automated_refresh.py "${ARGS[@]}"
           fi
 
-      - name: Publish refresh summary to GitHub Step Summary
+      - name: Publish refresh summary to GitHub Step Summary & PR body
         if: always()
         run: |
           .venv-ml/bin/python - <<'PY'
@@ -121,12 +122,14 @@ jobs:
 
           report_file = pathlib.Path("services/ml-pipeline/models/monitoring/refresh_run_report.json")
           summary_file = pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"])
+          pr_body_file = pathlib.Path("/tmp/mirat_refresh_pr_body.md")
+
           if not report_file.exists():
-              summary_file.write_text("### Mir'at Oud Data Refresh\nNo refresh report generated.\n", encoding="utf-8")
+              text = "### Mir'at Oud Data Refresh\nNo refresh report generated.\n"
           else:
               r = json.loads(report_file.read_text(encoding="utf-8"))
               lines = [
-                  "## Mir'at Oud — Automated Data Refresh Report",
+                  "## Mir'at Oud — Automated Data Refresh & MLOps Report (C13)",
                   "",
                   "| Field | Value |",
                   "| :--- | :--- |",
@@ -142,8 +145,28 @@ jobs:
                   "### Execution Notes",
                   *[f"- {note}" for note in r.get("notes", [])],
               ]
-              summary_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+              text = "\n".join(lines) + "\n"
+
+          summary_file.write_text(text, encoding="utf-8")
+          pr_body_file.write_text(text, encoding="utf-8")
           PY
+
+      - name: Open automated delivery Pull Request if tracked reference data updated (C13)
+        if: success()
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(data): automated scheduled refresh of FX rates & PubChem reference data"
+          title: "chore(data): automated data refresh & drift evaluation report"
+          body-path: /tmp/mirat_refresh_pr_body.md
+          branch: chore/automated-data-refresh
+          base: develop
+          delete-branch: true
+          add-paths: |
+            services/ml-pipeline/data/reference/fx_rates.json
+            services/ml-pipeline/data/reference/pubchem_note_molecules.json
+          labels: |
+            automated-refresh
+            mlops
 
       - name: Upload refresh, contract & drift audit artifacts
         if: always()

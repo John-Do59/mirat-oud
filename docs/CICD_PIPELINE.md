@@ -8,10 +8,12 @@ Ce document décrit l'intégration et la livraison continues (CI/CD) de **Mir'at
 
 | Workflow | Fichier | Déclencheurs | Objectif |
 | :--- | :--- | :--- | :--- |
-| **CI Qualité & Sécurité** | `.github/workflows/ci.yml` | `push` & `pull_request` vers `develop` / `main` | Tests unitaires (`pytest --cov`), lint, garde-fou ML/RGPD, build Next.js, validation Docker & monitoring |
-| **Rafraîchissement Data & ML** | `.github/workflows/data-refresh.yml` | **Double cron** : hebdomadaire (`0 4 * * 1`, 4 sources externes sans clé) + mensuel (`0 3 1 * *`, Médaillon complet + Drift + retrain) + `workflow_dispatch` | Ré-ingestion automatisée (`ingest_sources.py`), backup/rollback DuckDB, 24 contrats, PSI/KS drift et ré-entraînement conditionnel |
-| **CD Release Conteneurs** | `.github/workflows/cd-release.yml` | `push` sur `main`, tags `v*.*.*`, `workflow_dispatch` | Publication des images multi-stage sur **GitHub Container Registry (GHCR)** avec tags immuables (`sha-*`, semver, `latest`) |
-| **Mises à jour sécurité** | `.github/dependabot.yml` | Hebdomadaire | Veille CVE automatique sur `pip`, `npm`, `docker` et `github-actions` |
+| **CI Qualité, Sécurité & E2E** | `.github/workflows/ci.yml` | `push` & `pull_request` vers `develop` / `main` | Tests unitaires (`pytest --cov` avec seuil plancher `--cov-fail-under`), `pip-audit`, `npm audit --audit-level=critical`, garde-fou ML/RGPD, build Next.js, **Playwright E2E (Desktop + Mobile)**, validation Docker & monitoring (skip Green IT sur PRs 100 % docs) |
+| **Rafraîchissement Data & ML (C13)** | `.github/workflows/data-refresh.yml` | **Double cron** : hebdomadaire (`0 4 * * 1`, 4 sources externes sans clé) + mensuel (`0 3 1 * *`, Médaillon complet + Drift + retrain) + `workflow_dispatch` | Ré-ingestion automatisée (`ingest_sources.py`), backup/rollback DuckDB, 24 contrats, PSI/KS drift, ré-entraînement conditionnel et **ouverture automatique de PR de livraison** (`peter-evans/create-pull-request`) |
+| **CD Release, Trivy & SSH Deploy** | `.github/workflows/cd-release.yml` | `push` sur `main`, tags `v*.*.*`, `workflow_dispatch` | Validation des variables `NEXT_PUBLIC_*` → **scan bloquant Trivy (CVE `CRITICAL`)** → publication **GHCR** (`sha-*`, semver, `latest`) → **déploiement SSH VPS avec smoke test `/health`** |
+| **Mises à jour sécurité** | `.github/dependabot.yml` | Hebdomadaire | Veille CVE automatique sur `pip` (`catalog-api`, `ml-service`, `ml-pipeline`), `npm` (`web`), `docker` (4 Dockerfiles) et `github-actions` |
+
+> **Protection des branches GitHub (`develop` & `main`) :** Branch Protection Rules actives exigeant les **6 checks CI au vert** (`ML Pipeline`, `catalog-api`, `ml-service`, `Web Frontend`, `E2E Playwright`, `Docker & Infra`) et interdisant le `force-push` et la suppression de branche.
 
 ---
 
