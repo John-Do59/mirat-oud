@@ -2,138 +2,37 @@
  * Lightweight deterministic mock backend for Playwright E2E tests in CI
  * (when the 138 MB DuckDB warehouse & ML artifacts are not checked into Git).
  *
- * Serves the exact /api/v1/* contract expected by Next.js SSR and client pages:
- *   - GET /health
- *   - GET /api/v1/perfumes/featured
- *   - GET /api/v1/perfumes/families
- *   - GET /api/v1/perfumes/search
- *   - GET /api/v1/perfumes/:id
- *   - GET /api/v1/perfumes/:id/dupes
- *   - GET /api/v1/predict/performance/:id
- *   - GET /api/v1/houses/oriental
- *   - GET /api/v1/notes
+ * Matches the exact TypeScript contracts in services/web/src/lib/types.ts.
  */
 import http from "node:http";
 
 const PORT = Number(process.env.MOCK_API_PORT || 8001);
 
-const SAMPLE_PERFUME = {
+const SAMPLE_PERFUME_SUMMARY = {
   perfume_id: "53641",
   slug: "initio-parfums-prives-oud-for-greatness",
   name: "Oud for Greatness",
   brand: "Initio Parfums Prives",
-  brand_normalized: "initio parfums prives",
   year: 2018,
   gender: "unisex",
-  olfactory_family: "amber_oriental",
-  olfactory_subfamily: "oud_resinous",
   concentration_type: "edp",
   is_oriental_house: false,
+  olfactory_family: "amber_oriental",
+  top_accords: ["oud", "fresh spicy", "warm spicy", "lavender", "woody"],
   rating_score: 4.35,
   rating_votes: 5420,
   longevity_score: 4.18,
   sillage_score: 3.12,
-  winter_pct: 42,
-  spring_pct: 15,
-  summer_pct: 7,
-  autumn_pct: 36,
-  day_pct: 32,
-  night_pct: 68,
-  price_eur: 330,
-  price_per_100ml_eur: 366.7,
-  price_confidence: "high",
-  bottle_asset: "/bottles/amber_oriental.webp",
-  orb_color_hex: "#D8B168",
-  description:
-    "Un bois d'oud royal enveloppé de safran doré, de lavande aromatique et de muscade chaude.",
-  accords: [
-    { name: "oud", weight: 100 },
-    { name: "fresh spicy", weight: 78 },
-    { name: "warm spicy", weight: 72 },
-    { name: "lavender", weight: 58 },
-    { name: "woody", weight: 55 },
-  ],
-  notes_top: [
-    {
-      name: "Saffron",
-      label_fr: "Safran",
-      canonical_id: "saffron",
-      tier: "top",
-      orb_color_hex: "#D97706",
-      asset_path: "/ingredients/saffron.webp",
-      volatility_score: 0.55,
-    },
-    {
-      name: "Lavender",
-      label_fr: "Lavande",
-      canonical_id: "lavender",
-      tier: "top",
-      orb_color_hex: "#8B5CF6",
-      asset_path: "/ingredients/lavender.webp",
-      volatility_score: 0.72,
-    },
-  ],
-  notes_middle: [
-    {
-      name: "Agarwood (Oud)",
-      label_fr: "Bois d'Oud",
-      canonical_id: "oud",
-      tier: "middle",
-      orb_color_hex: "#78350F",
-      asset_path: "/ingredients/oud.webp",
-      volatility_score: 0.1,
-    },
-  ],
-  notes_base: [
-    {
-      name: "Patchouli",
-      label_fr: "Patchouli",
-      canonical_id: "patchouli",
-      tier: "base",
-      orb_color_hex: "#4A2B18",
-      asset_path: "/ingredients/patchouli.webp",
-      volatility_score: 0.18,
-    },
-    {
-      name: "Musk",
-      label_fr: "Musc",
-      canonical_id: "musk",
-      tier: "base",
-      orb_color_hex: "#E5D9C3",
-      asset_path: "/ingredients/musk.webp",
-      volatility_score: 0.15,
-    },
-  ],
-  notes_flat: [],
-  house_metadata: {
-    brand: "Initio Parfums Prives",
-    country: "France",
-    founded_year: 2015,
-    category: "niche",
-    description: "Maison française de haute parfumerie spécialisée dans les élixirs magnétiques.",
+  dominant_season: "winter",
+  popularity_magnitude: 95,
+  pricing: {
+    estimated_price_eur: 330,
+    price_per_100ml_eur: 366.7,
+    price_min_eur: 310,
+    price_max_eur: 350,
+    sample_count: 4,
+    confidence: "high",
   },
-  note_molecules: [
-    {
-      canonical_id: "oud",
-      label_fr: "Bois d'Oud",
-      molecule_name: "Agarospirol",
-      pubchem_cid: 91746459,
-      molecular_formula: "C15H26O",
-      molecular_weight: 222.37,
-      xlogp: 4.1,
-      tpsa: 20.2,
-    },
-    {
-      canonical_id: "saffron",
-      label_fr: "Safran",
-      molecule_name: "Safranal",
-      pubchem_cid: 61041,
-      molecular_formula: "C10H14O",
-      molecular_weight: 150.22,
-      xlogp: 2.5,
-      tpsa: 17.1,
-    },
-  ],
 };
 
 const SAMPLE_DUPE_SUMMARY = {
@@ -143,64 +42,258 @@ const SAMPLE_DUPE_SUMMARY = {
   brand: "Lattafa Perfumes",
   year: 2020,
   gender: "unisex",
-  olfactory_family: "amber_oriental",
   concentration_type: "edp",
   is_oriental_house: true,
+  olfactory_family: "amber_oriental",
+  top_accords: ["oud", "warm spicy", "fresh spicy", "patchouli"],
   rating_score: 4.21,
   rating_votes: 4890,
   longevity_score: 4.05,
   sillage_score: 2.95,
-  price_eur: 29,
-  price_per_100ml_eur: 29,
-  price_confidence: "high",
-  bottle_asset: "/bottles/amber_oriental.webp",
-  orb_color_hex: "#D8B168",
+  dominant_season: "winter",
+  popularity_magnitude: 92,
+  pricing: {
+    estimated_price_eur: 29,
+    price_per_100ml_eur: 29,
+    price_min_eur: 25,
+    price_max_eur: 35,
+    sample_count: 6,
+    confidence: "high",
+  },
 };
 
-const SAMPLE_DUPES_RESPONSE = {
-  reference: SAMPLE_PERFUME,
-  dupes: [
-    {
-      perfume: SAMPLE_DUPE_SUMMARY,
-      similarity_score: 0.96,
-      similarity_pct: 96,
-      rank: 1,
-      shared_notes: ["Bois d'Oud", "Safran", "Lavande", "Patchouli"],
-      shared_accords: ["oud", "warm spicy", "fresh spicy"],
-      curated_grade: "exact_clone",
-      community_up_votes: 1725,
-      estimated_savings_eur: 301,
-      price_ratio: 11.4,
-      longevity_delta: -0.13,
-    },
-  ],
-  total_candidates_scanned: 7743,
-  model_version: "two_stage_ltr_v4.1",
-};
-
-const SAMPLE_PREDICTION = {
+const SAMPLE_PERFUME_DETAIL = {
   perfume_id: "53641",
-  longevity: { score: 4.08, label_fr: "Très longue tenue (8-12 h)", scale_max: 5 },
-  sillage: { score: 2.98, label_fr: "Fort", scale_max: 4 },
+  slug: "initio-parfums-prives-oud-for-greatness",
+  name: "Oud for Greatness",
+  brand: "Initio Parfums Prives",
+  collection: "Black Gold Project",
+  year: 2018,
+  gender: "unisex",
+  concentration_type: "edp",
+  perfumers: "Alberto Morillas",
+  description:
+    "Un bois d'oud royal enveloppé de safran doré, de lavande aromatique et de muscade chaude.",
+  source: "ledecanteur",
+  is_oriental_house: false,
+  olfactory_family: "amber_oriental",
+  accords: [
+    { name: "oud", strength: 100 },
+    { name: "fresh spicy", strength: 78 },
+    { name: "warm spicy", strength: 72 },
+    { name: "lavender", strength: 58 },
+    { name: "woody", strength: 55 },
+  ],
+  pyramid: {
+    has_tiered_notes: true,
+    notes_voted: true,
+    top: [
+      {
+        name: "Saffron",
+        slug: "saffron",
+        weight: 85,
+        asset_path: "/ingredients/saffron.webp",
+        canonical_id: "saffron",
+        label_fr: "Safran",
+        facet_fr: "Épicé doré",
+        olfactory_family: "woody_spicy",
+        orb_color_hex: "#D97706",
+      },
+      {
+        name: "Lavender",
+        slug: "lavender",
+        weight: 64,
+        asset_path: "/ingredients/lavender.webp",
+        canonical_id: "lavender",
+        label_fr: "Lavande",
+        facet_fr: "Aromatique",
+        olfactory_family: "fresh_citrus",
+        orb_color_hex: "#8B5CF6",
+      },
+    ],
+    middle: [
+      {
+        name: "Agarwood (Oud)",
+        slug: "agarwood-oud",
+        weight: 100,
+        asset_path: "/ingredients/oud.webp",
+        canonical_id: "oud",
+        label_fr: "Bois d'Oud",
+        facet_fr: "Boisé résineux",
+        olfactory_family: "amber_oriental",
+        orb_color_hex: "#78350F",
+      },
+    ],
+    base: [
+      {
+        name: "Patchouli",
+        slug: "patchouli",
+        weight: 72,
+        asset_path: "/ingredients/patchouli.webp",
+        canonical_id: "patchouli",
+        label_fr: "Patchouli",
+        facet_fr: "Boisé terreux",
+        olfactory_family: "woody_spicy",
+        orb_color_hex: "#4A2B18",
+      },
+      {
+        name: "Musk",
+        slug: "musk",
+        weight: 60,
+        asset_path: "/ingredients/musk.webp",
+        canonical_id: "musk",
+        label_fr: "Musc",
+        facet_fr: "Velouté",
+        olfactory_family: "floral_powdery",
+        orb_color_hex: "#E5D9C3",
+      },
+    ],
+    flat: [],
+  },
+  community: {
+    rating_score: 4.35,
+    rating_votes: 5420,
+    longevity_score: 4.18,
+    longevity_votes: 2150,
+    sillage_score: 3.12,
+    sillage_votes: 1980,
+    price_value_score: 2.9,
+    price_value_votes: 920,
+    popularity_magnitude: 95,
+  },
   seasonality: {
     winter_pct: 42,
     spring_pct: 15,
     summer_pct: 7,
     autumn_pct: 36,
+    dominant_season: "winter",
     day_pct: 32,
     night_pct: 68,
-    best_season: "winter",
-    best_time: "night",
+    dominant_daypart: "night",
+    season_votes: 1850,
   },
-  longevity_shap_drivers: [
-    { feature: "canon:oud", label_fr: "Bois d'Oud", impact: 0.24, direction: "positive" },
-    { feature: "accord:oud", label_fr: "Accord Oud", impact: 0.14, direction: "positive" },
-    { feature: "mean_molecular_weight", label_fr: "Masse molaire élevée", impact: 0.09, direction: "positive" },
+  pricing: SAMPLE_PERFUME_SUMMARY.pricing,
+  house_metadata: {
+    brand_normalized: "initio parfums prives",
+    house_id: "initio-parfums-prives",
+    house_name: "Initio Parfums Prives",
+    country: "France",
+    founded_year: 2015,
+    house_type: "niche",
+    portrait: "Maison française de haute parfumerie spécialisée dans les élixirs magnétiques.",
+    scento_perfume_count: 19,
+    attribution: "Scento Open Perfume Database (CC BY 4.0)",
+  },
+  note_molecules: [
+    {
+      canonical_id: "oud",
+      label_fr: "Bois d'Oud",
+      olfactory_family: "amber_oriental",
+      default_tier: "base",
+      volatility_score: 0.1,
+      pubchem_cid: 91746459,
+      molecule_name: "Agarospirol",
+      molecular_formula: "C15H26O",
+      molecular_weight: 222.37,
+      xlogp: 4.1,
+      tpsa: 20.2,
+      source: "PubChem PUG-REST (NIH)",
+    },
+    {
+      canonical_id: "saffron",
+      label_fr: "Safran",
+      olfactory_family: "woody_spicy",
+      default_tier: "top",
+      volatility_score: 0.55,
+      pubchem_cid: 61041,
+      molecule_name: "Safranal",
+      molecular_formula: "C10H14O",
+      molecular_weight: 150.22,
+      xlogp: 2.5,
+      tpsa: 17.1,
+      source: "PubChem PUG-REST (NIH)",
+    },
   ],
-  sillage_shap_drivers: [
-    { feature: "canon:oud", label_fr: "Bois d'Oud", impact: 0.19, direction: "positive" },
+};
+
+const SAMPLE_DUPES_RESPONSE = {
+  reference_perfume_id: "53641",
+  dupes: [
+    {
+      perfume_id: "64948",
+      slug: "lattafa-perfumes-badee-al-oud-oud-for-glory",
+      name: "Bade'e Al Oud Oud for Glory",
+      brand: "Lattafa Perfumes",
+      year: 2020,
+      gender: "unisex",
+      concentration_type: "edp",
+      olfactory_family: "amber_oriental",
+      similarity_score: 0.96,
+      shared_notes: ["Agarwood (Oud)", "Saffron", "Lavender", "Patchouli"],
+      shared_accords: ["oud", "warm spicy", "fresh spicy"],
+      rating_score: 4.21,
+      longevity_score: 4.05,
+      sillage_score: 2.95,
+      community_validated: true,
+      community_up_votes: 1725,
+      community_approval_ratio: 0.94,
+      curated_grade: "exact_clone",
+      price_per_100ml_eur: 29,
+      price_confidence: "high",
+      pricing_comparison: {
+        reference_price_100ml_eur: 366.7,
+        dupe_price_100ml_eur: 29,
+        price_ratio: 12.6,
+        estimated_savings_eur: 337.7,
+        savings_pct: 92.1,
+        confidence: "high",
+      },
+    },
   ],
-  model_version: "catboost_v3.1",
+  total_candidates_scanned: 7743,
+  inference_ms: 1.83,
+  cached: false,
+};
+
+const SAMPLE_PREDICTION = {
+  perfume_id: "53641",
+  perfume_name: "Oud for Greatness",
+  brand: "Initio Parfums Prives",
+  olfactory_family: "amber_oriental",
+  longevity: {
+    score: 4.08,
+    scale_min: 1,
+    scale_max: 5,
+    label: "Très longue tenue (8–12 h)",
+    base_value: 3.2,
+    shap_drivers: [
+      { feature: "canon:oud", label: "Bois d'Oud", shap_impact: 0.24, direction: "positive" },
+      { feature: "accord:oud", label: "Accord Oud", shap_impact: 0.14, direction: "positive" },
+      { feature: "mean_molecular_weight", label: "Masse molaire élevée", shap_impact: 0.09, direction: "positive" },
+    ],
+  },
+  sillage: {
+    score: 2.98,
+    scale_min: 1,
+    scale_max: 4,
+    label: "Fort",
+    base_value: 2.3,
+    shap_drivers: [
+      { feature: "canon:oud", label: "Bois d'Oud", shap_impact: 0.19, direction: "positive" },
+    ],
+  },
+  seasonality: {
+    winter_pct: 42,
+    spring_pct: 15,
+    summer_pct: 7,
+    autumn_pct: 36,
+    dominant_season: "winter",
+    day_pct: 32,
+    night_pct: 68,
+    dominant_daypart: "night",
+  },
+  inference_ms: 11.4,
+  cached: false,
 };
 
 function sendJson(res, status, payload) {
@@ -216,42 +309,65 @@ const server = http.createServer((req, res) => {
     return sendJson(res, 200, { status: "ok", duckdb_ready: true, redis_connected: false });
   }
   if (p === "/api/v1/perfumes/featured") {
-    return sendJson(res, 200, { items: [SAMPLE_DUPE_SUMMARY, SAMPLE_PERFUME] });
+    return sendJson(res, 200, [SAMPLE_DUPE_SUMMARY, SAMPLE_PERFUME_SUMMARY]);
   }
   if (p === "/api/v1/perfumes/families") {
-    return sendJson(res, 200, {
-      families: [
-        { olfactory_family: "amber_oriental", perfume_count: 15325, avg_longevity: 3.7, avg_sillage: 2.6 },
-        { olfactory_family: "woody_spicy", perfume_count: 36021, avg_longevity: 3.4, avg_sillage: 2.4 },
-        { olfactory_family: "floral_powdery", perfume_count: 31808, avg_longevity: 3.1, avg_sillage: 2.2 },
-        { olfactory_family: "fresh_citrus", perfume_count: 41343, avg_longevity: 2.7, avg_sillage: 2.0 },
-        { olfactory_family: "gourmand", perfume_count: 15740, avg_longevity: 3.6, avg_sillage: 2.5 },
-      ],
-    });
+    return sendJson(res, 200, [
+      { olfactory_family: "amber_oriental", perfume_count: 15325, oriental_count: 2800, avg_longevity: 3.7, avg_sillage: 2.6 },
+      { olfactory_family: "woody_spicy", perfume_count: 36021, oriental_count: 2100, avg_longevity: 3.4, avg_sillage: 2.4 },
+      { olfactory_family: "floral_powdery", perfume_count: 31808, oriental_count: 1200, avg_longevity: 3.1, avg_sillage: 2.2 },
+      { olfactory_family: "fresh_citrus", perfume_count: 41343, oriental_count: 900, avg_longevity: 2.7, avg_sillage: 2.0 },
+      { olfactory_family: "gourmand", perfume_count: 15740, oriental_count: 887, avg_longevity: 3.6, avg_sillage: 2.5 },
+    ]);
   }
   if (p === "/api/v1/perfumes/search") {
     return sendJson(res, 200, {
-      items: [SAMPLE_PERFUME, SAMPLE_DUPE_SUMMARY],
+      query: url.searchParams.get("q"),
       total: 2,
-      page: 1,
-      page_size: 24,
-      total_pages: 1,
+      limit: 18,
+      offset: 0,
+      items: [SAMPLE_PERFUME_SUMMARY, SAMPLE_DUPE_SUMMARY],
     });
   }
   if (p.match(/^\/api\/v1\/perfumes\/[^/]+\/dupes$/)) {
     return sendJson(res, 200, SAMPLE_DUPES_RESPONSE);
   }
   if (p.match(/^\/api\/v1\/perfumes\/[^/]+$/)) {
-    return sendJson(res, 200, SAMPLE_PERFUME);
+    return sendJson(res, 200, SAMPLE_PERFUME_DETAIL);
   }
   if (p.match(/^\/api\/v1\/predict\/performance\/[^/]+$/)) {
     return sendJson(res, 200, SAMPLE_PREDICTION);
   }
   if (p === "/api/v1/houses/oriental") {
-    return sendJson(res, 200, { houses: [{ brand: "Lattafa Perfumes", perfume_count: 540 }] });
+    return sendJson(res, 200, [
+      {
+        brand: "Lattafa Perfumes",
+        brand_normalized: "lattafa perfumes",
+        perfume_count: 540,
+        avg_rating: 4.15,
+        avg_longevity: 3.7,
+        avg_sillage: 2.6,
+        total_popularity: 45000,
+      },
+    ]);
   }
   if (p === "/api/v1/notes") {
-    return sendJson(res, 200, { notes: SAMPLE_PERFUME.notes_top });
+    return sendJson(res, 200, [
+      {
+        note_name: "Agarwood (Oud)",
+        note_slug: "agarwood-oud",
+        perfume_count: 6800,
+        top_count: 400,
+        middle_count: 1900,
+        base_count: 4500,
+        primary_tier: "base",
+        asset_path: "/ingredients/oud.webp",
+        canonical_id: "oud",
+        label_fr: "Bois d'Oud",
+        olfactory_family: "amber_oriental",
+        orb_color_hex: "#78350F",
+      },
+    ]);
   }
   return sendJson(res, 404, { detail: `Mock endpoint not found: ${p}` });
 });
