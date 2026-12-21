@@ -58,7 +58,7 @@
 ### Acte V — Démo Live & Clôture (`Slides 29–32`, ~12 min)
 29. **Slide 29 — Scénario de la Démo Live** *(slide de transition avant de basculer sur le navigateur + terminal)*.
 30. **Slide 30 — Synthèse de ce qui a été démontré en direct** *(support de secours si incident réseau)*.
-31. **Slide 31 — Bilan critique, Dette technique & Modèle Économique V2** : Découpage composants React, tests E2E Playwright, package `mirat-common`, boucle HITL 👍/👎, et **2 leviers de monétisation durables** : **Affiliation transparente** (comparateur prix retail) + **Widget SaaS B2B en marque blanche** pour boutiques de parfumerie orientale.
+31. **Slide 31 — Bilan critique, Maturité ML & Stratégie de Monétisation V2** : Dette technique (découpage React, E2E Playwright, `mirat-common`, HITL 👍/👎) + **3 axes de monétisation durables sans stock** sur infra `< 40 €/mois` : (1) **Affiliation transparente B2C** (ranking IA indépendant), (2) **SaaS B2B Widget Marque Blanche** (`39–79 €/mois` pour boutiques orientales : `50` boutiques = `2 450 € MRR`), (3) **Freemium Pro** (`4,90–7,90 €/mois`, aligné Option 2).
 32. **Slide 32 — Matrice 21/21 Compétences RNCP37827 & Remerciements** : Tableau synthétique visuel des 3 blocs validés à 100 % → *"Merci, je suis à votre disposition pour vos questions."*
 
 ---
