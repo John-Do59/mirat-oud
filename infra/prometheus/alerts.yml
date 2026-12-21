@@ -39,7 +39,7 @@ groups:
           description: "P95 inference duration exceeded 500ms for model {{ $labels.model }}."
 
       - alert: MiratMLComponentNotReady
-        expr: mirat_service_ready{service="ml-service", component=~"similarity_v3|reranker_v4|performance_catboost_v3"} == 0
+        expr: mirat_service_ready{service="ml-service", component=~"similarity_v3|reranker_v4|performance_catboost_v3|layering_v1"} == 0
         for: 1m
         labels:
           severity: critical

@@ -24,6 +24,30 @@ PYRAMID_WEIGHTS: dict[str, float] = {
     "top": 0.15,
     "flat": 0.33,
 }
+DEFAULT_MOLECULAR_WEIGHT = 185.0
+DEFAULT_XLOGP = 3.0
+DEFAULT_TPSA = 24.0
+
+
+def compute_weighted_physicochemical_props(
+    canon_weights: dict[str, float],
+    molecules_map: dict[str, list[float]] | None,
+) -> tuple[float, float, float]:
+    """Mirror `ml-pipeline/scripts/features.py` PubChem physicochemical aggregation exactly."""
+    if not canon_weights or not molecules_map:
+        return DEFAULT_MOLECULAR_WEIGHT, DEFAULT_XLOGP, DEFAULT_TPSA
+    mw_num = xlp_num = tpsa_num = den = 0.0
+    for cid, w in canon_weights.items():
+        props = molecules_map.get(cid)
+        if props is None or w <= 0.0:
+            continue
+        mw_num += w * float(props[0])
+        xlp_num += w * float(props[1])
+        tpsa_num += w * float(props[2])
+        den += w
+    if den <= 0.0:
+        return DEFAULT_MOLECULAR_WEIGHT, DEFAULT_XLOGP, DEFAULT_TPSA
+    return float(mw_num / den), float(xlp_num / den), float(tpsa_num / den)
 
 
 def normalize_text(value: Any) -> str:
@@ -224,6 +248,9 @@ def build_single_feature_frame(
     canon_weights, mean_vol = compute_canonical_note_weights_and_volatility(
         top_notes, middle_notes, base_notes, flat_notes, resolver=resolver, notes_voted=notes_voted
     )
+    mean_mw, mean_xlogp, mean_tpsa = compute_weighted_physicochemical_props(
+        canon_weights, schema.get("pubchem_molecules_map")
+    )
 
     fam = olfactory_family if olfactory_family in _OLFACTORY_FAMILIES else "woody_spicy"
     gen = gender.lower() if gender and gender.lower() in {"male", "female", "unisex"} else "unisex"
@@ -262,6 +289,9 @@ def build_single_feature_frame(
         "top_note_share": np.float32(top_share),
         "max_accord_strength": np.float32(max_acc_strength),
         "mean_note_volatility": np.float32(mean_vol),
+        "mean_molecular_weight": np.float32(mean_mw),
+        "mean_xlogp": np.float32(mean_xlogp),
+        "mean_tpsa": np.float32(mean_tpsa),
         "has_tiered_notes": np.int8(1 if (tc or mc or bc) else 0),
         "release_year_filled": np.float32(year if year is not None else median_year),
     }

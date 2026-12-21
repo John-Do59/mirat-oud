@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from config import FX_RATES_PATH
+from config import FX_RATES_PATH, RAW_HF_10ML_DIR
 
 logger = logging.getLogger("mirat_oud.price_matcher")
 
@@ -158,6 +158,17 @@ BRAND_ALIASES: dict[str, str] = {
     "byredo": "byredo",
     "le labo": "le labo",
     "mancera": "mancera",
+    "montale": "montale",
+    "amouage": "amouage",
+    "louis vuitton": "louis vuitton",
+    "nishane": "nishane",
+    "memo paris": "memo paris",
+    "ex nihilo": "ex nihilo",
+    "maison crivelli": "maison crivelli",
+    "giardini di toscana": "giardini di toscana",
+    "penhaligons": "penhaligon s",
+    "penhaligon's": "penhaligon s",
+    "kayali": "kayali",
     "montale": "montale",
     "nishane": "nishane",
     "amouage": "amouage",
@@ -628,5 +639,146 @@ def match_prices_to_perfumes(
         int((result["price_confidence"] == "high").sum()),
         int((result["price_confidence"] == "medium").sum()),
         len(matched_df),
+    )
+    return result
+
+
+def match_10ml_retail_prices(
+    perfumes_df: pd.DataFrame,
+    csv_path: Path = RAW_HF_10ML_DIR / "dupe_price_gap_2026.csv",
+    min_score: float = 0.88,
+) -> pd.DataFrame:
+    """Match verified 2026 EUR retail prices from Hugging Face `10ml/perfume-dupe-prices` (CC BY 4.0).
+
+    Extracts both original niche/designer prices and dupe retail prices, converts to EUR/100ml,
+    applies the same strict conservative brand-blocking + title similarity threshold (`>= 0.88`),
+    and returns high-confidence verified prices without ever fabricating unmatched entries.
+    """
+    empty_cols = [
+        "perfume_id",
+        "estimated_price_eur",
+        "price_per_100ml_eur",
+        "price_min_eur",
+        "price_max_eur",
+        "price_sample_count",
+        "price_confidence",
+        "inferred_concentration",
+    ]
+    if not csv_path.exists() or perfumes_df.empty:
+        return pd.DataFrame(columns=empty_cols)
+
+    raw = pd.read_csv(csv_path)
+    if raw.empty:
+        return pd.DataFrame(columns=empty_cols)
+
+    # Flatten both original & dupe sides into verified retail entries
+    entries: list[tuple[str, str, float, float]] = []
+    for row in raw.itertuples(index=False):
+        for brand_col, name_col, price_col, size_col, ppm_col in (
+            ("original_house", "original", "original_price_eur", "original_size_ml", "original_price_per_ml_eur"),
+            ("dupe_house", "dupe", "dupe_price_eur", "dupe_size_ml", "dupe_price_per_ml_eur"),
+        ):
+            brand = str(getattr(row, brand_col, "") or "").strip()
+            name = str(getattr(row, name_col, "") or "").strip()
+            price_eur = pd.to_numeric(getattr(row, price_col, None), errors="coerce")
+            size_ml = pd.to_numeric(getattr(row, size_col, None), errors="coerce")
+            ppm = pd.to_numeric(getattr(row, ppm_col, None), errors="coerce")
+            if not brand or not name or pd.isna(price_eur) or float(price_eur) < 8.0:
+                continue
+            if pd.notna(ppm) and float(ppm) > 0:
+                price_100ml = float(ppm) * 100.0
+            elif pd.notna(size_ml) and float(size_ml) >= 25.0:
+                price_100ml = (float(price_eur) / float(size_ml)) * 100.0
+            else:
+                continue
+            if not (10.0 <= price_100ml <= 900.0):
+                continue
+            b_key = normalize_brand_key(brand)
+            if not b_key or b_key in BLOCKED_BRANDS:
+                continue
+            core_title = _clean_catalog_name(name, b_key)
+            if len(core_title) < 2:
+                continue
+            entries.append((b_key, core_title, float(price_eur), float(price_100ml)))
+
+    if not entries:
+        return pd.DataFrame(columns=empty_cols)
+
+    brand_buckets: dict[str, list[tuple[str, str, set[str], int]]] = {}
+    for row in perfumes_df[["perfume_id", "brand", "name", "popularity_magnitude"]].itertuples(index=False):
+        b_key = normalize_brand_key(row.brand)
+        if not b_key:
+            continue
+        core_name = _clean_catalog_name(str(row.name), b_key)
+        if len(core_name) < 2:
+            continue
+        pop = int(row.popularity_magnitude) if pd.notna(row.popularity_magnitude) else 0
+        brand_buckets.setdefault(b_key, []).append((str(row.perfume_id), core_name, set(core_name.split()), pop))
+
+    matched_rows: list[dict[str, Any]] = []
+    for b_key, lst_core, price_eur, price_100ml in entries:
+        candidates = brand_buckets.get(b_key)
+        if not candidates:
+            continue
+        lst_tokens = set(lst_core.split())
+        if not lst_tokens:
+            continue
+        best: tuple[float, int, str] | None = None
+        for pid, cat_core, cat_tokens, pop in candidates:
+            shared = lst_tokens & cat_tokens
+            if not shared:
+                continue
+            if lst_core == cat_core:
+                score = 1.0
+            else:
+                seq_ratio = SequenceMatcher(None, lst_core, cat_core).ratio()
+                jaccard = len(shared) / len(lst_tokens | cat_tokens)
+                extra_lst = len(lst_tokens - cat_tokens)
+                extra_cat = len(cat_tokens - lst_tokens)
+                if cat_tokens.issubset(lst_tokens) and extra_lst <= 1 and len(cat_tokens) >= 2:
+                    score = max(seq_ratio, 0.91)
+                elif extra_cat == 0 and extra_lst == 0:
+                    score = 0.98
+                else:
+                    score = 0.55 * seq_ratio + 0.45 * jaccard
+            if score < min_score:
+                continue
+            cand_tuple = (round(score, 4), pop, pid)
+            if best is None or (cand_tuple[0], cand_tuple[1]) > (best[0], best[1]):
+                best = cand_tuple
+        if best is not None:
+            matched_rows.append(
+                {
+                    "perfume_id": best[2],
+                    "price_eur": price_eur,
+                    "price_per_100ml_eur": price_100ml,
+                }
+            )
+
+    if not matched_rows:
+        return pd.DataFrame(columns=empty_cols)
+
+    matched_df = pd.DataFrame(matched_rows)
+    agg_records: list[dict[str, Any]] = []
+    for pid, grp in matched_df.groupby("perfume_id", sort=False):
+        p100 = grp["price_per_100ml_eur"].to_numpy(dtype=float)
+        pe = grp["price_eur"].to_numpy(dtype=float)
+        agg_records.append(
+            {
+                "perfume_id": str(pid),
+                "estimated_price_eur": round(float(np.median(pe)), 2),
+                "price_per_100ml_eur": round(float(np.median(p100)), 2),
+                "price_min_eur": round(float(np.min(p100)), 2),
+                "price_max_eur": round(float(np.max(p100)), 2),
+                "price_sample_count": int(len(p100)),
+                "price_confidence": "high",
+                "inferred_concentration": None,
+            }
+        )
+
+    result = pd.DataFrame(agg_records, columns=empty_cols)
+    logger.info(
+        "Matched 10ml/perfume-dupe-prices (2026 EUR, CC BY 4.0) to %d unique high-confidence perfumes.",
+        len(result),
     )
     return result

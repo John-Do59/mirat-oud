@@ -10,10 +10,10 @@ Ce document présente l'architecture de persistance **hybride OLTP / OLAP** de *
 | Critère | **Supabase PostgreSQL (`eu-west-3`, Paris)** | **DuckDB Gold (`mirat_oud.duckdb`, `:ro`)** |
 | :--- | :--- | :--- |
 | **Rôle** | **OLTP** — Identité, Auth, préférences & garde-robe utilisateur | **OLAP** — Catalogue analytique, corpus ML, statistiques & vues |
-| **Données hébergées** | Données personnelles (`auth.users`, `profiles`, `saved_perfumes`, `saved_dupes`) | Données publiques & analytiques (`140 237` parfums, `2 584` notes, `180` paires curatées) — **0 PII** |
-| **Volume & Latence** | Faible volume, écritures concurrentes ACID, RLS par ligne | `136,85 Mo` embarqué en lecture seule, requêtes colonnes `< 15 ms` |
+| **Données hébergées** | Données personnelles (`auth.users`, `profiles`, `saved_perfumes`, `saved_dupes`, `saved_predictions`) | Données publiques & analytiques (`140 237` parfums, `2 584` notes, `55` molécules PubChem, `160` maisons Scento, `180` paires curatées) — **0 PII** |
+| **Volume & Latence** | Faible volume, écritures concurrentes ACID, RLS par ligne | `138,42 Mo` embarqué en lecture seule, requêtes colonnes `< 15 ms` |
 | **Sécurité & RGPD** | **Row Level Security** (`auth.uid() = user_id`), JWT ES256/JWKS, `delete_my_account()` (`ON DELETE CASCADE`) | Monté en lecture seule (`:ro`), **0 donnée personnelle**, **0 image tierce** (contrôlé par `data_contracts.py`) |
-| **Stratégie de migrations** | **SQL DDL incrémentales versionnées** (`001` → `002` → `003`) | ***Atomic Rebuild-and-Swap*** depuis les Parquets Gold après validation des 20 Data Contracts |
+| **Stratégie de migrations** | **SQL DDL incrémentales versionnées** (`001` → `002` → `003` → `004`) | ***Atomic Rebuild-and-Swap*** depuis les Parquets Gold après validation des **24 Data Contracts** |
 
 ---
 
@@ -113,13 +113,14 @@ erDiagram
 
 ## 3. Modèle Logique de Données (MLD) — Supabase PostgreSQL (OLTP)
 
-Implémenté dans `supabase/migrations/001_init_schema.sql`, `002_enrichment_prices.sql` et `003_rgpd_compliance.sql` (déployé live sur le projet `mirat-oud` / `eu-west-3`).
+Implémenté dans `supabase/migrations/001_init_schema.sql`, `002_enrichment_prices.sql`, `003_rgpd_compliance.sql` et `004_saved_predictions.sql` (déployé live sur le projet `mirat-oud` / `eu-west-3`).
 
 ```mermaid
 erDiagram
     AUTH_USERS ||--|| PUBLIC_PROFILES : "id -> id (ON DELETE CASCADE)"
     PUBLIC_PROFILES ||--o{ PUBLIC_SAVED_PERFUMES : "id -> user_id (ON DELETE CASCADE)"
     PUBLIC_PROFILES ||--o{ PUBLIC_SAVED_DUPES : "id -> user_id (ON DELETE CASCADE)"
+    AUTH_USERS ||--o{ PUBLIC_SAVED_PREDICTIONS : "id -> user_id (ON DELETE CASCADE)"
 
     AUTH_USERS {
         uuid id PK
@@ -173,19 +174,35 @@ erDiagram
         timestamptz created_at "NOT NULL DEFAULT now()"
         timestamptz updated_at "Trigger set_updated_at()"
     }
+
+    PUBLIC_SAVED_PREDICTIONS {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY (mig 004)"
+        uuid user_id FK "NOT NULL ref auth.users(id)"
+        text formula_hash "UNIQUE avec user_id (préfixe layering: pour Layering)"
+        text formula_label "Libellé formule ou duo Layering"
+        text olfactory_family "CHECK 5 familles"
+        text concentration_type "CHECK 10 concentrations"
+        numeric_4_2 longevity_score "CHECK 1..5"
+        numeric_4_2 sillage_score "CHECK 1..4"
+        text dominant_season
+        text dominant_daypart
+        timestamptz created_at "NOT NULL DEFAULT now()"
+    }
 ```
 
 ### Contraintes, Index, Triggers & Sécurité RLS (Supabase)
 - **Clés uniques métier** :
   - `saved_perfumes_user_perfume_unique` : `UNIQUE (user_id, perfume_id)`
   - `saved_dupes_user_pair_unique` : `UNIQUE (user_id, reference_perfume_id, dupe_perfume_id)`
+  - `saved_predictions_user_formula_unique` : `UNIQUE (user_id, formula_hash)`
 - **Index composites de performance** :
   - `saved_perfumes_user_id_created_at_idx` sur `(user_id, created_at DESC)`
   - `saved_dupes_user_id_created_at_idx` sur `(user_id, created_at DESC)`
+  - `idx_saved_predictions_user_created` sur `(user_id, created_at DESC)`
 - **Schéma interne `private` (non exposé à PostgREST)** :
   - `private.set_updated_at()` : met à jour `updated_at` avant chaque `UPDATE`.
   - `private.handle_new_user()` : `SECURITY DEFINER SET search_path = ''`, crée la fiche `public.profiles` à l'inscription avec `consent_accepted_at` et `consent_version`.
-- **Politiques Row Level Security (12 policies sur les 3 tables)** :
+- **Politiques Row Level Security (16 policies sur les 4 tables)** :
   - `REVOKE ALL` sur `anon` (aucun accès anonyme aux tables utilisateur).
   - `GRANT SELECT, INSERT, UPDATE, DELETE TO authenticated`.
   - Chaque politique (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) filtre strictement sur `(select auth.uid()) = id` (ou `user_id`), mettant en cache l'évaluation `auth.uid()` par le planificateur PostgreSQL.
@@ -310,17 +327,19 @@ erDiagram
     }
 ```
 
-### Inventaire des 6 Tables & 4 Vues Analytiques (`gold.*`)
+### Inventaire des 8 Tables & 4 Vues Analytiques (`gold.*`)
 
 | Objet DuckDB | Type | Volumétrie | Usage applicatif / ML |
 | :--- | :---: | :---: | :--- |
-| `gold.catalog_perfumes` | Table | `140 237` | Recherche `catalog-api`, fiches `/parfum/[id]`, monitoring drift |
+| `gold.catalog_perfumes` | Table | `140 237` | Recherche `catalog-api`, fiches `/parfum/[id]`, `680` prix vérifiés, monitoring drift |
 | `gold.similarity_corpus` | Table | `137 682` | Entraînement Stage-1 CSR & Stage-2 Re-ranker (`7 743` orientaux) |
-| `gold.ml_performance_dataset` | Table | `78 286` | Entraînement & benchmark CatBoost Tenue/Sillage/Saisonnalité |
-| `gold.dupe_curated_ground_truth` | Table | `180` | Vérité terrain *zero-touch* (`137` références) & badges curatés |
+| `gold.ml_performance_dataset` | Table | `78 286` | Entraînement & benchmark CatBoost Tenue/Sillage/Saisonnalité (`499` features) |
+| `gold.dupe_curated_ground_truth` | Table | `180` | Vérité terrain *zero-touch* (`138` références) & badges curatés |
 | `gold.dupe_eval_ground_truth` | Table | `9 562` | Graphe communautaire pour entraînement GroupSplit LTR & badges UI |
-| `gold.notes_catalog` | Table | `2 584` | Autocomplétion notes `/api/v1/notes`, traductions FR, orbes & `.webp` |
-| `gold.v_best_value_dupes` | Vue SQL | `6` | Paires curatées avec prix original + dupe vérifiés (ratio & économie €) |
+| `gold.notes_catalog` | Table | `2 584` | Autocomplétion notes `/api/v1/notes`, `55` concepts (`97,30 %` couv.), `810` origines Scento |
+| `gold.note_molecules` | Table | `55` | Constantes physico-chimiques **PubChem PUG-REST** (`CID`, `MW`, `XLogP`, `TPSA`) |
+| `gold.houses_metadata` | Table | `160` | Métadonnées éditoriales **Scento (`CC BY 4.0`)** : pays, année, type `arabian`/`niche`, portrait |
+| `gold.v_best_value_dupes` | Vue SQL | `33` | Paires curatées avec double prix vérifié (`10ml` EUR 2026 + eBay) — ratio & économie € |
 | `gold.v_family_season_profile` | Vue SQL | `5` | Agrégats tenue/sillage/saisons par famille olfactive (`/api/v1/perfumes/families`) |
 | `gold.v_oriental_houses_summary` | Vue SQL | `71` | Classement des 71 maisons orientales (`/api/v1/houses/oriental`) |
 | `gold.v_top_community_dupes` | Vue SQL | `9 562` | Classement des paires communautaires par votes nets & approbation |
@@ -329,10 +348,10 @@ erDiagram
 
 ## 5. Contrôle d'Intégrité Automatisé (`data_contracts.py`)
 
-Avant chaque permutation atomique de `mirat_oud.duckdb` et lors de chaque entraînement (`run_ml_training.py`), **20 assertions Pydantic** vérifient :
-- Présence des 6 tables et 4 vues Gold ;
+Avant chaque permutation atomique de `mirat_oud.duckdb` et lors de chaque entraînement (`run_ml_training.py`), **24 assertions Pydantic** vérifient :
+- Présence des **8 tables** et **4 vues** Gold ;
 - **Conformité PI & RGPD** : 0 colonne interdite (`image_url`, `bottle_image`, `email`, `ip_address`, `password`…) ;
-- Seuils volumétriques planchers (`catalog_perfumes >= 100k`, maisons orientales `>= 5 000`, `dupe_curated_ground_truth >= 150`) ;
+- Seuils volumétriques planchers (`catalog_perfumes >= 100k`, maisons orientales `>= 5 000`, `dupe_curated_ground_truth >= 150`, `note_molecules >= 50`, `houses_metadata >= 100`) ;
 - Unicité et non-nullité de toutes les clés primaires ;
-- Enums stricts (`5` familles olfactives, `10` types de concentration, `4` niveaux de confiance prix) et bornes numériques (`longevity ∈ [1, 5]`, `sillage ∈ [1, 4]`, `rating ∈ [0, 5]`, `price_per_100ml_eur ∈ [5, 1500]`, somme saisonnalité `= 1,0 ± 0,05`) ;
-- **Intégrité référentielle 100 %** sur `gold.dupe_curated_ground_truth` (tous les IDs résolus dans `gold.catalog_perfumes` et `dupe_is_oriental = TRUE`).
+- Enums stricts (`5` familles olfactives, `10` types de concentration, `4` niveaux de confiance prix) et bornes numériques (`longevity ∈ [1, 5]`, `sillage ∈ [1, 4]`, `rating ∈ [0, 5]`, `price_per_100ml_eur ∈ [5, 1500]`, somme saisonnalité `= 1,0 ± 0,05`, PubChem `MW ∈ [50, 1000] g/mol`) ;
+- Couverture canonique des mentions de notes **`>= 95,0 %`** (`97,30 %` observé) et **intégrité référentielle 100 %** sur `gold.dupe_curated_ground_truth`.
