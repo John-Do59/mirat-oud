@@ -10,11 +10,14 @@ import {
   BookmarkCheck,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Compass,
   Crown,
   Filter,
+  FlaskConical,
   GitCompareArrows,
+  Globe,
   Heart,
   Layers,
   Loader2,
@@ -654,6 +657,37 @@ export function PerfumeDetailClient({
                 </p>
               </div>
             )}
+
+            {perfume.house_metadata && (
+              <div className="pt-4 border-t border-white/10 space-y-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-400/10 px-2.5 py-0.5 font-medium text-amber-200">
+                    <Globe className="h-3 w-3" />
+                    Maison {perfume.house_metadata.house_name}
+                  </span>
+                  {perfume.house_metadata.country && (
+                    <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-slate-300">
+                      {perfume.house_metadata.country}
+                    </span>
+                  )}
+                  {perfume.house_metadata.founded_year && (
+                    <span className="tabular-nums rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-slate-300">
+                      Fondée en {perfume.house_metadata.founded_year}
+                    </span>
+                  )}
+                  {perfume.house_metadata.house_type && (
+                    <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 capitalize text-slate-300">
+                      {perfume.house_metadata.house_type}
+                    </span>
+                  )}
+                </div>
+                {perfume.house_metadata.portrait && (
+                  <p className="text-xs leading-relaxed text-slate-300">
+                    {perfume.house_metadata.portrait}
+                  </p>
+                )}
+              </div>
+            )}
           </GlassCard>
 
           {/* Quand & Comment le Porter */}
@@ -801,6 +835,50 @@ export function PerfumeDetailClient({
               <p className="text-sm text-slate-400">
                 La pyramide détaillée n&apos;est pas disponible pour ce parfum.
               </p>
+            )}
+
+            {perfume.note_molecules && perfume.note_molecules.length > 0 && (
+              <details className="group rounded-2xl border border-white/12 bg-white/[0.03] px-4 py-3">
+                <summary className="flex cursor-pointer list-none items-center gap-2.5 text-sm font-medium text-slate-100 select-none [&::-webkit-details-marker]:hidden">
+                  <ChevronDown className="h-4 w-4 shrink-0 text-amber-300 transition-transform duration-200 -rotate-90 group-open:rotate-0" />
+                  <FlaskConical className="h-4 w-4 shrink-0 text-amber-300" />
+                  <span>
+                    Signature Moléculaire (PubChem NIH) — {perfume.note_molecules.length} molécules clés
+                  </span>
+                </summary>
+                <div className="mt-4 space-y-3 border-t border-white/10 pt-3">
+                  <p className="text-xs text-slate-300">
+                    Propriétés physico-chimiques de référence issues de PubChem (NIH) expliquant la volatilité et la tenue sur peau de cette composition.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 tabular-nums">
+                    {perfume.note_molecules.map((mol) => (
+                      <div
+                        key={mol.canonical_id}
+                        className="rounded-xl border border-white/10 bg-white/[0.03] p-3 flex flex-col gap-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-amber-200">
+                            {mol.label_fr}
+                          </span>
+                          <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-300">
+                            {mol.molecular_formula || "—"}
+                          </span>
+                        </div>
+                        <p className="text-xs font-medium text-white truncate">
+                          {mol.molecule_name}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
+                          {mol.molecular_weight != null && (
+                            <span>{mol.molecular_weight.toFixed(1)} g/mol</span>
+                          )}
+                          {mol.xlogp != null && <span>XLogP {mol.xlogp.toFixed(1)}</span>}
+                          <span>Volatilité {Math.round(mol.volatility_score * 100)}%</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </details>
             )}
           </GlassCard>
         </div>

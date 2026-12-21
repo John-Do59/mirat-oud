@@ -76,6 +76,35 @@ class NoteItem(BaseModel):
     facet_fr: str | None = None
     olfactory_family: OlfactoryFamily | None = None
     orb_color_hex: str | None = None
+    material_origin: str | None = None
+    scent_description: str | None = None
+
+
+class NoteMoleculeItem(BaseModel):
+    canonical_id: str
+    label_fr: str
+    olfactory_family: OlfactoryFamily | None = None
+    default_tier: str = "middle"
+    volatility_score: float = Field(..., ge=0.0, le=1.0)
+    pubchem_cid: int
+    molecule_name: str
+    molecular_formula: str | None = None
+    molecular_weight: float | None = None
+    xlogp: float | None = None
+    tpsa: float | None = None
+    source: str = "PubChem PUG-REST (NIH / US Public Domain)"
+
+
+class HouseMetadata(BaseModel):
+    brand_normalized: str
+    house_id: str
+    house_name: str
+    country: str | None = None
+    founded_year: int | None = None
+    house_type: str | None = None
+    portrait: str | None = None
+    scento_perfume_count: int = 0
+    attribution: str = "Scento (CC BY 4.0)"
 
 
 class OlfactoryPyramid(BaseModel):
@@ -150,6 +179,8 @@ class PerfumeDetail(BaseModel):
     community: CommunityMetrics
     seasonality: SeasonProfile
     pricing: PriceEstimate | None = None
+    house_metadata: HouseMetadata | None = None
+    note_molecules: list[NoteMoleculeItem] = Field(default_factory=list)
 
 
 class PaginatedPerfumesResponse(BaseModel):
@@ -184,6 +215,9 @@ class NoteCatalogItem(BaseModel):
     facet_fr: str | None = None
     olfactory_family: OlfactoryFamily | None = None
     orb_color_hex: str | None = None
+    material_origin: str | None = None
+    material_family: str | None = None
+    scent_description: str | None = None
 
 
 class FamilyDistributionItem(BaseModel):
