@@ -1,13 +1,22 @@
 import type { MetadataRoute } from "next";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://miratoud.com";
+import { SITE_URL, getSitemapChunkIds } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
+  const sitemapUrls = getSitemapChunkIds().map((id) => `${SITE_URL}/sitemap/${id}.xml`);
+
   return {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/explorer", "/parfum/", "/confidentialite", "/mentions-legales"],
+        allow: [
+          "/",
+          "/explorer",
+          "/parfum/",
+          "/maisons/",
+          "/familles/",
+          "/confidentialite",
+          "/mentions-legales",
+        ],
         disallow: [
           "/garde-robe",
           "/predicteur",
@@ -18,7 +27,7 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: sitemapUrls.length === 1 ? sitemapUrls[0] : sitemapUrls,
     host: SITE_URL,
   };
 }

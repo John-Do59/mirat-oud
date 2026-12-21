@@ -44,6 +44,50 @@ test.describe("Mir'at Oud — Critical User Journeys (E2E)", () => {
       await molSummary.first().click();
       await expect(page.getByText(/g\/mol/i).first()).toBeVisible();
     }
+
+    // Phase 2 SEO internal mesh: links to house, family, and closest alternatives
+    await expect(page.locator("a[href='/maisons/initio-parfums-prives']").first()).toBeVisible();
+    await expect(page.locator("a[href='/familles/ambre-oud']").first()).toBeVisible();
+    await expect(page.locator("a[href='/parfum/64948']").first()).toBeVisible();
+
+    // Structured data: both Product and BreadcrumbList JSON-LD present
+    const jsonLdTypes = await page.locator("script[type='application/ld+json']").evaluateAll((nodes) =>
+      nodes.map((n) => {
+        try {
+          return JSON.parse(n.textContent || "{}")["@type"];
+        } catch {
+          return null;
+        }
+      })
+    );
+    expect(jsonLdTypes).toContain("Product");
+    expect(jsonLdTypes).toContain("BreadcrumbList");
+  });
+
+  test("Thematic SEO hub pages (/maisons/[slug] and /familles/[slug]) render editorial content, FAQPage and BreadcrumbList JSON-LD", async ({
+    page,
+  }) => {
+    await page.goto("/maisons/lattafa-perfumes");
+    await expect(page.locator("h1").first()).toContainText(/Lattafa Perfumes/i);
+    await expect(page.getByRole("navigation", { name: /Fil d'Ariane/i })).toBeVisible();
+    await expect(page.locator("a[href^='/parfum/']").first()).toBeVisible();
+
+    const houseJsonLd = await page.locator("script[type='application/ld+json']").evaluateAll((nodes) =>
+      nodes.map((n) => JSON.parse(n.textContent || "{}")["@type"])
+    );
+    expect(houseJsonLd).toContain("BreadcrumbList");
+    expect(houseJsonLd).toContain("FAQPage");
+
+    await page.goto("/familles/ambre-oud");
+    await expect(page.locator("h1").first()).toContainText(/Ambrés & Bois d'Oud/i);
+    await expect(page.getByRole("navigation", { name: /Fil d'Ariane/i })).toBeVisible();
+    await expect(page.locator("a[href^='/parfum/']").first()).toBeVisible();
+
+    const familyJsonLd = await page.locator("script[type='application/ld+json']").evaluateAll((nodes) =>
+      nodes.map((n) => JSON.parse(n.textContent || "{}")["@type"])
+    );
+    expect(familyJsonLd).toContain("BreadcrumbList");
+    expect(familyJsonLd).toContain("FAQPage");
   });
 
   test("Protected routes (/predicteur and /garde-robe) enforce SSR auth redirect to /connexion", async ({ page }) => {
@@ -83,11 +127,16 @@ test.describe("Mir'at Oud — Critical User Journeys (E2E)", () => {
     const robotsRes = await request.get("/robots.txt");
     expect(robotsRes.status()).toBe(200);
     const robotsText = await robotsRes.text();
-    expect(robotsText).toContain("sitemap.xml");
+    expect(robotsText).toContain("/sitemap/0.xml");
+    expect(robotsText).toContain("Disallow: /garde-robe");
 
-    const sitemapRes = await request.get("/sitemap.xml");
+    const sitemapRes = await request.get("/sitemap/0.xml");
     expect(sitemapRes.status()).toBe(200);
     const sitemapXml = await sitemapRes.text();
     expect(sitemapXml).toContain("miratoud.com");
+    expect(sitemapXml).toContain("/maisons/lattafa-perfumes");
+    expect(sitemapXml).toContain("/familles/ambre-oud");
+    expect(sitemapXml).not.toContain("/garde-robe");
+    expect(sitemapXml).not.toContain("/connexion");
   });
 });

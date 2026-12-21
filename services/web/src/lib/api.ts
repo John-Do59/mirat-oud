@@ -2,6 +2,7 @@ import type {
   ConcentrationType,
   DupeSearchResponse,
   FamilyDistributionItem,
+  HouseMetadata,
   LayeringSimulateResponse,
   LayeringSuggestionsResponse,
   NoteCatalogItem,
@@ -102,6 +103,23 @@ export async function getOrientalHouses(limit = 16): Promise<OrientalHouseSummar
     `${getCatalogBaseUrl()}/api/v1/houses/oriental?limit=${limit}`,
     { next: { revalidate: 600 } } as RequestInit
   );
+}
+
+export async function getHousesMetadata(
+  options: { q?: string; country?: string; limit?: number } = {}
+): Promise<HouseMetadata[]> {
+  try {
+    const qs = new URLSearchParams();
+    if (options.q) qs.set("q", options.q);
+    if (options.country) qs.set("country", options.country);
+    qs.set("limit", String(options.limit ?? 20));
+    return await fetchJson<HouseMetadata[]>(
+      `${getCatalogBaseUrl()}/api/v1/houses/metadata?${qs.toString()}`,
+      { next: { revalidate: 600 } } as RequestInit
+    );
+  } catch {
+    return [];
+  }
 }
 
 export async function getNotesCatalog(
