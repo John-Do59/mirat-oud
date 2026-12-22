@@ -9,7 +9,9 @@ Thumbs.db
 # Environment & Secrets
 .env
 .env.local
+.env.prod
 .env.*.local
+infra/traefik/acme/acme.json
 services/web/.env.local
 services/catalog-api/.env
 services/ml-service/.env
