@@ -1,0 +1,304 @@
+# Mir'at Oud — Production Docker Compose (OVH VPS + Traefik v3 + Cloudflare DNS-01 + GHCR)
+#
+# Usage on VPS (/opt/mirat-oud):
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+#   # With Prometheus + Grafana (localhost-only, access via SSH tunnel):
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile monitoring up -d
+
+name: mirat-oud-prod
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  traefik:
+    image: traefik:v3.3
+    container_name: mirat-oud-traefik
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=mirat-net"
+      - "--providers.file.directory=/etc/traefik/dynamic"
+      - "--providers.file.watch=true"
+      # EntryPoints: HTTP (:80) auto-redirects 301 to HTTPS (:443)
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
+      - "--entrypoints.web.http.redirections.entryPoint.permanent=true"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.websecure.http.tls.certResolver=cloudflare"
+      # Official Cloudflare IPv4 + IPv6 CIDRs for X-Forwarded-For / real visitor IP
+      - "--entrypoints.websecure.forwardedHeaders.trustedIPs=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32,127.0.0.1/32"
+      # Internal health & Prometheus metrics (never exposed publicly)
+      - "--entrypoints.metrics.address=:8082"
+      - "--ping=true"
+      - "--ping.entrypoint=metrics"
+      - "--metrics.prometheus=true"
+      - "--metrics.prometheus.entrypoint=metrics"
+      # Let's Encrypt ACME DNS-01 via Cloudflare API Token (works cleanly behind Cloudflare Proxy)
+      - "--certificatesresolvers.cloudflare.acme.email=${ACME_EMAIL:?ACME_EMAIL must be set in .env.prod}"
+      - "--certificatesresolvers.cloudflare.acme.storage=/letsencrypt/acme.json"
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge=true"
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare"
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge.resolvers=1.1.1.1:53,1.0.0.1:53"
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge.delayBeforeCheck=10"
+      # Security: disable public Traefik dashboard
+      - "--api.dashboard=false"
+      - "--log.level=INFO"
+      - "--accesslog=true"
+      - "--accesslog.format=json"
+    environment:
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN:?CF_DNS_API_TOKEN must be set in .env.prod}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./infra/traefik/dynamic:/etc/traefik/dynamic:ro
+      - ./infra/traefik/acme/acme.json:/letsencrypt/acme.json
+    depends_on:
+      catalog-api:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:-john-do59}/mirat-oud-web:${IMAGE_TAG:-latest}
+    container_name: mirat-oud-web
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:?NEXT_PUBLIC_SUPABASE_URL is required}
+      - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:?NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required}
+      - NEXT_PUBLIC_API_URL=https://${DOMAIN:-miratoud.com}/api/v1
+      - INTERNAL_CATALOG_API_URL=http://catalog-api:8001
+      - INTERNAL_ML_SERVICE_URL=http://ml-service:8002
+    depends_on:
+      catalog-api:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=mirat-net"
+      - "traefik.http.routers.web.rule=Host(`${DOMAIN:-miratoud.com}`) || Host(`www.${DOMAIN:-miratoud.com}`)"
+      - "traefik.http.routers.web.entrypoints=websecure"
+      - "traefik.http.routers.web.priority=10"
+      - "traefik.http.routers.web.tls=true"
+      - "traefik.http.routers.web.tls.certresolver=cloudflare"
+      - "traefik.http.routers.web.tls.domains[0].main=${DOMAIN:-miratoud.com}"
+      - "traefik.http.routers.web.tls.domains[0].sans=www.${DOMAIN:-miratoud.com}"
+      - "traefik.http.routers.web.middlewares=redirect-www-to-apex@file,owasp-headers@file,compress-gzip@file"
+      - "traefik.http.services.web.loadbalancer.server.port=3000"
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  catalog-api:
+    image: ghcr.io/${GHCR_OWNER:-john-do59}/mirat-oud-catalog-api:${IMAGE_TAG:-latest}
+    container_name: mirat-oud-catalog-api
+    environment:
+      - ALLOWED_ORIGINS=https://${DOMAIN:-miratoud.com},https://www.${DOMAIN:-miratoud.com}
+      - REDIS_URL=redis://redis:6379/0
+      - ML_SERVICE_URL=http://ml-service:8002
+      - DATA_DIR=/data
+      - DUCKDB_PATH=/data/mirat_oud.duckdb
+      - SUPABASE_URL=${SUPABASE_URL:-${NEXT_PUBLIC_SUPABASE_URL}}
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET:-}
+    ports:
+      # Localhost-only bind for CI/CD SSH smoke tests (/health)
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - ./services/ml-pipeline/data/gold:/data:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=mirat-net"
+      - "traefik.http.routers.catalog-api.rule=(Host(`${DOMAIN:-miratoud.com}`) || Host(`www.${DOMAIN:-miratoud.com}`)) && (PathPrefix(`/api/v1/perfumes`) || PathPrefix(`/api/v1/notes`) || PathPrefix(`/api/v1/houses`) || PathPrefix(`/api/v1/auth`))"
+      - "traefik.http.routers.catalog-api.entrypoints=websecure"
+      - "traefik.http.routers.catalog-api.priority=100"
+      - "traefik.http.routers.catalog-api.tls=true"
+      - "traefik.http.routers.catalog-api.tls.certresolver=cloudflare"
+      - "traefik.http.routers.catalog-api.middlewares=redirect-www-to-apex@file,owasp-headers@file,compress-gzip@file,body-limit-10m@file,rate-limit-api@file"
+      - "traefik.http.routers.catalog-health.rule=Host(`${DOMAIN:-miratoud.com}`) && Path(`/api/v1/catalog/health`)"
+      - "traefik.http.routers.catalog-health.entrypoints=websecure"
+      - "traefik.http.routers.catalog-health.priority=110"
+      - "traefik.http.routers.catalog-health.tls=true"
+      - "traefik.http.routers.catalog-health.tls.certresolver=cloudflare"
+      - "traefik.http.routers.catalog-health.middlewares=rewrite-health@file"
+      - "traefik.http.services.catalog-api.loadbalancer.server.port=8001"
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  ml-service:
+    image: ghcr.io/${GHCR_OWNER:-john-do59}/mirat-oud-ml-service:${IMAGE_TAG:-latest}
+    container_name: mirat-oud-ml-service
+    environment:
+      - ALLOWED_ORIGINS=https://${DOMAIN:-miratoud.com},https://www.${DOMAIN:-miratoud.com}
+      - MODEL_ARTIFACTS_DIR=/artifacts
+      - DUCKDB_PATH=/data/mirat_oud.duckdb
+      - REDIS_URL=redis://redis:6379/1
+      - SUPABASE_URL=${SUPABASE_URL:-${NEXT_PUBLIC_SUPABASE_URL}}
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET:-}
+    ports:
+      # Localhost-only bind for CI/CD SSH smoke tests (/health)
+      - "127.0.0.1:8002:8002"
+    volumes:
+      - ./services/ml-pipeline/models:/artifacts:ro
+      - ./services/ml-pipeline/data/gold:/data:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=mirat-net"
+      - "traefik.http.routers.ml-service.rule=(Host(`${DOMAIN:-miratoud.com}`) || Host(`www.${DOMAIN:-miratoud.com}`)) && (PathPrefix(`/api/v1/dupes`) || PathPrefix(`/api/v1/predict`) || PathPrefix(`/api/v1/layering`))"
+      - "traefik.http.routers.ml-service.entrypoints=websecure"
+      - "traefik.http.routers.ml-service.priority=100"
+      - "traefik.http.routers.ml-service.tls=true"
+      - "traefik.http.routers.ml-service.tls.certresolver=cloudflare"
+      - "traefik.http.routers.ml-service.middlewares=redirect-www-to-apex@file,owasp-headers@file,compress-gzip@file,body-limit-10m@file,rate-limit-ml@file"
+      - "traefik.http.routers.ml-health.rule=Host(`${DOMAIN:-miratoud.com}`) && Path(`/api/v1/ml/health`)"
+      - "traefik.http.routers.ml-health.entrypoints=websecure"
+      - "traefik.http.routers.ml-health.priority=110"
+      - "traefik.http.routers.ml-health.tls=true"
+      - "traefik.http.routers.ml-health.tls.certresolver=cloudflare"
+      - "traefik.http.routers.ml-health.middlewares=rewrite-health@file"
+      - "traefik.http.services.ml-service.loadbalancer.server.port=8002"
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 2048M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: mirat-oud-redis
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v2.45.0
+    container_name: mirat-oud-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=30d"
+    ports:
+      # Localhost-only: access securely via SSH tunnel (ssh -L 9090:127.0.0.1:9090 deploy@VPS)
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      catalog-api:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana-oss:10.0.3-ubuntu
+    container_name: mirat-oud-grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required when monitoring profile is active}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    ports:
+      # Localhost-only: access securely via SSH tunnel (ssh -L 3001:127.0.0.1:3001 deploy@VPS)
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    logging: *default-logging
+    networks:
+      - mirat-net
+    restart: unless-stopped
+
+networks:
+  mirat-net:
+    name: mirat-net
+    driver: bridge
+
+volumes:
+  redis_data:
+  prometheus_data:
+  grafana_data:
