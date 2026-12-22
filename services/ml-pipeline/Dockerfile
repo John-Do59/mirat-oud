@@ -1,6 +1,6 @@
 # Mir'at Oud — Offline Medallion & ML Training Pipeline (profile: ml)
 
-FROM ghcr.io/astral-sh/uv:0.7-python3.12-bookworm-slim AS builder
+FROM ghcr.io/astral-sh/uv:0.9-python3.12-bookworm-slim AS builder
 
 ENV UV_COMPILE_BYTECODE=0 \
     UV_LINK_MODE=copy
