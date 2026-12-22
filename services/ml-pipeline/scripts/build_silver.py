@@ -45,9 +45,10 @@ from config import (
     NOTES_TAXONOMY_PATH,
     OLFACTORY_FAMILIES,
     ORIENTAL_HOUSES,
+    RAW_HF_10ML_DIR,
     SILVER_DATA_DIR,
 )
-from price_matcher import match_prices_to_perfumes
+from price_matcher import match_10ml_retail_prices, match_prices_to_perfumes
 from taxonomy import NoteTaxonomy, load_taxonomy
 
 logging.basicConfig(
@@ -507,9 +508,10 @@ def _attach_olfactory_and_canonical_columns(
 
     coverage_pct = round(100.0 * mapped_note_mentions / max(1, total_note_mentions), 2)
     logger.info(
-        "Brick 3 taxonomy canonicalization: %d / %d note mentions mapped to 45 canonical concepts (%.2f%%).",
+        "Brick 3 taxonomy canonicalization: %d / %d note mentions mapped to %d canonical concepts (%.2f%%).",
         mapped_note_mentions,
         total_note_mentions,
+        len(taxonomy.by_id),
         coverage_pct,
     )
     return {
@@ -808,6 +810,7 @@ def build_silver_perfumes(
         "medium_confidence": 0,
         "oriental_matched": 0,
         "concentrations_recovered": 0,
+        "hf_10ml_matched": 0,
     }
     ecom_path = bronze_dir / "ecommerce_listings.parquet"
     if ecom_path.exists():
@@ -832,10 +835,28 @@ def build_silver_perfumes(
                 df.loc[recover_idx, "concentration_type"] = inferred_conc.loc[recover_idx].astype("string")
                 brick2_stats["concentrations_recovered"] = int(len(recover_idx))
 
-            brick2_stats["matched_perfumes"] = int(matched_mask.sum())
-            brick2_stats["high_confidence"] = int((df["price_confidence"] == "high").sum())
-            brick2_stats["medium_confidence"] = int((df["price_confidence"] == "medium").sum())
-            brick2_stats["oriental_matched"] = int((matched_mask & df["is_oriental_house"]).sum())
+    # Brick 4: Verified 2026 EUR retail prices from Hugging Face `10ml/perfume-dupe-prices` (CC BY 4.0)
+    # Takes priority over 2024 eBay US listings because prices are verified EU retail in EUR (Oct 2026).
+    hf_10ml_csv = RAW_HF_10ML_DIR / "dupe_price_gap_2026.csv"
+    if hf_10ml_csv.exists():
+        hf_matches = match_10ml_retail_prices(df, csv_path=hf_10ml_csv)
+        if not hf_matches.empty:
+            hf_indexed = hf_matches.set_index("perfume_id")
+            hf_mask = df["perfume_id"].isin(hf_indexed.index)
+            hf_ids = df.loc[hf_mask, "perfume_id"]
+            df.loc[hf_mask, "estimated_price_eur"] = hf_ids.map(hf_indexed["estimated_price_eur"]).to_numpy(dtype=float)
+            df.loc[hf_mask, "price_per_100ml_eur"] = hf_ids.map(hf_indexed["price_per_100ml_eur"]).to_numpy(dtype=float)
+            df.loc[hf_mask, "price_min_eur"] = hf_ids.map(hf_indexed["price_min_eur"]).to_numpy(dtype=float)
+            df.loc[hf_mask, "price_max_eur"] = hf_ids.map(hf_indexed["price_max_eur"]).to_numpy(dtype=float)
+            df.loc[hf_mask, "price_sample_count"] = hf_ids.map(hf_indexed["price_sample_count"]).to_numpy(dtype="int32")
+            df.loc[hf_mask, "price_confidence"] = hf_ids.map(hf_indexed["price_confidence"]).astype("string").to_numpy()
+            brick2_stats["hf_10ml_matched"] = int(hf_mask.sum())
+
+    priced_mask = df["price_per_100ml_eur"].notna()
+    brick2_stats["matched_perfumes"] = int(priced_mask.sum())
+    brick2_stats["high_confidence"] = int((df["price_confidence"] == "high").sum())
+    brick2_stats["medium_confidence"] = int((df["price_confidence"] == "medium").sum())
+    brick2_stats["oriental_matched"] = int((priced_mask & df["is_oriental_house"]).sum())
 
     # Final safety checks
     df = df[df["name"].str.len() > 0].reset_index(drop=True)

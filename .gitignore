@@ -9,7 +9,9 @@ Thumbs.db
 # Environment & Secrets
 .env
 .env.local
+.env.prod
 .env.*.local
+infra/traefik/acme/acme.json
 services/web/.env.local
 services/catalog-api/.env
 services/ml-service/.env
@@ -22,6 +24,7 @@ __pycache__/
 venv/
 env/
 .pytest_cache/
+.coverage
 .mypy_cache/
 .ruff_cache/
 .ipynb_checkpoints/
@@ -64,6 +67,8 @@ services/web/.next/
 services/web/out/
 services/web/build/
 services/web/coverage/
+services/web/playwright-report/
+services/web/test-results/
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
@@ -72,3 +77,8 @@ pnpm-debug.log*
 # Supabase local temp
 supabase/.temp/
 supabase/.branches/
+
+# Generated Social Media Packs (LinkedIn & Instagram Brand-Safe V2 exports)
+docs/social/linkedin-v2/
+docs/social/instagram-v2/
+docs/social/screenshots/

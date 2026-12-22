@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -17,8 +20,9 @@ const nextConfig: NextConfig = {
       { source: "/api/v1/auth/:path*", destination: `${catalogUrl}/api/v1/auth/:path*` },
       { source: "/api/v1/dupes/:path*", destination: `${mlUrl}/api/v1/dupes/:path*` },
       { source: "/api/v1/predict/:path*", destination: `${mlUrl}/api/v1/predict/:path*` },
+      { source: "/api/v1/layering/:path*", destination: `${mlUrl}/api/v1/layering/:path*` },
     ];
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

@@ -53,6 +53,35 @@ export interface NoteItem {
   facet_fr?: string | null;
   olfactory_family?: OlfactoryFamily | null;
   orb_color_hex?: string | null;
+  material_origin?: string | null;
+  scent_description?: string | null;
+}
+
+export interface NoteMoleculeItem {
+  canonical_id: string;
+  label_fr: string;
+  olfactory_family?: OlfactoryFamily | null;
+  default_tier: string;
+  volatility_score: number;
+  pubchem_cid: number;
+  molecule_name: string;
+  molecular_formula?: string | null;
+  molecular_weight?: number | null;
+  xlogp?: number | null;
+  tpsa?: number | null;
+  source?: string;
+}
+
+export interface HouseMetadata {
+  brand_normalized: string;
+  house_id: string;
+  house_name: string;
+  country?: string | null;
+  founded_year?: number | null;
+  house_type?: string | null;
+  portrait?: string | null;
+  scento_perfume_count: number;
+  attribution?: string;
 }
 
 export interface OlfactoryPyramid {
@@ -127,6 +156,8 @@ export interface PerfumeDetail {
   community: CommunityMetrics;
   seasonality: SeasonProfile;
   pricing?: PriceEstimate | null;
+  house_metadata?: HouseMetadata | null;
+  note_molecules?: NoteMoleculeItem[];
 }
 
 export interface PaginatedPerfumesResponse {
@@ -240,6 +271,9 @@ export interface NoteCatalogItem {
   facet_fr?: string | null;
   olfactory_family?: OlfactoryFamily | null;
   orb_color_hex?: string | null;
+  material_origin?: string | null;
+  material_family?: string | null;
+  scent_description?: string | null;
 }
 
 // Supabase user tables (aligned with supabase/migrations/001_init_schema.sql)
@@ -281,4 +315,131 @@ export interface SavedDupeRow {
   price_ratio?: number | null;
   personal_notes: string | null;
   created_at: string;
+}
+
+export interface SavedPredictionRow {
+  id: number;
+  user_id: string;
+  formula_hash: string;
+  formula_label: string;
+  olfactory_family: OlfactoryFamily;
+  concentration_type: ConcentrationType;
+  gender: "male" | "female" | "unisex";
+  top_notes: string[];
+  middle_notes: string[];
+  base_notes: string[];
+  accords: Record<string, number>;
+  longevity_score: number;
+  longevity_label: string;
+  sillage_score: number;
+  sillage_label: string;
+  dominant_season: string;
+  dominant_daypart: string;
+  created_at: string;
+}
+
+// Model 3: Unsupervised NPMI Oriental Layering Simulator
+export type LayeringVerdict =
+  | "Accord Royal"
+  | "Synergie Équilibrée"
+  | "Mariage Audacieux"
+  | "Doublon Redondant"
+  | "Association Risquée";
+
+export interface LayeringPerfumeBrief {
+  perfume_id: string;
+  name: string;
+  brand: string;
+  olfactory_family: OlfactoryFamily;
+  concentration_type: ConcentrationType;
+  is_oriental_house: boolean;
+  mean_volatility: number;
+  longevity_score: number | null;
+  sillage_score: number | null;
+}
+
+export interface LayeringNoteBridge {
+  canonical_id: string;
+  label_fr: string;
+  facet_fr: string;
+  olfactory_family: OlfactoryFamily;
+  orb_color_hex: string;
+  asset_path: string | null;
+  volatility_score: number;
+}
+
+export interface LayeringPairInsight {
+  base_note_id: string;
+  base_note_fr: string;
+  top_note_id: string;
+  top_note_fr: string;
+  npmi: number;
+}
+
+export interface LayeringScoreBreakdown {
+  synergy_npmi: number;
+  bridge_notes: number;
+  volatility_architecture: number;
+  anti_redundancy: number;
+}
+
+export interface LayeringRitual {
+  should_swap_order: boolean;
+  swap_reason_fr: string | null;
+  base_dosage_fr: string;
+  top_dosage_fr: string;
+  steps_fr: string[];
+}
+
+export interface LayeringSimulateResponse {
+  base_perfume: LayeringPerfumeBrief;
+  top_perfume: LayeringPerfumeBrief;
+  base_ratio: number;
+  harmony_score: number;
+  verdict: LayeringVerdict;
+  verdict_summary_fr: string;
+  breakdown: LayeringScoreBreakdown;
+  bridge_notes: LayeringNoteBridge[];
+  synergy_pairs: LayeringPairInsight[];
+  conflict_pairs: LayeringPairInsight[];
+  warnings_fr: string[];
+  ritual: LayeringRitual;
+  combined_prediction: PerformancePredictResponse;
+  longevity_delta_vs_base: number | null;
+  longevity_delta_vs_top: number | null;
+  sillage_delta_vs_base: number | null;
+  sillage_delta_vs_top: number | null;
+  model_version: string;
+  corpus_size: number;
+  inference_ms: number;
+}
+
+export interface LayeringPartnerItem {
+  perfume_id: string;
+  slug: string;
+  name: string;
+  brand: string;
+  year: number | null;
+  gender: string;
+  concentration_type: ConcentrationType;
+  olfactory_family: OlfactoryFamily;
+  harmony_score: number;
+  verdict: LayeringVerdict;
+  recommended_role: "base" | "top";
+  bridge_notes_fr: string[];
+  top_synergy_fr: string | null;
+  rating_score: number | null;
+  longevity_score: number | null;
+  sillage_score: number | null;
+  price_per_100ml_eur: number | null;
+  price_confidence: PriceConfidence;
+}
+
+export interface LayeringSuggestionsResponse {
+  reference_perfume_id: string;
+  reference_name: string;
+  reference_brand: string;
+  partners: LayeringPartnerItem[];
+  total_candidates_scanned: number;
+  inference_ms: number;
 }

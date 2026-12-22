@@ -1,29 +1,35 @@
 import React from "react";
 import Link from "next/link";
 import { Clock, Sparkles, Star, Wind } from "lucide-react";
+import type { AppLocale } from "@/i18n/routing";
 import type { PerfumeSummary } from "@/lib/types";
 import {
   CONCENTRATION_LABELS,
-  GENDER_LABELS_FR,
-  SEASON_LABELS_FR,
   getAccordColor,
+  getFamilyHeroIngredient,
+  getFamilyLabel,
+  getGenderLabel,
   getOlfactoryTheme,
+  getSeasonLabel,
 } from "@/lib/olfactory";
-import { translateAccordFr } from "@/lib/editorial";
+import { localizeAccord } from "@/lib/editorial";
+import { buildLocalizedPath } from "@/lib/seo";
 import { BottleSilhouette } from "./BottleSilhouette";
 
 interface PerfumeCardProps {
   perfume: PerfumeSummary;
+  locale?: AppLocale;
 }
 
-export function PerfumeCard({ perfume }: PerfumeCardProps) {
+export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
   const theme = getOlfactoryTheme(perfume.olfactory_family);
   const conc = CONCENTRATION_LABELS[perfume.concentration_type] || CONCENTRATION_LABELS.unknown;
   const accordWidths = [100, 74, 52];
+  const isEn = locale === "en";
 
   return (
     <Link
-      href={`/parfum/${perfume.perfume_id}`}
+      href={buildLocalizedPath(`/parfum/${perfume.perfume_id}`, locale)}
       className="glass-panel glass-panel-hover group flex flex-col justify-between rounded-3xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
     >
       {/* Top editorial style line */}
@@ -39,13 +45,13 @@ export function PerfumeCard({ perfume }: PerfumeCardProps) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={theme.iconAsset}
-            alt={theme.heroIngredientLabel}
+            alt={getFamilyHeroIngredient(theme, locale)}
             width={16}
             height={16}
             loading="lazy"
             className="h-4 w-4 object-contain"
           />
-          {theme.labelFr}
+          {getFamilyLabel(theme, locale)}
         </span>
 
         <div className="flex items-center gap-1.5">
@@ -75,17 +81,17 @@ export function PerfumeCard({ perfume }: PerfumeCardProps) {
         </div>
 
         <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300/85 truncate">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300/90 truncate">
             {perfume.brand}
           </p>
-          <h3 className="font-display text-[22px] font-medium leading-[1.12] tracking-[0.01em] text-white group-hover:text-amber-100 transition-colors line-clamp-2">
+          <h3 className="font-display text-[24px] font-semibold leading-[1.12] tracking-[0.01em] text-white group-hover:text-amber-100 transition-colors line-clamp-2">
             {perfume.name}
           </h3>
-          <p className="text-[11px] text-slate-400">
-            {GENDER_LABELS_FR[perfume.gender] || perfume.gender}
+          <p className="text-xs text-slate-300">
+            {getGenderLabel(perfume.gender, locale)}
             {perfume.year ? ` • ${perfume.year}` : ""}
             {perfume.dominant_season
-              ? ` • ${SEASON_LABELS_FR[perfume.dominant_season] || perfume.dominant_season}`
+              ? ` • ${getSeasonLabel(perfume.dominant_season, locale)}`
               : ""}
           </p>
 
@@ -96,7 +102,7 @@ export function PerfumeCard({ perfume }: PerfumeCardProps) {
                 const color = getAccordColor(acc);
                 return (
                   <div key={acc} className="flex items-center gap-2">
-                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.10]">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -105,8 +111,8 @@ export function PerfumeCard({ perfume }: PerfumeCardProps) {
                         }}
                       />
                     </div>
-                    <span className="w-24 truncate text-right text-[10px] capitalize text-slate-300/90">
-                      {translateAccordFr(acc)}
+                    <span className="w-28 truncate text-right text-[11px] font-medium capitalize text-slate-200">
+                      {localizeAccord(acc, locale)}
                     </span>
                   </div>
                 );
@@ -117,18 +123,18 @@ export function PerfumeCard({ perfume }: PerfumeCardProps) {
       </div>
 
       {/* Bottom metrics bar */}
-      <div className="tabular-nums flex items-center justify-between border-t border-white/[0.08] pt-3 text-[11px] text-slate-300">
-        <span className="inline-flex items-center gap-1" title="Note communauté">
+      <div className="tabular-nums flex items-center justify-between border-t border-white/[0.10] pt-3 text-xs font-medium text-slate-200">
+        <span className="inline-flex items-center gap-1" title={isEn ? "Community rating" : "Note communauté"}>
           <Star className="h-3.5 w-3.5 text-amber-400" />
           <span className="font-medium text-white">
             {perfume.rating_score ? perfume.rating_score.toFixed(2) : "—"}
           </span>
         </span>
-        <span className="inline-flex items-center gap-1" title="Tenue moyenne (1–5)">
+        <span className="inline-flex items-center gap-1" title={isEn ? "Average longevity (1–5)" : "Tenue moyenne (1–5)"}>
           <Clock className="h-3.5 w-3.5 text-amber-300/85" />
           {perfume.longevity_score ? `${perfume.longevity_score.toFixed(1)}/5` : "—"}
         </span>
-        <span className="inline-flex items-center gap-1" title="Sillage moyen (1–4)">
+        <span className="inline-flex items-center gap-1" title={isEn ? "Average sillage (1–4)" : "Sillage moyen (1–4)"}>
           <Wind className="h-3.5 w-3.5 text-sky-300/85" />
           {perfume.sillage_score ? `${perfume.sillage_score.toFixed(1)}/4` : "—"}
         </span>

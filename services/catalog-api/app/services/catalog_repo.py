@@ -16,8 +16,10 @@ from app.schemas import (
     AccordItem,
     CommunityMetrics,
     FamilyDistributionItem,
+    HouseMetadata,
     NoteCatalogItem,
     NoteItem,
+    NoteMoleculeItem,
     OlfactoryPyramid,
     OrientalHouseSummary,
     PaginatedPerfumesResponse,
@@ -104,6 +106,15 @@ def _clean_float(val: Any) -> float | None:
         return None
 
 
+def _clean_pct(val: Any) -> float | None:
+    """Normalize a 0..1 DuckDB fraction (or 0..100 percentage) to a 0..100 percentage."""
+    f = _clean_float(val)
+    if f is None:
+        return None
+    pct = f * 100.0 if 0.0 <= f <= 1.0 else f
+    return round(max(0.0, min(100.0, pct)), 1)
+
+
 def _clean_int(val: Any, default: int = 0) -> int:
     if val is None:
         return default
@@ -171,6 +182,8 @@ def _build_note_items(
                 facet_fr=meta.get("facet_fr") if meta else None,
                 olfactory_family=meta.get("olfactory_family") if meta else None,
                 orb_color_hex=meta.get("orb_color_hex") if meta else None,
+                material_origin=meta.get("material_origin") if meta else None,
+                scent_description=meta.get("scent_description") if meta else None,
             )
         )
     return items
@@ -188,6 +201,8 @@ class DuckDBCatalogRepository:
         self._con: duckdb.DuckDBPyConnection | None = None
         self._catalog_count: int = 0
         self._notes_meta_by_slug: dict[str, dict[str, Any]] = {}
+        self._note_molecules_by_id: dict[str, NoteMoleculeItem] = {}
+        self._houses_meta_by_brand: dict[str, HouseMetadata] = {}
 
     @property
     def is_ready(self) -> bool:
@@ -206,12 +221,15 @@ class DuckDBCatalogRepository:
         row = self._con.execute("SELECT COUNT(*) FROM gold.catalog_perfumes;").fetchone()
         self._catalog_count = int(row[0]) if row else 0
         self._notes_meta_by_slug = {}
+        self._note_molecules_by_id = {}
+        self._houses_meta_by_brand = {}
         try:
             note_rows = self._con.execute(
                 """
                 SELECT
                     note_slug, canonical_id, label_fr, facet_fr,
-                    olfactory_family, orb_color_hex, asset_path
+                    olfactory_family, orb_color_hex, asset_path,
+                    material_origin, material_family, scent_description
                 FROM gold.notes_catalog;
                 """
             ).fetchall()
@@ -223,15 +241,82 @@ class DuckDBCatalogRepository:
                     "olfactory_family": str(r[4]) if r[4] else None,
                     "orb_color_hex": str(r[5]) if r[5] else None,
                     "asset_path": str(r[6]) if r[6] else None,
+                    "material_origin": str(r[7]) if len(r) > 7 and r[7] else None,
+                    "material_family": str(r[8]) if len(r) > 8 and r[8] else None,
+                    "scent_description": str(r[9]) if len(r) > 9 and r[9] else None,
                 }
         except Exception as exc:
             logger.warning("Notes canonical metadata not available in DuckDB: %s", exc)
 
+        try:
+            mol_rows = self._con.execute(
+                """
+                SELECT
+                    canonical_id, label_fr, olfactory_family, default_tier,
+                    volatility_score, pubchem_cid, molecule_name,
+                    molecular_formula, molecular_weight, xlogp, tpsa, source
+                FROM gold.note_molecules
+                ORDER BY canonical_id;
+                """
+            ).fetchall()
+            for r in mol_rows:
+                item = NoteMoleculeItem(
+                    canonical_id=str(r[0]),
+                    label_fr=str(r[1]),
+                    olfactory_family=str(r[2]) if r[2] else None,
+                    default_tier=str(r[3] or "middle"),
+                    volatility_score=float(r[4]) if r[4] is not None else 0.5,
+                    pubchem_cid=int(r[5]),
+                    molecule_name=str(r[6]),
+                    molecular_formula=str(r[7]) if r[7] else None,
+                    molecular_weight=_clean_float(r[8]),
+                    xlogp=_clean_float(r[9]),
+                    tpsa=_clean_float(r[10]),
+                    source=str(r[11] or "PubChem PUG-REST (NIH / US Public Domain)"),
+                )
+                self._note_molecules_by_id[item.canonical_id] = item
+        except Exception as exc:
+            logger.warning("PubChem note_molecules table not available in DuckDB: %s", exc)
+
+        try:
+            house_rows = self._con.execute(
+                """
+                SELECT
+                    brand_normalized, house_id, house_name, country,
+                    founded_year, house_type, portrait, scento_perfume_count, attribution
+                FROM gold.houses_metadata
+                ORDER BY house_name;
+                """
+            ).fetchall()
+            for r in house_rows:
+                fy = r[4]
+                founded = (
+                    int(fy)
+                    if fy is not None and not (isinstance(fy, float) and math.isnan(fy))
+                    else None
+                )
+                hm = HouseMetadata(
+                    brand_normalized=str(r[0]),
+                    house_id=str(r[1]),
+                    house_name=str(r[2]),
+                    country=str(r[3]) if r[3] else None,
+                    founded_year=founded,
+                    house_type=str(r[5]) if r[5] else None,
+                    portrait=str(r[6]) if r[6] else None,
+                    scento_perfume_count=_clean_int(r[7], 0),
+                    attribution=str(r[8] or "Scento (CC BY 4.0)"),
+                )
+                self._houses_meta_by_brand[hm.brand_normalized] = hm
+        except Exception as exc:
+            logger.warning("Scento houses_metadata table not available in DuckDB: %s", exc)
+
         logger.info(
-            "Connected to DuckDB warehouse %s (%d perfumes, %d canonical notes).",
+            "Connected to DuckDB warehouse %s (%d perfumes, %d notes, %d PubChem molecules, %d Scento houses).",
             self._duckdb_path,
             self._catalog_count,
             len(self._notes_meta_by_slug),
+            len(self._note_molecules_by_id),
+            len(self._houses_meta_by_brand),
         )
 
     def close(self) -> None:
@@ -488,7 +573,8 @@ class DuckDBCatalogRepository:
                     dominant_season, day_pct, night_pct, dominant_daypart, season_votes,
                     concentration_type,
                     estimated_price_eur, price_per_100ml_eur, price_min_eur,
-                    price_max_eur, price_sample_count, price_confidence
+                    price_max_eur, price_sample_count, price_confidence,
+                    brand_normalized
                 FROM gold.catalog_perfumes
                 WHERE perfume_id = ?
                 LIMIT 1;
@@ -529,18 +615,34 @@ class DuckDBCatalogRepository:
         )
 
         seasonality = SeasonProfile(
-            winter_pct=_clean_float(row[28]),
-            spring_pct=_clean_float(row[29]),
-            summer_pct=_clean_float(row[30]),
-            autumn_pct=_clean_float(row[31]),
+            winter_pct=_clean_pct(row[28]),
+            spring_pct=_clean_pct(row[29]),
+            summer_pct=_clean_pct(row[30]),
+            autumn_pct=_clean_pct(row[31]),
             dominant_season=str(row[32]) if row[32] is not None else None,
-            day_pct=_clean_float(row[33]),
-            night_pct=_clean_float(row[34]),
+            day_pct=_clean_pct(row[33]),
+            night_pct=_clean_pct(row[34]),
             dominant_daypart=str(row[35]) if row[35] is not None else None,
             season_votes=_clean_int(row[36]),
         )
 
         pricing = _build_price_estimate(row[38], row[39], row[40], row[41], row[42], row[43])
+        brand_norm = str(row[44] or "").strip().lower() if len(row) > 44 else ""
+        house_meta = self._houses_meta_by_brand.get(brand_norm)
+
+        # Resolve distinct PubChem reference molecules for this perfume's pyramid (base -> middle -> top -> flat)
+        seen_cids: set[str] = set()
+        note_molecules: list[NoteMoleculeItem] = []
+        for tier_notes in (pyramid.base, pyramid.middle, pyramid.top, pyramid.flat):
+            for n in tier_notes:
+                cid = n.canonical_id
+                if cid and cid not in seen_cids and cid in self._note_molecules_by_id:
+                    seen_cids.add(cid)
+                    note_molecules.append(self._note_molecules_by_id[cid])
+                if len(note_molecules) >= 8:
+                    break
+            if len(note_molecules) >= 8:
+                break
 
         year_val = row[5]
         return PerfumeDetail(
@@ -562,6 +664,8 @@ class DuckDBCatalogRepository:
             community=community,
             seasonality=seasonality,
             pricing=pricing,
+            house_metadata=house_meta,
+            note_molecules=note_molecules,
         )
 
     def get_family_distribution(self) -> list[FamilyDistributionItem]:
@@ -660,7 +764,8 @@ class DuckDBCatalogRepository:
                     note_name, note_slug, perfume_count,
                     top_count, middle_count, base_count,
                     primary_tier, asset_path,
-                    canonical_id, label_fr, facet_fr, olfactory_family, orb_color_hex
+                    canonical_id, label_fr, facet_fr, olfactory_family, orb_color_hex,
+                    material_origin, material_family, scent_description
                 FROM gold.notes_catalog
                 {where_sql}
                 ORDER BY perfume_count DESC
@@ -685,6 +790,50 @@ class DuckDBCatalogRepository:
                 facet_fr=str(r[10]) if len(r) > 10 and r[10] else None,
                 olfactory_family=str(r[11]) if len(r) > 11 and r[11] else None,
                 orb_color_hex=str(r[12]) if len(r) > 12 and r[12] else None,
+                material_origin=str(r[13]) if len(r) > 13 and r[13] else None,
+                material_family=str(r[14]) if len(r) > 14 and r[14] else None,
+                scent_description=str(r[15]) if len(r) > 15 and r[15] else None,
             )
             for r in rows
         ]
+
+    def get_note_molecules(
+        self,
+        q: str | None = None,
+        default_tier: str | None = None,
+        limit: int = 60,
+    ) -> list[NoteMoleculeItem]:
+        items = list(self._note_molecules_by_id.values())
+        if default_tier:
+            tier_l = default_tier.lower()
+            items = [m for m in items if m.default_tier.lower() == tier_l]
+        if q:
+            tokens = _normalize_query(q, expand_abbreviations=False)
+            filtered: list[NoteMoleculeItem] = []
+            for m in items:
+                hay = f"{m.canonical_id} {m.label_fr} {m.molecule_name} {m.molecular_formula or ''}".lower()
+                if all(tok in hay for tok in tokens):
+                    filtered.append(m)
+            items = filtered
+        return items[:limit]
+
+    def get_houses_metadata(
+        self,
+        q: str | None = None,
+        country: str | None = None,
+        limit: int = 50,
+    ) -> list[HouseMetadata]:
+        items = list(self._houses_meta_by_brand.values())
+        if country:
+            c_l = country.strip().lower()
+            items = [h for h in items if h.country and c_l in h.country.lower()]
+        if q:
+            tokens = _normalize_query(q, expand_abbreviations=True)
+            filtered: list[HouseMetadata] = []
+            for h in items:
+                hay = f"{h.house_name} {h.brand_normalized} {h.country or ''} {h.house_type or ''}".lower()
+                if all(tok in hay for tok in tokens):
+                    filtered.append(h)
+            items = filtered
+        items.sort(key=lambda h: (-h.scento_perfume_count, h.house_name))
+        return items[:limit]

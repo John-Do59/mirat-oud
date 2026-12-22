@@ -113,11 +113,13 @@ class TestEcommercePriceMatcherGuardrails:
                 },
             ]
         )
+        import json
+        usd_rate = float(json.loads(FX_RATES_PATH.read_text(encoding="utf-8"))["rates_to_eur"]["USD"])
         cleaned = clean_ecommerce_listings(raw, fx_rates_path=FX_RATES_PATH)
         assert len(cleaned) == 1
         assert cleaned.iloc[0]["brand_key"] == "lattafa"
         assert cleaned.iloc[0]["volume_ml"] == 100.0
-        assert cleaned.iloc[0]["price_per_100ml_eur"] == pytest.approx(34.0 * 0.92, rel=1e-2)
+        assert cleaned.iloc[0]["price_per_100ml_eur"] == pytest.approx(34.0 * usd_rate, rel=1e-2)
 
     def test_conservative_matching_never_fabricates_unmatched_prices(self) -> None:
         perfumes = pd.DataFrame(

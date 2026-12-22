@@ -11,6 +11,10 @@ DATA_DIR = PIPELINE_ROOT / "data"
 RAW_DATA_DIR = Path(os.getenv("RAW_DATA_DIR", str(DATA_DIR / "raw")))
 RAW_OLGA_DIR = Path(os.getenv("RAW_OLGA_DIR", str(RAW_DATA_DIR / "fragrantica_olga")))
 RAW_ECOMMERCE_DIR = Path(os.getenv("RAW_ECOMMERCE_DIR", str(RAW_DATA_DIR / "ecommerce_prices")))
+RAW_FX_LIVE_DIR = Path(os.getenv("RAW_FX_LIVE_DIR", str(RAW_DATA_DIR / "fx_rates_live")))
+RAW_PUBCHEM_DIR = Path(os.getenv("RAW_PUBCHEM_DIR", str(RAW_DATA_DIR / "pubchem_molecules")))
+RAW_HF_10ML_DIR = Path(os.getenv("RAW_HF_10ML_DIR", str(RAW_DATA_DIR / "hf_10ml_prices")))
+RAW_HF_SCENTO_DIR = Path(os.getenv("RAW_HF_SCENTO_DIR", str(RAW_DATA_DIR / "hf_scento")))
 REFERENCE_DATA_DIR = Path(os.getenv("REFERENCE_DATA_DIR", str(DATA_DIR / "reference")))
 BRONZE_DATA_DIR = Path(os.getenv("BRONZE_DATA_DIR", str(DATA_DIR / "bronze")))
 SILVER_DATA_DIR = Path(os.getenv("SILVER_DATA_DIR", str(DATA_DIR / "silver")))
@@ -21,10 +25,33 @@ CUSTOM_RELEASES_PATH = DATA_DIR / "custom_releases.json"
 NOTES_TAXONOMY_PATH = REFERENCE_DATA_DIR / "notes_taxonomy.json"
 CURATED_DUPES_PATH = REFERENCE_DATA_DIR / "oriental_dupes_ground_truth.csv"
 FX_RATES_PATH = REFERENCE_DATA_DIR / "fx_rates.json"
+PUBCHEM_MOLECULES_REF_PATH = REFERENCE_DATA_DIR / "pubchem_note_molecules.json"
 
 KAGGLE_DATASET_SLUG = "ledecanteur/fragrantica-perfumes"
 KAGGLE_OLGA_SLUG = "olgagmiufana1/fragrantica-com-fragrance-dataset"
 KAGGLE_ECOMMERCE_SLUG = "kanchana1990/perfume-e-commerce-dataset-2024"
+
+# Brick 4 (2026 Multi-Source Diversification — REST APIs + Hugging Face CC BY 4.0)
+FRANKFURTER_API_URL = os.getenv(
+    "FRANKFURTER_API_URL",
+    "https://api.frankfurter.dev/v2/rates?base=EUR&quotes=USD,GBP,AED,SAR",
+)
+PUBCHEM_PUG_REST_BASE = os.getenv(
+    "PUBCHEM_PUG_REST_BASE",
+    "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid",
+)
+HF_10ML_DUPES_URL = os.getenv(
+    "HF_10ML_DUPES_URL",
+    "https://huggingface.co/datasets/10ml/perfume-dupe-prices/resolve/main/dupe-price-gap-2026-10.csv",
+)
+HF_SCENTO_HOUSES_URL = os.getenv(
+    "HF_SCENTO_HOUSES_URL",
+    "https://huggingface.co/datasets/scento/perfume-database/resolve/main/houses.csv",
+)
+HF_SCENTO_MATERIALS_URL = os.getenv(
+    "HF_SCENTO_MATERIALS_URL",
+    "https://huggingface.co/datasets/scento/perfume-database/resolve/main/materials.csv",
+)
 RANDOM_SEED = 42
 
 # Standardized olfactory families matching supabase/migrations/001_init_schema.sql

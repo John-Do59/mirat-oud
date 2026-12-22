@@ -1,16 +1,23 @@
 {
-  "schema_version": "1.0",
-  "base_currency": "EUR",
-  "snapshot_date": "2026-01-15",
-  "notes": "Static FX conversion rates to EUR for deterministic offline Medallion builds.",
+  "base": "EUR",
+  "updated_at": "2026-12-20",
+  "fetched_at_utc": "2026-12-20T00:23:32.754053+00:00",
+  "source": "Frankfurter API v2 (Central Banks / ECB reference rates — api.frankfurter.dev)",
+  "source_url": "https://api.frankfurter.dev/v2/rates?base=EUR&quotes=USD,GBP,AED,SAR",
+  "license": "MIT / Public Central Bank Reference Rates",
+  "rates_from_eur": {
+    "EUR": 1.0,
+    "AED": 3.9336,
+    "GBP": 0.83693,
+    "SAR": 4.0167,
+    "USD": 1.0711
+  },
   "rates_to_eur": {
     "EUR": 1.0,
-    "USD": 0.92,
-    "GBP": 1.17,
-    "AED": 0.25,
-    "SAR": 0.245,
-    "CAD": 0.67,
-    "AUD": 0.60,
-    "CHF": 1.05
-  }
+    "AED": 0.25422,
+    "GBP": 1.194843,
+    "SAR": 0.248961,
+    "USD": 0.93362
+  },
+  "notes": "Auto-fetched via Frankfurter REST API v2 with offline fallback to data/reference/fx_rates.json."
 }

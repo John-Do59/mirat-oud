@@ -1,0 +1,560 @@
+{
+  "schema_version": "1.0",
+  "source": "PubChem PUG-REST (NIH / National Library of Medicine)",
+  "source_url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/323,460,660,798,999,1183,2345,2758,3314,6549,6826,7363,7714,7731,7888,8294,8363,8635,8842,21059,21648,22311,29746,31253,31265,31266,61041,65575,74005,92292,92776,102861,111037,120101,167519,591773,637511,929262,1268142,1808124,5281167,5281515,5315941,5366074,5371002,6452086,7160826,7567850,10857465,10955174,11085337,12305858,13874240,21675005,44583885/property/Title,MolecularFormula,MolecularWeight,XLogP,TPSA/JSON",
+  "license": "US Public Domain (NIH / NCBI)",
+  "fetched_at_utc": "2026-12-20T00:23:32.980867+00:00",
+  "molecule_count": 55,
+  "molecules": [
+    {
+      "canonical_id": "oud",
+      "pubchem_cid": 21675005,
+      "molecule_name": "Agarospirol",
+      "pubchem_title": "Agarospirol",
+      "molecular_formula": "C15H26O",
+      "molecular_weight": 222.37,
+      "xlogp": 3.7,
+      "tpsa": 20.2
+    },
+    {
+      "canonical_id": "amber",
+      "pubchem_cid": 929262,
+      "molecule_name": "(+)-Sclareolide",
+      "pubchem_title": "(+)-Sclareolide",
+      "molecular_formula": "C16H26O2",
+      "molecular_weight": 250.38,
+      "xlogp": 4.3,
+      "tpsa": 26.3
+    },
+    {
+      "canonical_id": "ambergris",
+      "pubchem_cid": 10857465,
+      "molecule_name": "(-)-Ambroxide",
+      "pubchem_title": "(-)-Ambroxide",
+      "molecular_formula": "C16H28O",
+      "molecular_weight": 236.39,
+      "xlogp": 4.7,
+      "tpsa": 9.2
+    },
+    {
+      "canonical_id": "amberwood",
+      "pubchem_cid": 1808124,
+      "molecule_name": "Iso E Super",
+      "pubchem_title": "1-(2,3,8,8-Tetramethyl-1,2,3,4,5,6,7,8-octahydronaphthalen-2-YL)ethanone, trans-(A+-)-",
+      "molecular_formula": "C16H26O",
+      "molecular_weight": 234.38,
+      "xlogp": 3.6,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "benzoin",
+      "pubchem_cid": 2345,
+      "molecule_name": "Benzyl Benzoate",
+      "pubchem_title": "Benzyl Benzoate",
+      "molecular_formula": "C14H12O2",
+      "molecular_weight": 212.24,
+      "xlogp": 4.0,
+      "tpsa": 26.3
+    },
+    {
+      "canonical_id": "labdanum",
+      "pubchem_cid": 12305858,
+      "molecule_name": "Ambrein",
+      "pubchem_title": "(1R,2R,4aS,8aS)-1-((3E)-6-((1S)-2,2-Dimethyl-6-methylenecyclohexyl)-4-methyl-3-hexenyl)decahydro-2,5,5,8a-tetramethyl-2-naphthalenol",
+      "molecular_formula": "C30H52O",
+      "molecular_weight": 428.7,
+      "xlogp": 9.6,
+      "tpsa": 20.2
+    },
+    {
+      "canonical_id": "incense",
+      "pubchem_cid": 44583885,
+      "molecule_name": "Incensole",
+      "pubchem_title": "Incensole",
+      "molecular_formula": "C20H34O2",
+      "molecular_weight": 306.5,
+      "xlogp": 4.1,
+      "tpsa": 29.5
+    },
+    {
+      "canonical_id": "myrrh",
+      "pubchem_cid": 13874240,
+      "molecule_name": "Furanoeudesma-1,3-diene",
+      "pubchem_title": "Furanoeudesma-1,3-diene",
+      "molecular_formula": "C15H18O",
+      "molecular_weight": 214.3,
+      "xlogp": 3.7,
+      "tpsa": 13.1
+    },
+    {
+      "canonical_id": "musk",
+      "pubchem_cid": 7160826,
+      "molecule_name": "Muscone",
+      "pubchem_title": "Muscone",
+      "molecular_formula": "C16H30O",
+      "molecular_weight": 238.41,
+      "xlogp": 6.2,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "vanilla",
+      "pubchem_cid": 1183,
+      "molecule_name": "Vanillin",
+      "pubchem_title": "Vanillin",
+      "molecular_formula": "C8H8O3",
+      "molecular_weight": 152.15,
+      "xlogp": 1.2,
+      "tpsa": 46.5
+    },
+    {
+      "canonical_id": "tonka_bean",
+      "pubchem_cid": 323,
+      "molecule_name": "Coumarin",
+      "pubchem_title": "Coumarin",
+      "molecular_formula": "C9H6O2",
+      "molecular_weight": 146.14,
+      "xlogp": 1.4,
+      "tpsa": 26.3
+    },
+    {
+      "canonical_id": "caramel",
+      "pubchem_cid": 21059,
+      "molecule_name": "Ethyl Maltol",
+      "pubchem_title": "Ethyl Maltol",
+      "molecular_formula": "C7H8O3",
+      "molecular_weight": 140.14,
+      "xlogp": 0.8,
+      "tpsa": 46.5
+    },
+    {
+      "canonical_id": "praline",
+      "pubchem_cid": 7567850,
+      "molecule_name": "Filbertone",
+      "pubchem_title": "5-Methyl-2-hepten-4-one, (S)-",
+      "molecular_formula": "C8H14O",
+      "molecular_weight": 126.2,
+      "xlogp": 2.2,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "honey",
+      "pubchem_cid": 999,
+      "molecule_name": "Phenylacetic Acid",
+      "pubchem_title": "Phenylacetic Acid",
+      "molecular_formula": "C8H8O2",
+      "molecular_weight": 136.15,
+      "xlogp": 1.4,
+      "tpsa": 37.3
+    },
+    {
+      "canonical_id": "coffee",
+      "pubchem_cid": 7363,
+      "molecule_name": "2-Furfurylthiol",
+      "pubchem_title": "2-Furanmethanethiol",
+      "molecular_formula": "C5H6OS",
+      "molecular_weight": 114.17,
+      "xlogp": 1.3,
+      "tpsa": 14.1
+    },
+    {
+      "canonical_id": "boozy",
+      "pubchem_cid": 31265,
+      "molecule_name": "Ethyl Hexanoate",
+      "pubchem_title": "Ethyl hexanoate",
+      "molecular_formula": "C8H16O2",
+      "molecular_weight": 144.21,
+      "xlogp": 2.4,
+      "tpsa": 26.3
+    },
+    {
+      "canonical_id": "sandalwood",
+      "pubchem_cid": 11085337,
+      "molecule_name": "Alpha-Santalol",
+      "pubchem_title": "Alpha-Santalol",
+      "molecular_formula": "C15H24O",
+      "molecular_weight": 220.35,
+      "xlogp": 4.0,
+      "tpsa": 20.2
+    },
+    {
+      "canonical_id": "cedar",
+      "pubchem_cid": 65575,
+      "molecule_name": "Cedrol",
+      "pubchem_title": "Cedrol",
+      "molecular_formula": "C15H26O",
+      "molecular_weight": 222.37,
+      "xlogp": 3.9,
+      "tpsa": 20.2
+    },
+    {
+      "canonical_id": "vetiver",
+      "pubchem_cid": 167519,
+      "molecule_name": "Khusimol",
+      "pubchem_title": "Khusimol",
+      "molecular_formula": "C15H24O",
+      "molecular_weight": 220.35,
+      "xlogp": 3.7,
+      "tpsa": 20.2
+    },
+    {
+      "canonical_id": "patchouli",
+      "pubchem_cid": 10955174,
+      "molecule_name": "Patchoulol",
+      "pubchem_title": "Patchouli alcohol",
+      "molecular_formula": "C15H26O",
+      "molecular_weight": 222.37,
+      "xlogp": 4.1,
+      "tpsa": 20.2
+    },
+    {
+      "canonical_id": "woody_notes",
+      "pubchem_cid": 92292,
+      "molecule_name": "Cashmeran",
+      "pubchem_title": "(+-)-Cashmeran",
+      "molecular_formula": "C14H22O",
+      "molecular_weight": 206.32,
+      "xlogp": 3.3,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "oakmoss",
+      "pubchem_cid": 591773,
+      "molecule_name": "Methyl beta-Orcinol Carboxylate",
+      "pubchem_title": "Methyl Haematommate",
+      "molecular_formula": "C10H10O5",
+      "molecular_weight": 210.18,
+      "xlogp": 2.0,
+      "tpsa": 83.8
+    },
+    {
+      "canonical_id": "leather",
+      "pubchem_cid": 74005,
+      "molecule_name": "Isobutyl Quinoline",
+      "pubchem_title": "(Isobutyl)quinoline",
+      "molecular_formula": "C13H15N",
+      "molecular_weight": 185.26,
+      "xlogp": 3.8,
+      "tpsa": 12.9
+    },
+    {
+      "canonical_id": "tobacco",
+      "pubchem_cid": 5366074,
+      "molecule_name": "beta-Damascenone",
+      "pubchem_title": "beta-Damascenone",
+      "molecular_formula": "C13H18O",
+      "molecular_weight": 190.28,
+      "xlogp": 3.2,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "saffron",
+      "pubchem_cid": 61041,
+      "molecule_name": "Safranal",
+      "pubchem_title": "Safranal",
+      "molecular_formula": "C10H14O",
+      "molecular_weight": 150.22,
+      "xlogp": 2.1,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "cinnamon",
+      "pubchem_cid": 637511,
+      "molecule_name": "Cinnamaldehyde",
+      "pubchem_title": "Cinnamaldehyde",
+      "molecular_formula": "C9H8O",
+      "molecular_weight": 132.16,
+      "xlogp": 1.9,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "cardamom",
+      "pubchem_cid": 111037,
+      "molecule_name": "alpha-Terpinyl Acetate",
+      "pubchem_title": "alpha-Terpinyl acetate",
+      "molecular_formula": "C12H20O2",
+      "molecular_weight": 196.29,
+      "xlogp": 2.4,
+      "tpsa": 26.3
+    },
+    {
+      "canonical_id": "pepper",
+      "pubchem_cid": 5281515,
+      "molecule_name": "beta-Caryophyllene",
+      "pubchem_title": "(-)-Caryophyllene",
+      "molecular_formula": "C15H24",
+      "molecular_weight": 204.35,
+      "xlogp": 4.4,
+      "tpsa": 0.0
+    },
+    {
+      "canonical_id": "warm_spices",
+      "pubchem_cid": 3314,
+      "molecule_name": "Eugenol",
+      "pubchem_title": "Eugenol",
+      "molecular_formula": "C10H12O2",
+      "molecular_weight": 164.2,
+      "xlogp": 2.0,
+      "tpsa": 29.5
+    },
+    {
+      "canonical_id": "ginger",
+      "pubchem_cid": 92776,
+      "molecule_name": "Zingiberene",
+      "pubchem_title": "(-)-Zingiberene",
+      "molecular_formula": "C15H24",
+      "molecular_weight": 204.35,
+      "xlogp": 5.2,
+      "tpsa": 0.0
+    },
+    {
+      "canonical_id": "bergamot",
+      "pubchem_cid": 8294,
+      "molecule_name": "Linalyl Acetate",
+      "pubchem_title": "Linalyl Acetate",
+      "molecular_formula": "C12H20O2",
+      "molecular_weight": 196.29,
+      "xlogp": 3.3,
+      "tpsa": 26.3
+    },
+    {
+      "canonical_id": "lemon",
+      "pubchem_cid": 22311,
+      "molecule_name": "Limonene",
+      "pubchem_title": "1-Methyl-4-Prop-1-En-2-Ylcyclohexene",
+      "molecular_formula": "C10H16",
+      "molecular_weight": 136.23,
+      "xlogp": 3.4,
+      "tpsa": 0.0
+    },
+    {
+      "canonical_id": "orange_mandarin",
+      "pubchem_cid": 6826,
+      "molecule_name": "Methyl N-Methylanthranilate",
+      "pubchem_title": "Methyl N-methylanthranilate",
+      "molecular_formula": "C9H11NO2",
+      "molecular_weight": 165.19,
+      "xlogp": 2.3,
+      "tpsa": 38.3
+    },
+    {
+      "canonical_id": "grapefruit",
+      "pubchem_cid": 1268142,
+      "molecule_name": "Nootkatone",
+      "pubchem_title": "(+)-Nootkatone",
+      "molecular_formula": "C15H22O",
+      "molecular_weight": 218.33,
+      "xlogp": 3.9,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "rose",
+      "pubchem_cid": 8842,
+      "molecule_name": "Citronellol",
+      "pubchem_title": "Citronellol",
+      "molecular_formula": "C10H20O",
+      "molecular_weight": 156.26,
+      "xlogp": 3.2,
+      "tpsa": 20.2
+    },
+    {
+      "canonical_id": "jasmine",
+      "pubchem_cid": 102861,
+      "molecule_name": "Hedione",
+      "pubchem_title": "Hedione",
+      "molecular_formula": "C13H22O3",
+      "molecular_weight": 226.31,
+      "xlogp": 2.7,
+      "tpsa": 43.4
+    },
+    {
+      "canonical_id": "orange_blossom",
+      "pubchem_cid": 8635,
+      "molecule_name": "Methyl Anthranilate",
+      "pubchem_title": "Methyl Anthranilate",
+      "molecular_formula": "C8H9NO2",
+      "molecular_weight": 151.16,
+      "xlogp": 1.9,
+      "tpsa": 52.3
+    },
+    {
+      "canonical_id": "white_florals",
+      "pubchem_cid": 798,
+      "molecule_name": "Indole",
+      "pubchem_title": "Indole",
+      "molecular_formula": "C8H7N",
+      "molecular_weight": 117.15,
+      "xlogp": 2.1,
+      "tpsa": 15.8
+    },
+    {
+      "canonical_id": "iris",
+      "pubchem_cid": 5371002,
+      "molecule_name": "alpha-Irone",
+      "pubchem_title": "alpha-Irone",
+      "molecular_formula": "C14H22O",
+      "molecular_weight": 206.32,
+      "xlogp": 3.2,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "lavender",
+      "pubchem_cid": 6549,
+      "molecule_name": "Linalool",
+      "pubchem_title": "Linalool",
+      "molecular_formula": "C10H18O",
+      "molecular_weight": 154.25,
+      "xlogp": 2.7,
+      "tpsa": 20.2
+    },
+    {
+      "canonical_id": "aromatic_herbs",
+      "pubchem_cid": 2758,
+      "molecule_name": "Eucalyptol",
+      "pubchem_title": "1,8-Cineole",
+      "molecular_formula": "C10H18O",
+      "molecular_weight": 154.25,
+      "xlogp": 2.5,
+      "tpsa": 9.2
+    },
+    {
+      "canonical_id": "aquatic",
+      "pubchem_cid": 120101,
+      "molecule_name": "Calone",
+      "pubchem_title": "Methyl benzodioxepinone",
+      "molecular_formula": "C10H10O3",
+      "molecular_weight": 178.18,
+      "xlogp": 1.9,
+      "tpsa": 35.5
+    },
+    {
+      "canonical_id": "fruity_orchard",
+      "pubchem_cid": 7714,
+      "molecule_name": "gamma-Undecalactone",
+      "pubchem_title": "Gamma-undecalactone",
+      "molecular_formula": "C11H20O2",
+      "molecular_weight": 184.27,
+      "xlogp": 3.3,
+      "tpsa": 26.3
+    },
+    {
+      "canonical_id": "berries",
+      "pubchem_cid": 21648,
+      "molecule_name": "Raspberry Ketone",
+      "pubchem_title": "4-(4'-Hydroxyphenyl)-2-butanone",
+      "molecular_formula": "C10H12O2",
+      "molecular_weight": 164.2,
+      "xlogp": 1.5,
+      "tpsa": 37.3
+    },
+    {
+      "canonical_id": "tropical_fruit",
+      "pubchem_cid": 31266,
+      "molecule_name": "Allyl Hexanoate",
+      "pubchem_title": "Allyl caproate",
+      "molecular_formula": "C9H16O2",
+      "molecular_weight": 156.22,
+      "xlogp": 2.7,
+      "tpsa": 26.3
+    },
+    {
+      "canonical_id": "cypriol",
+      "pubchem_cid": 6452086,
+      "molecule_name": "(+)-alpha-Cyperone",
+      "pubchem_title": "(+)-alpha-Cyperone",
+      "molecular_formula": "C15H22O",
+      "molecular_weight": 218.33,
+      "xlogp": 3.8,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "green_leaves",
+      "pubchem_cid": 5281167,
+      "molecule_name": "cis-3-Hexenol",
+      "pubchem_title": "3-Hexenol",
+      "molecular_formula": "C6H12O",
+      "molecular_weight": 100.16,
+      "xlogp": 1.3,
+      "tpsa": 20.2
+    },
+    {
+      "canonical_id": "spring_florals",
+      "pubchem_cid": 7888,
+      "molecule_name": "Hydroxycitronellal",
+      "pubchem_title": "Hydroxycitronellal",
+      "molecular_formula": "C10H20O2",
+      "molecular_weight": 172.26,
+      "xlogp": 1.6,
+      "tpsa": 37.3
+    },
+    {
+      "canonical_id": "yellow_florals",
+      "pubchem_cid": 7731,
+      "molecule_name": "p-Cresyl Methyl Ether",
+      "pubchem_title": "4-Methylanisole",
+      "molecular_formula": "C8H10O",
+      "molecular_weight": 122.16,
+      "xlogp": 2.7,
+      "tpsa": 9.2
+    },
+    {
+      "canonical_id": "solar_notes",
+      "pubchem_cid": 8363,
+      "molecule_name": "Benzyl Salicylate",
+      "pubchem_title": "Benzyl Salicylate",
+      "molecular_formula": "C14H12O3",
+      "molecular_weight": 228.24,
+      "xlogp": 3.2,
+      "tpsa": 46.5
+    },
+    {
+      "canonical_id": "animalic",
+      "pubchem_cid": 5315941,
+      "molecule_name": "Civetone",
+      "pubchem_title": "Civetone",
+      "molecular_formula": "C17H30O",
+      "molecular_weight": 250.4,
+      "xlogp": 6.1,
+      "tpsa": 17.1
+    },
+    {
+      "canonical_id": "earthy_mineral",
+      "pubchem_cid": 29746,
+      "molecule_name": "Geosmin",
+      "pubchem_title": "Geosmin",
+      "molecular_formula": "C12H22O",
+      "molecular_weight": 182.3,
+      "xlogp": 3.3,
+      "tpsa": 20.2
+    },
+    {
+      "canonical_id": "hay_dried_herbs",
+      "pubchem_cid": 660,
+      "molecule_name": "Dihydrocoumarin",
+      "pubchem_title": "Dihydrocoumarin",
+      "molecular_formula": "C9H8O2",
+      "molecular_weight": 148.16,
+      "xlogp": 1.6,
+      "tpsa": 26.3
+    },
+    {
+      "canonical_id": "palo_santo_smoky",
+      "pubchem_cid": 460,
+      "molecule_name": "Guaiacol",
+      "pubchem_title": "Guaiacol",
+      "molecular_formula": "C7H8O2",
+      "molecular_weight": 124.14,
+      "xlogp": 1.3,
+      "tpsa": 29.5
+    },
+    {
+      "canonical_id": "cannabis_resinous",
+      "pubchem_cid": 31253,
+      "molecule_name": "Myrcene",
+      "pubchem_title": "Myrcene",
+      "molecular_formula": "C10H16",
+      "molecular_weight": 136.23,
+      "xlogp": 4.3,
+      "tpsa": 0.0
+    }
+  ]
+}

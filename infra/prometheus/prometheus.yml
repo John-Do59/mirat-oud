@@ -1,6 +1,6 @@
 # Mir'at Oud — Prometheus Scrape Configuration
-# Scrapes internal FastAPI /metrics endpoints over the private Docker bridge `mirat-net`.
-# Note: /metrics is intentionally NOT exposed on the public Nginx gateway.
+# Scrapes internal FastAPI & Traefik /metrics endpoints over the private Docker bridge `mirat-net`.
+# Note: /metrics is intentionally NOT exposed on the public Traefik entrypoints.
 
 global:
   scrape_interval: 15s
@@ -16,6 +16,13 @@ scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
+
+  - job_name: traefik
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["traefik:8082"]
+        labels:
+          service: traefik
 
   - job_name: catalog-api
     metrics_path: /metrics

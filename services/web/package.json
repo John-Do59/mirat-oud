@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "0.6.1",
@@ -15,12 +16,14 @@
     "framer-motion": "15.0.2",
     "lucide-react": "0.487.0",
     "next": "15.5.29",
+    "next-intl": "^4.17.4",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "4.1.4",
-    "@types/node": "22.14.1",
+    "@types/node": "26.6.12",
     "@types/react": "19.1.2",
     "@types/react-dom": "19.1.2",
     "tailwindcss": "4.1.4",

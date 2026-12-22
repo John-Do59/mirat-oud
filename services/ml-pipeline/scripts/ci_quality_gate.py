@@ -62,9 +62,13 @@ def check_reference_datasets(res: GateResult) -> None:
     tax_path = REF_DIR / "notes_taxonomy.json"
     dupes_path = REF_DIR / "oriental_dupes_ground_truth.csv"
     fx_path = REF_DIR / "fx_rates.json"
+    pubchem_path = REF_DIR / "pubchem_note_molecules.json"
 
-    res.check("ref_files_exist", tax_path.exists() and dupes_path.exists() and fx_path.exists(),
-              "notes_taxonomy.json, oriental_dupes_ground_truth.csv & fx_rates.json present")
+    res.check(
+        "ref_files_exist",
+        tax_path.exists() and dupes_path.exists() and fx_path.exists() and pubchem_path.exists(),
+        "notes_taxonomy.json, oriental_dupes_ground_truth.csv, fx_rates.json & pubchem_note_molecules.json present",
+    )
     if not (tax_path.exists() and dupes_path.exists() and fx_path.exists()):
         return
 
@@ -75,9 +79,20 @@ def check_reference_datasets(res: GateResult) -> None:
     valid_vol = all(0.0 <= float(n.get("volatility_score", -1)) <= 1.0 for n in notes)
     res.check(
         "ref_notes_taxonomy_integrity",
-        len(notes) >= 40 and len(ids) == len(set(ids)) and valid_hex and valid_vol,
+        len(notes) >= 50 and len(ids) == len(set(ids)) and valid_hex and valid_vol,
         f"{len(notes)} unique canonical notes, valid hex colors & volatility bounds [0,1]",
     )
+
+    if pubchem_path.exists():
+        pc_raw = json.loads(pubchem_path.read_text(encoding="utf-8"))
+        mols = pc_raw.get("molecules", [])
+        pc_ids = {str(m.get("canonical_id")) for m in mols}
+        mw_ok = all(50.0 <= float(m.get("molecular_weight", 0)) <= 1000.0 for m in mols)
+        res.check(
+            "ref_pubchem_molecules_integrity",
+            len(mols) >= 50 and set(ids).issubset(pc_ids) and mw_ok,
+            f"{len(mols)} verified PubChem aroma molecules aligned 1:1 with taxonomy concepts",
+        )
 
     df = pd.read_csv(dupes_path)
     no_null_ids = int(df["reference_perfume_id"].isna().sum() + df["dupe_perfume_id"].isna().sum()) == 0
@@ -132,7 +147,12 @@ def check_notebooks_hygiene(res: GateResult) -> None:
 
 
 def check_supabase_migrations_and_rgpd(res: GateResult) -> None:
-    expected = ("001_init_schema.sql", "002_enrichment_prices.sql", "003_rgpd_compliance.sql")
+    expected = (
+        "001_init_schema.sql",
+        "002_enrichment_prices.sql",
+        "003_rgpd_compliance.sql",
+        "004_saved_predictions.sql",
+    )
     missing = [f for f in expected if not (MIGRATIONS_DIR / f).exists()]
     res.check("supabase_migrations_present", len(missing) == 0, f"Migrations present: {list(expected)}")
     if missing:
@@ -143,10 +163,11 @@ def check_supabase_migrations_and_rgpd(res: GateResult) -> None:
     has_rls = "ENABLE ROW LEVEL SECURITY" in sql_upper
     has_delete_rpc = "DELETE_MY_ACCOUNT" in sql_upper
     has_cascade = "ON DELETE CASCADE" in sql_upper
+    rgpd_proc = REPO_ROOT / "supabase" / "procedures" / "rgpd_retention_audit.sql"
     res.check(
         "supabase_rls_and_rgpd_invariants",
-        has_rls and has_delete_rpc and has_cascade,
-        f"RLS={has_rls}, delete_my_account()={has_delete_rpc}, ON DELETE CASCADE={has_cascade}",
+        has_rls and has_delete_rpc and has_cascade and rgpd_proc.exists(),
+        f"RLS={has_rls}, delete_my_account()={has_delete_rpc}, ON DELETE CASCADE={has_cascade}, retention_audit={rgpd_proc.exists()}",
     )
 
 

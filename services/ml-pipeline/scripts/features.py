@@ -15,7 +15,12 @@ import numpy as np
 import pandas as pd
 
 from build_silver import normalize_text, slugify
-from config import NOTES_TAXONOMY_PATH, OLFACTORY_FAMILIES, PYRAMID_WEIGHTS
+from config import (
+    NOTES_TAXONOMY_PATH,
+    OLFACTORY_FAMILIES,
+    PUBCHEM_MOLECULES_REF_PATH,
+    PYRAMID_WEIGHTS,
+)
 from taxonomy import NoteTaxonomy, load_taxonomy
 
 CONCENTRATION_TYPES: tuple[str, ...] = (
@@ -48,9 +53,56 @@ STRUCTURAL_NUMERIC_FEATURES = (
     "top_note_share",
     "max_accord_strength",
     "mean_note_volatility",
+    "mean_molecular_weight",
+    "mean_xlogp",
+    "mean_tpsa",
     "has_tiered_notes",
     "release_year_filled",
 )
+
+DEFAULT_MOLECULAR_WEIGHT = 185.0
+DEFAULT_XLOGP = 3.0
+DEFAULT_TPSA = 24.0
+
+
+def load_pubchem_molecules_map(
+    ref_path: Any = PUBCHEM_MOLECULES_REF_PATH,
+) -> dict[str, list[float]]:
+    """Load canonical_id -> [molecular_weight, xlogp, tpsa] from PubChem snapshot."""
+    if not ref_path or not ref_path.exists():
+        return {}
+    payload = json.loads(ref_path.read_text(encoding="utf-8"))
+    out: dict[str, list[float]] = {}
+    for rec in payload.get("molecules") or []:
+        cid = str(rec.get("canonical_id", "")).strip()
+        if not cid:
+            continue
+        mw = float(rec.get("molecular_weight") or DEFAULT_MOLECULAR_WEIGHT)
+        xlp = float(rec["xlogp"]) if rec.get("xlogp") is not None else DEFAULT_XLOGP
+        tpsa = float(rec["tpsa"]) if rec.get("tpsa") is not None else DEFAULT_TPSA
+        out[cid] = [mw, xlp, tpsa]
+    return out
+
+
+def compute_weighted_physicochemical_props(
+    canon_weights: dict[str, float],
+    molecules_map: dict[str, list[float]] | None,
+) -> tuple[float, float, float]:
+    """Compute pyramid-weighted mean (MolecularWeight, XLogP, TPSA) from PubChem constants."""
+    if not canon_weights or not molecules_map:
+        return DEFAULT_MOLECULAR_WEIGHT, DEFAULT_XLOGP, DEFAULT_TPSA
+    mw_num = xlp_num = tpsa_num = den = 0.0
+    for cid, w in canon_weights.items():
+        props = molecules_map.get(cid)
+        if props is None or w <= 0.0:
+            continue
+        mw_num += w * float(props[0])
+        xlp_num += w * float(props[1])
+        tpsa_num += w * float(props[2])
+        den += w
+    if den <= 0.0:
+        return DEFAULT_MOLECULAR_WEIGHT, DEFAULT_XLOGP, DEFAULT_TPSA
+    return float(mw_num / den), float(xlp_num / den), float(tpsa_num / den)
 
 
 def parse_json_dict(raw: Any) -> dict[str, float]:
@@ -190,6 +242,7 @@ class PerformanceFeatureSchema:
     median_release_year: float
     canon_vocab: list[str] = field(default_factory=list)
     taxonomy_payload: dict[str, Any] | None = None
+    pubchem_molecules_map: dict[str, list[float]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -203,6 +256,7 @@ class PerformanceFeatureSchema:
             "human_labels": self.human_labels,
             "median_release_year": self.median_release_year,
             "taxonomy_payload": self.taxonomy_payload,
+            "pubchem_molecules_map": self.pubchem_molecules_map,
         }
 
     @classmethod
@@ -218,6 +272,7 @@ class PerformanceFeatureSchema:
             median_release_year=float(data["median_release_year"]),
             canon_vocab=list(data.get("canon_vocab") or []),
             taxonomy_payload=data.get("taxonomy_payload"),
+            pubchem_molecules_map=dict(data.get("pubchem_molecules_map") or {}),
         )
 
 
@@ -231,6 +286,7 @@ def fit_performance_feature_schema(
     """Fit accord, note, canonical concept, and brand vocabularies strictly on the training split."""
     taxonomy = load_taxonomy(NOTES_TAXONOMY_PATH)
     taxonomy_payload = json.loads(NOTES_TAXONOMY_PATH.read_text(encoding="utf-8"))
+    pubchem_molecules_map = load_pubchem_molecules_map(PUBCHEM_MOLECULES_REF_PATH)
 
     accord_counts: Counter[str] = Counter()
     note_counts: Counter[str] = Counter()
@@ -295,6 +351,9 @@ def fit_performance_feature_schema(
         "top_note_share": "Part des notes de tête (%)",
         "max_accord_strength": "Intensité accord dominant",
         "mean_note_volatility": "Volatilité moyenne de la formule",
+        "mean_molecular_weight": "Masse molaire moyenne des molécules (PubChem)",
+        "mean_xlogp": "Lipophilie moléculaire moyenne XLogP (PubChem)",
+        "mean_tpsa": "Polarité moléculaire moyenne TPSA (PubChem)",
         "has_tiered_notes": "Pyramide structurée",
         "release_year_filled": "Année de sortie",
     }
@@ -320,6 +379,7 @@ def fit_performance_feature_schema(
         human_labels=human_labels,
         median_release_year=median_year,
         taxonomy_payload=taxonomy_payload,
+        pubchem_molecules_map=pubchem_molecules_map,
     )
 
 
@@ -349,6 +409,10 @@ def build_performance_feature_frame(
     top_shares = np.zeros(n_rows, dtype=np.float32)
     max_acc_strengths = np.zeros(n_rows, dtype=np.float32)
     mean_volatilities = np.full(n_rows, 0.50, dtype=np.float32)
+    mean_mws = np.full(n_rows, DEFAULT_MOLECULAR_WEIGHT, dtype=np.float32)
+    mean_xlogps = np.full(n_rows, DEFAULT_XLOGP, dtype=np.float32)
+    mean_tpsas = np.full(n_rows, DEFAULT_TPSA, dtype=np.float32)
+    molecules_map = schema.pubchem_molecules_map or load_pubchem_molecules_map(PUBCHEM_MOLECULES_REF_PATH)
 
     for i, row in enumerate(df.itertuples(index=False)):
         accords = compute_accord_weights(parse_json_dict(row.accords_json))
@@ -384,6 +448,10 @@ def build_performance_feature_frame(
                 t_d, m_d, b_d, f_d, taxonomy=taxonomy, notes_voted=voted
             )
             mean_volatilities[i] = m_vol
+            mw_v, xlp_v, tpsa_v = compute_weighted_physicochemical_props(c_w, molecules_map)
+            mean_mws[i] = mw_v
+            mean_xlogps[i] = xlp_v
+            mean_tpsas[i] = tpsa_v
             for cid, val in c_w.items():
                 j = canon_to_idx.get(cid)
                 if j is not None:
@@ -436,6 +504,9 @@ def build_performance_feature_frame(
         "top_note_share": top_shares,
         "max_accord_strength": max_acc_strengths,
         "mean_note_volatility": mean_volatilities,
+        "mean_molecular_weight": mean_mws,
+        "mean_xlogp": mean_xlogps,
+        "mean_tpsa": mean_tpsas,
         "has_tiered_notes": df["has_tiered_notes"].astype(np.int8).to_numpy(),
         "release_year_filled": years,
     }

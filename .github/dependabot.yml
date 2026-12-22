@@ -24,6 +24,12 @@ updates:
       interval: "weekly"
     labels: ["dependencies", "ml"]
 
+  - package-ecosystem: "pip"
+    directory: "/services/ml-pipeline"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "ml-pipeline"]
+
   - package-ecosystem: "docker"
     directory: "/services/catalog-api"
     schedule:
@@ -32,6 +38,12 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/services/ml-service"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "docker"]
+
+  - package-ecosystem: "docker"
+    directory: "/services/ml-pipeline"
     schedule:
       interval: "weekly"
     labels: ["dependencies", "docker"]

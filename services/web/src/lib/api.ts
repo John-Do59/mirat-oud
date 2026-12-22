@@ -2,6 +2,9 @@ import type {
   ConcentrationType,
   DupeSearchResponse,
   FamilyDistributionItem,
+  HouseMetadata,
+  LayeringSimulateResponse,
+  LayeringSuggestionsResponse,
   NoteCatalogItem,
   OlfactoryFamily,
   OrientalHouseSummary,
@@ -102,6 +105,23 @@ export async function getOrientalHouses(limit = 16): Promise<OrientalHouseSummar
   );
 }
 
+export async function getHousesMetadata(
+  options: { q?: string; country?: string; limit?: number } = {}
+): Promise<HouseMetadata[]> {
+  try {
+    const qs = new URLSearchParams();
+    if (options.q) qs.set("q", options.q);
+    if (options.country) qs.set("country", options.country);
+    qs.set("limit", String(options.limit ?? 20));
+    return await fetchJson<HouseMetadata[]>(
+      `${getCatalogBaseUrl()}/api/v1/houses/metadata?${qs.toString()}`,
+      { next: { revalidate: 600 } } as RequestInit
+    );
+  } catch {
+    return [];
+  }
+}
+
 export async function getNotesCatalog(
   options: { q?: string; primary_tier?: "top" | "middle" | "base"; limit?: number } = {}
 ): Promise<NoteCatalogItem[]> {
@@ -186,5 +206,41 @@ export async function predictCustomFormula(
       headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
       body: JSON.stringify(payload),
     }
+  );
+}
+
+export interface LayeringSimulatePayload {
+  base_perfume_id: string;
+  top_perfume_id: string;
+  base_ratio?: number;
+  top_shap_drivers?: number;
+}
+
+export async function simulateLayering(
+  payload: LayeringSimulatePayload,
+  accessToken?: string | null
+): Promise<LayeringSimulateResponse> {
+  return fetchJson<LayeringSimulateResponse>(
+    `${getMlBaseUrl()}/api/v1/layering/simulate`,
+    {
+      method: "POST",
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function suggestLayeringPartners(
+  perfumeId: string,
+  options: { limit?: number; prefer_attar_or_extrait?: boolean } = {}
+): Promise<LayeringSuggestionsResponse> {
+  const qs = new URLSearchParams();
+  qs.set("limit", String(options.limit ?? 5));
+  if (options.prefer_attar_or_extrait) {
+    qs.set("prefer_attar_or_extrait", "true");
+  }
+  return fetchJson<LayeringSuggestionsResponse>(
+    `${getMlBaseUrl()}/api/v1/layering/suggest/${encodeURIComponent(perfumeId)}?${qs.toString()}`,
+    { cache: "no-store" }
   );
 }

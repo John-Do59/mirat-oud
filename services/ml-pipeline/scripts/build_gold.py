@@ -28,8 +28,17 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from build_silver import slugify
-from config import DUCKDB_PATH, GOLD_DATA_DIR, NOTES_TAXONOMY_PATH, OLFACTORY_FAMILIES, SILVER_DATA_DIR
+from build_silver import normalize_text, slugify
+from config import (
+    DUCKDB_PATH,
+    GOLD_DATA_DIR,
+    NOTES_TAXONOMY_PATH,
+    OLFACTORY_FAMILIES,
+    PUBCHEM_MOLECULES_REF_PATH,
+    RAW_HF_SCENTO_DIR,
+    RAW_PUBCHEM_DIR,
+    SILVER_DATA_DIR,
+)
 from taxonomy import load_taxonomy
 
 logging.basicConfig(
@@ -232,6 +241,29 @@ def build_notes_catalog(
         by_slug[slug]["base_count"] += int(base_counter[note_name])
         by_slug[slug]["flat_count"] += int(flat_counter[note_name])
 
+    # Optional Brick 4 enrichment from Hugging Face `scento/perfume-database` materials.csv (CC BY 4.0)
+    scento_materials_by_key: dict[str, dict[str, str]] = {}
+    scento_mat_path = RAW_HF_SCENTO_DIR / "materials.csv"
+    if scento_mat_path.exists():
+        try:
+            sm_df = pd.read_csv(scento_mat_path)
+            for sm in sm_df.itertuples(index=False):
+                m_name = normalize_text(getattr(sm, "name", ""))
+                meta = {
+                    "material_origin": str(getattr(sm, "origin", "") or "unknown").strip().lower() or "unknown",
+                    "material_family": str(getattr(sm, "material_family", "") or "").strip(),
+                    "scent_description": str(getattr(sm, "smell", "") or "").strip()[:300],
+                }
+                if m_name and m_name not in scento_materials_by_key:
+                    scento_materials_by_key[m_name] = meta
+                raw_aliases = str(getattr(sm, "aliases", "") or "")
+                for al in raw_aliases.split(","):
+                    al_norm = normalize_text(al)
+                    if al_norm and al_norm not in scento_materials_by_key:
+                        scento_materials_by_key[al_norm] = meta
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Could not load Scento materials.csv (%s); proceeding without it.", exc)
+
     rows = []
     for entry in sorted(by_slug.values(), key=lambda r: -int(r["perfume_count"])):
         tier_counts = {
@@ -242,6 +274,11 @@ def build_notes_catalog(
         primary_tier = max(tier_counts.items(), key=lambda x: x[1])[0]
         resolved = taxonomy.resolve(str(entry["note_name"]))
         asset_path = resolved.asset_path or f"/ingredients/{entry['note_slug']}.webp"
+        s_meta = (
+            scento_materials_by_key.get(normalize_text(str(entry["note_name"])))
+            or scento_materials_by_key.get(normalize_text(resolved.canonical_id.replace("_", " ")))
+            or {}
+        )
         rows.append(
             {
                 "note_name": entry["note_name"],
@@ -261,10 +298,97 @@ def build_notes_catalog(
                 "flat_count": int(entry["flat_count"]),
                 "primary_tier": primary_tier,
                 "asset_path": asset_path,
+                "material_origin": s_meta.get("material_origin", "unknown"),
+                "material_family": s_meta.get("material_family", ""),
+                "scent_description": s_meta.get("scent_description", ""),
             }
         )
 
     return pd.DataFrame(rows)
+
+
+def build_note_molecules_table(
+    taxonomy_path: Path = NOTES_TAXONOMY_PATH,
+    pubchem_live_path: Path = RAW_PUBCHEM_DIR / "pubchem_note_molecules.json",
+    pubchem_ref_path: Path = PUBCHEM_MOLECULES_REF_PATH,
+) -> pd.DataFrame:
+    """Brick 4: Build `gold.note_molecules` linking canonical concepts to PubChem PUG-REST data."""
+    taxonomy = load_taxonomy(taxonomy_path)
+    src_path = pubchem_live_path if pubchem_live_path.exists() else pubchem_ref_path
+    by_cid: dict[str, dict[str, object]] = {}
+    if src_path.exists():
+        payload = json.loads(src_path.read_text(encoding="utf-8"))
+        for rec in payload.get("molecules") or []:
+            by_cid[str(rec["canonical_id"])] = rec
+
+    rows: list[dict[str, object]] = []
+    for cid, note in sorted(taxonomy.by_id.items()):
+        mol = by_cid.get(cid)
+        if not mol:
+            continue
+        rows.append(
+            {
+                "canonical_id": cid,
+                "label_fr": note.label_fr,
+                "olfactory_family": note.olfactory_family,
+                "default_tier": note.default_tier,
+                "volatility_score": float(note.volatility_score),
+                "pubchem_cid": int(mol["pubchem_cid"]),
+                "molecule_name": str(mol["molecule_name"]),
+                "pubchem_title": str(mol.get("pubchem_title") or mol["molecule_name"]),
+                "molecular_formula": str(mol.get("molecular_formula") or ""),
+                "molecular_weight": float(mol["molecular_weight"]),
+                "xlogp": float(mol["xlogp"]) if mol.get("xlogp") is not None else None,
+                "tpsa": float(mol["tpsa"]) if mol.get("tpsa") is not None else None,
+                "source": "PubChem PUG-REST (NIH / US Public Domain)",
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def build_houses_metadata_table(
+    scento_houses_path: Path = RAW_HF_SCENTO_DIR / "houses.csv",
+) -> pd.DataFrame:
+    """Brick 4: Build `gold.houses_metadata` from Hugging Face `scento/perfume-database` (CC BY 4.0)."""
+    cols = [
+        "brand_normalized",
+        "house_id",
+        "house_name",
+        "country",
+        "founded_year",
+        "house_type",
+        "portrait",
+        "scento_perfume_count",
+        "attribution",
+    ]
+    if not scento_houses_path.exists():
+        return pd.DataFrame(columns=cols)
+
+    raw = pd.read_csv(scento_houses_path)
+    rows: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for r in raw.itertuples(index=False):
+        name = str(getattr(r, "name", "") or "").strip()
+        b_norm = normalize_text(name)
+        if not b_norm or b_norm in seen:
+            continue
+        seen.add(b_norm)
+        founded_raw = pd.to_numeric(getattr(r, "founded", None), errors="coerce")
+        p_count_raw = pd.to_numeric(getattr(r, "perfume_count", None), errors="coerce")
+        rows.append(
+            {
+                "brand_normalized": b_norm,
+                "house_id": str(getattr(r, "id", "") or "").strip(),
+                "house_name": name,
+                "country": str(getattr(r, "country", "") or "").strip(),
+                "founded_year": int(founded_raw) if pd.notna(founded_raw) else None,
+                "house_type": str(getattr(r, "type", "") or "unknown").strip().lower(),
+                "portrait": str(getattr(r, "portrait", "") or "").strip()[:500],
+                "scento_perfume_count": int(p_count_raw) if pd.notna(p_count_raw) else 0,
+                "attribution": "Scento (https://huggingface.co/datasets/scento/perfume-database), CC BY 4.0",
+            }
+        )
+    return pd.DataFrame(rows, columns=cols)
 
 
 def build_dupe_ground_truth(
@@ -385,6 +509,8 @@ def build_gold_duckdb_warehouse(
         "dupe_eval_ground_truth": gold_dir / "dupe_eval_ground_truth.parquet",
         "dupe_curated_ground_truth": gold_dir / "dupe_curated_ground_truth.parquet",
         "notes_catalog": gold_dir / "notes_catalog.parquet",
+        "note_molecules": gold_dir / "note_molecules.parquet",
+        "houses_metadata": gold_dir / "houses_metadata.parquet",
     }
 
     logger.info("Building DuckDB Gold warehouse at %s ...", duckdb_path)
@@ -423,6 +549,12 @@ def build_gold_duckdb_warehouse(
         )
         con.execute(
             "CREATE INDEX idx_notes_canonical_id ON gold.notes_catalog(canonical_id);"
+        )
+        con.execute(
+            "CREATE UNIQUE INDEX idx_note_molecules_cid ON gold.note_molecules(canonical_id);"
+        )
+        con.execute(
+            "CREATE UNIQUE INDEX idx_houses_metadata_brand ON gold.houses_metadata(brand_normalized);"
         )
 
         # Analytical views
@@ -626,15 +758,34 @@ def run_gold(
         curated_gt_path,
     )
 
-    # 6. Brick 3: Enriched Notes Catalog
+    # 6. Brick 3 & 4: Enriched Notes Catalog + PubChem Note Molecules + Scento Houses Metadata
     notes_df = build_notes_catalog(silver_df, taxonomy_path=taxonomy_path)
     notes_path = gold_dir / "notes_catalog.parquet"
     notes_df.to_parquet(notes_path, index=False, engine="pyarrow", compression="snappy")
     logger.info(
-        "Wrote Gold notes_catalog: %d unique notes (%d mapped to canonical taxonomy) -> %s",
+        "Wrote Gold notes_catalog: %d unique notes (%d mapped to canonical taxonomy, %d with Scento origin) -> %s",
         len(notes_df),
         int(notes_df["is_taxonomy_mapped"].sum()),
+        int((notes_df["material_origin"] != "unknown").sum()),
         notes_path,
+    )
+
+    molecules_df = build_note_molecules_table(taxonomy_path=taxonomy_path)
+    molecules_path = gold_dir / "note_molecules.parquet"
+    molecules_df.to_parquet(molecules_path, index=False, engine="pyarrow", compression="snappy")
+    logger.info(
+        "Wrote Gold note_molecules (PubChem PUG-REST): %d canonical aroma molecules -> %s",
+        len(molecules_df),
+        molecules_path,
+    )
+
+    houses_df = build_houses_metadata_table()
+    houses_path = gold_dir / "houses_metadata.parquet"
+    houses_df.to_parquet(houses_path, index=False, engine="pyarrow", compression="snappy")
+    logger.info(
+        "Wrote Gold houses_metadata (Scento CC BY 4.0): %d fragrance houses -> %s",
+        len(houses_df),
+        houses_path,
     )
 
     # 7. Materialize DuckDB Gold Warehouse
@@ -711,8 +862,17 @@ def run_gold(
             "notes_catalog": {
                 "unique_notes": int(len(notes_df)),
                 "taxonomy_mapped_notes": int(notes_df["is_taxonomy_mapped"].sum()),
+                "scento_enriched_notes": int((notes_df["material_origin"] != "unknown").sum()),
                 "unique_canonical_concepts": int(notes_df["canonical_id"].nunique()),
                 "top_10_notes": notes_df["note_name"].head(10).tolist(),
+            },
+            "note_molecules": {
+                "rows": int(len(molecules_df)),
+                "source": "PubChem PUG-REST (NIH)",
+            },
+            "houses_metadata": {
+                "rows": int(len(houses_df)),
+                "source": "Scento (CC BY 4.0)",
             },
         },
         "quality_assertions": {

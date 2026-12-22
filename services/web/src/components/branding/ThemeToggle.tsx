@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Moon, Sun } from "lucide-react";
 
 type ThemeMode = "dark" | "light";
@@ -25,6 +26,7 @@ interface ThemeToggleProps {
 }
 
 export function ThemeToggle({ compact = false }: ThemeToggleProps) {
+  const t = useTranslations("nav");
   const [theme, setTheme] = useState<ThemeMode>("dark");
   const [mounted, setMounted] = useState(false);
 
@@ -47,16 +49,8 @@ export function ThemeToggle({ compact = false }: ThemeToggleProps) {
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={
-        isLight
-          ? "Passer en mode sombre Obsidienne"
-          : "Passer en mode clair Ivoire"
-      }
-      title={
-        isLight
-          ? "Mode sombre — Obsidienne & Or"
-          : "Mode clair — Ivoire & Albâtre"
-      }
+      aria-label={isLight ? t("themeToDarkAria") : t("themeToLightAria")}
+      title={isLight ? t("themeDarkTitle") : t("themeLightTitle")}
       className={`theme-toggle-btn inline-flex items-center justify-center gap-1.5 rounded-full border transition-all cursor-pointer ${
         compact ? "h-9 w-9" : "px-3 py-1.5 text-xs font-medium"
       }`}
@@ -64,12 +58,12 @@ export function ThemeToggle({ compact = false }: ThemeToggleProps) {
       {isLight ? (
         <>
           <Moon className="h-3.5 w-3.5 shrink-0" />
-          {!compact && <span className="hidden lg:inline">Obsidienne</span>}
+          {!compact && <span className="hidden lg:inline">{t("themeDarkLabel")}</span>}
         </>
       ) : (
         <>
           <Sun className="h-3.5 w-3.5 shrink-0" />
-          {!compact && <span className="hidden lg:inline">Ivoire</span>}
+          {!compact && <span className="hidden lg:inline">{t("themeLightLabel")}</span>}
         </>
       )}
     </button>

@@ -319,3 +319,42 @@ def test_prometheus_metrics_endpoint_exposes_http_and_readiness(client: TestClie
     assert "mirat_http_request_duration_seconds_bucket" in body
     assert 'mirat_service_ready{component="duckdb",service="catalog-api"} 1.0' in body
     assert "mirat_catalog_perfumes_total" in body
+
+
+def test_perfume_detail_seasonality_returns_percentages_0_to_100(client: TestClient) -> None:
+    """Verify seasonality & day/night scores are exposed on 0..100 scale (matching ml-service)."""
+    resp = client.get("/api/v1/perfumes/75805")  # Lattafa Khamrah
+    assert resp.status_code == 200
+    sea = resp.json()["seasonality"]
+    assert sea["winter_pct"] is not None and sea["winter_pct"] > 30.0
+    assert sea["autumn_pct"] is not None and sea["autumn_pct"] > 20.0
+    assert sea["night_pct"] is not None and sea["night_pct"] > 50.0
+    season_total = sea["winter_pct"] + sea["spring_pct"] + sea["summer_pct"] + sea["autumn_pct"]
+    assert 98.0 <= season_total <= 102.0
+    assert 99.0 <= (sea["day_pct"] + sea["night_pct"]) <= 101.0
+
+
+def test_brick4_pubchem_molecules_and_scento_houses_endpoints(client: TestClient) -> None:
+    """Verify Brick 4 (2026) PubChem molecules & Scento houses metadata are exposed cleanly."""
+    mol_resp = client.get("/api/v1/notes/molecules", params={"limit": 60})
+    assert mol_resp.status_code == 200
+    molecules = mol_resp.json()
+    assert len(molecules) == 55
+    assert any(m["canonical_id"] == "oud" and m["molecular_weight"] > 150 for m in molecules)
+
+    base_mol_resp = client.get("/api/v1/notes/molecules", params={"default_tier": "base"})
+    assert base_mol_resp.status_code == 200
+    assert all(m["default_tier"] == "base" for m in base_mol_resp.json())
+
+    houses_resp = client.get("/api/v1/houses/metadata", params={"limit": 100})
+    assert houses_resp.status_code == 200
+    houses = houses_resp.json()
+    assert len(houses) >= 50
+    assert any(h["country"] for h in houses)
+
+    detail_resp = client.get("/api/v1/perfumes/75805")  # Lattafa Khamrah
+    assert detail_resp.status_code == 200
+    detail = detail_resp.json()
+    assert isinstance(detail.get("note_molecules"), list)
+    assert len(detail["note_molecules"]) >= 3
+    assert detail["note_molecules"][0]["pubchem_cid"] > 0

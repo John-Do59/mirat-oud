@@ -1,0 +1,66 @@
+# Mir'at Oud — Traefik v3 Shared Dynamic Middlewares
+# Loaded via --providers.file.directory=/etc/traefik/dynamic (dev & prod)
+# Mirrors and extends the OWASP security posture previously handled by Nginx.
+
+http:
+  middlewares:
+    # OWASP HTTP Security Headers (HSTS is automatically emitted only over HTTPS)
+    owasp-headers:
+      headers:
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: "strict-origin-when-cross-origin"
+        permissionsPolicy: "camera=(), microphone=(), geolocation=()"
+        contentSecurityPolicy: >-
+          default-src 'self';
+          script-src 'self' 'unsafe-inline';
+          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+          font-src 'self' https://fonts.gstatic.com data:;
+          img-src 'self' data: blob: https:;
+          connect-src 'self' https://*.supabase.co wss://*.supabase.co;
+          object-src 'none';
+          base-uri 'self';
+          frame-ancestors 'none';
+          form-action 'self';
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        stsPreload: true
+
+    # Automatic Gzip & Brotli response compression
+    compress-gzip:
+      compress: {}
+
+    # 10 MB request body ceiling (anti-payload-flooding)
+    body-limit-10m:
+      buffering:
+        maxRequestBodyBytes: 10485760
+
+    # Rate-limiting for Catalog / Search / Auth routes (30 req/s, burst 40)
+    rate-limit-api:
+      rateLimit:
+        average: 30
+        burst: 40
+        sourceCriterion:
+          ipStrategy:
+            depth: 1
+
+    # Stricter rate-limiting for ML Inference (Dupes, CatBoost/SHAP, Layering)
+    rate-limit-ml:
+      rateLimit:
+        average: 10
+        burst: 20
+        sourceCriterion:
+          ipStrategy:
+            depth: 1
+
+    # Rewrite /api/v1/{catalog|ml}/health -> /health on upstream FastAPI services
+    rewrite-health:
+      replacePath:
+        path: "/health"
+
+    # SEO canonical 301 redirect: https://www.miratoud.com -> https://miratoud.com
+    redirect-www-to-apex:
+      redirectRegex:
+        regex: "^https://www\\.(.+)"
+        replacement: "https://${1}"
+        permanent: true

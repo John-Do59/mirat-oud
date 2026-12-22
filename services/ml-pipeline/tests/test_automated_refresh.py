@@ -179,6 +179,39 @@ def test_restore_duckdb_backup_returns_false_when_missing(tmp_path: Path) -> Non
     assert restore_duckdb_backup(tmp_path / "missing.bak", tmp_path / "mirat_oud.duckdb") is False
 
 
+def test_external_apis_only_refresh_updates_all_4_zero_key_sources(tmp_path: Path) -> None:
+    report_path = tmp_path / "refresh_run_report.json"
+
+    def fake_external() -> dict[str, object]:
+        return {
+            "frankfurter_fx": {"status": "live", "date": "2026-12-21"},
+            "pubchem_molecules": {"status": "live", "molecule_count": 55},
+            "hf_10ml_prices": {"status": "live", "rows": 267},
+            "hf_scento": {"status": "live", "houses": 160, "materials": 420},
+        }
+
+    report = run_automated_refresh(
+        duckdb_path=tmp_path / "missing_on_ci.duckdb",
+        backup_dir=tmp_path / "backups",
+        ref_profile_path=tmp_path / "reference_profile.json",
+        report_path=report_path,
+        external_apis_only=True,
+        external_runner=fake_external,
+    )
+
+    assert report.mode == "external_apis_only"
+    assert report.status == "SUCCESS"
+    assert report.ingest_executed is True
+    assert set(report.sources_refreshed) == {
+        "frankfurter_fx",
+        "pubchem_molecules",
+        "hf_10ml_prices",
+        "hf_scento",
+    }
+    assert report.external_sources_status["frankfurter_fx"] == "live"
+    assert report_path.exists()
+
+
 def test_scheduled_data_refresh_workflow_is_valid_yaml() -> None:
     wf_path = REPO_ROOT / ".github" / "workflows" / "data-refresh.yml"
     assert wf_path.exists(), "Missing .github/workflows/data-refresh.yml"
@@ -186,7 +219,10 @@ def test_scheduled_data_refresh_workflow_is_valid_yaml() -> None:
     # PyYAML parses top-level 'on:' key as boolean True in YAML 1.1
     triggers = parsed.get("on") or parsed.get(True)
     assert isinstance(triggers, dict)
-    assert "schedule" in triggers and len(triggers["schedule"]) >= 1
-    assert "cron" in triggers["schedule"][0]
+    assert "schedule" in triggers and len(triggers["schedule"]) >= 2
+    crons = [item["cron"] for item in triggers["schedule"]]
+    assert "0 4 * * 1" in crons
+    assert "0 3 1 * *" in crons
     assert "workflow_dispatch" in triggers
+    assert "external-apis-refresh" in triggers["workflow_dispatch"]["inputs"]["mode"]["options"]
     assert "scheduled-data-refresh" in parsed["jobs"]
