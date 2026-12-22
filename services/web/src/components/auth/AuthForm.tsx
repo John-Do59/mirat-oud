@@ -23,9 +23,10 @@ import { GlassCard } from "@/components/glass/GlassCard";
 
 interface AuthFormProps {
   nextPath?: string;
+  confirmed?: boolean;
 }
 
-export function AuthForm({ nextPath }: AuthFormProps) {
+export function AuthForm({ nextPath, confirmed }: AuthFormProps) {
   const locale = useLocale() as AppLocale;
   const isEn = locale === "en";
   const safeNext = sanitizeNextPath(nextPath, buildLocalizedPath("/", locale));
@@ -39,7 +40,13 @@ export function AuthForm({ nextPath }: AuthFormProps) {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(
+    confirmed
+      ? isEn
+        ? "Your email address is confirmed! Sign in below to access your space."
+        : "Votre adresse e-mail est confirmée ! Connectez-vous ci-dessous pour accéder à votre espace."
+      : null
+  );
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

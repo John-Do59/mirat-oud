@@ -28,7 +28,7 @@ export async function generateMetadata({
 
 interface ConnexionPageProps {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; confirmed?: string }>;
 }
 
 export default async function ConnexionPage({ params, searchParams }: ConnexionPageProps) {
@@ -36,7 +36,7 @@ export default async function ConnexionPage({ params, searchParams }: ConnexionP
   const locale: AppLocale = hasLocale(routing.locales, rawLocale) ? rawLocale : "fr";
   setRequestLocale(locale);
 
-  const { next } = await searchParams;
+  const { next, confirmed } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -46,5 +46,5 @@ export default async function ConnexionPage({ params, searchParams }: ConnexionP
     redirect(sanitizeNextPath(next, buildLocalizedPath("/", locale)));
   }
 
-  return <AuthForm nextPath={next} />;
+  return <AuthForm nextPath={next} confirmed={confirmed === "1"} />;
 }
