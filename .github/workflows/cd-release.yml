@@ -96,7 +96,7 @@ jobs:
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1' }}
 
       - name: Scan candidate image with Trivy (blocks GHCR push on fixable CRITICAL CVE)
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: mirat-oud-${{ matrix.service }}:scan-candidate
           format: "table"
