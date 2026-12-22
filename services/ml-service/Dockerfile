@@ -11,12 +11,8 @@ COPY requirements.txt .
 
 RUN uv venv /opt/venv \
     && uv pip install --python /opt/venv/bin/python --no-cache -r requirements.txt \
-    # Aggressively prune non-runtime scientific subtrees (tests, widgets, f2py, headers, caches)
-    && find /opt/venv -type d \( \
-        -name "tests" -o -name "test" -o -name "testing" -o -name "widget" \
-        -o -name "doc" -o -name "docs" -o -name "examples" -o -name "benchmarks" \
-        -o -name "f2py" -o -name "datasets" -o -name "__pycache__" \
-    \) -prune -exec rm -rf {} + \
+    # Safe pruning only (keep all Python package subtrees intact for numpy/scipy/lightgbm)
+    && find /opt/venv -type d -name "__pycache__" -prune -exec rm -rf {} + \
     && find /opt/venv -type f \( \
         -name "*.pyc" -o -name "*.pyo" -o -name "*.a" -o -name "*.h" \
         -o -name "*.pxd" -o -name "*.c" -o -name "*.cpp" -o -name "*.pyx" \
@@ -45,6 +41,9 @@ COPY --from=builder /opt/venv /opt/venv
 COPY --chown=appuser:appgroup app ./app
 
 USER appuser
+
+# Build-time smoke check: guarantees all ML runtime imports (LightGBM, CatBoost, SciPy, DuckDB) succeed
+RUN python -c "import app.main"
 
 EXPOSE 8002
 
