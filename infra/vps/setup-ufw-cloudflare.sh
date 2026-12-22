@@ -27,8 +27,8 @@ ufw --force reset
 ufw default deny incoming
 ufw default allow outgoing
 
-echo "[2/4] Allowing rate-limited SSH (port 22/tcp)..."
-ufw limit 22/tcp comment "SSH rate-limited"
+echo "[2/4] Allowing SSH (port 22/tcp, protected by Fail2ban aggressive mode + key-only auth)..."
+ufw allow 22/tcp comment "SSH"
 
 if [[ "${PUBLIC_HTTP}" == "true" ]]; then
   echo "[3/4] Allowing public HTTP/HTTPS (80/443) — direct Traefik mode..."
