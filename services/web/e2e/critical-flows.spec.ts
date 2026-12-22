@@ -129,14 +129,56 @@ test.describe("Mir'at Oud — Critical User Journeys (E2E)", () => {
     const robotsText = await robotsRes.text();
     expect(robotsText).toContain("/sitemap/0.xml");
     expect(robotsText).toContain("Disallow: /garde-robe");
+    expect(robotsText).toContain("Disallow: /en/garde-robe");
 
     const sitemapRes = await request.get("/sitemap/0.xml");
     expect(sitemapRes.status()).toBe(200);
     const sitemapXml = await sitemapRes.text();
     expect(sitemapXml).toContain("miratoud.com");
     expect(sitemapXml).toContain("/maisons/lattafa-perfumes");
+    expect(sitemapXml).toContain("/en/maisons/lattafa-perfumes");
     expect(sitemapXml).toContain("/familles/ambre-oud");
+    expect(sitemapXml).toContain("/en/familles/ambre-oud");
+    expect(sitemapXml).toContain('hreflang="en"');
+    expect(sitemapXml).toContain('hreflang="x-default"');
     expect(sitemapXml).not.toContain("/garde-robe");
     expect(sitemapXml).not.toContain("/connexion");
+  });
+
+  test("Bilingual FR/EN routing (/en/*), hreflang tags, and navbar FR|EN switcher work seamlessly", async ({
+    page,
+  }) => {
+    // 1. French root stays at `/` with lang="fr" and hreflang alternates
+    await page.goto("/parfum/53641");
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.locator("link[rel='alternate'][hreflang='fr']")).toHaveAttribute(
+      "href",
+      /\/parfum\/53641$/
+    );
+    await expect(page.locator("link[rel='alternate'][hreflang='en']")).toHaveAttribute(
+      "href",
+      /\/en\/parfum\/53641$/
+    );
+    await expect(page.locator("link[rel='alternate'][hreflang='x-default']")).toHaveAttribute(
+      "href",
+      /\/parfum\/53641$/
+    );
+
+    // 2. Click EN switcher in navbar -> navigates to /en/parfum/53641 with lang="en" and native EN labels
+    const enBtn = page.locator("header button[lang='en']:visible").first();
+    await expect(enBtn).toBeVisible();
+    await enBtn.click();
+    await expect(page).toHaveURL(/\/en\/parfum\/53641$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByText(/Oriental Alternatives/i).first()).toBeVisible();
+
+    // 3. English thematic hubs (/en/maisons/[slug] & /en/familles/[slug]) render English copy + JSON-LD
+    await page.goto("/en/maisons/lattafa-perfumes");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator("h1").first()).toContainText(/Perfumes & Alternatives/i);
+
+    await page.goto("/en/familles/ambre-oud");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator("h1").first()).toContainText(/Amber & Oud Fragrances/i);
   });
 });

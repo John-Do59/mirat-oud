@@ -1,11 +1,15 @@
+import type { AppLocale } from "@/i18n/routing";
 import type { ConcentrationType, OlfactoryFamily } from "./types";
 
 export interface OlfactoryTheme {
   id: OlfactoryFamily;
   labelFr: string;
+  labelEn: string;
   editorialTag: string;
+  editorialTagEn: string;
   arabicAccent: string;
   description: string;
+  descriptionEn: string;
   orbPrimary: string;
   orbSecondary: string;
   orbTertiary: string;
@@ -18,15 +22,19 @@ export interface OlfactoryTheme {
   iconAsset: string;
   macroAsset: string;
   heroIngredientLabel: string;
+  heroIngredientLabelEn: string;
 }
 
 export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
   amber_oriental: {
     id: "amber_oriental",
     labelFr: "Ambré & Oud",
+    labelEn: "Amber & Oud",
     editorialTag: "Oud Résineux • Ambre Chaud",
+    editorialTagEn: "Resinous Oud • Warm Amber",
     arabicAccent: "عَنْبَر وَعُود",
     description: "Résines dorées, oud fumé, baumes sensuels et sillages nocturnes.",
+    descriptionEn: "Golden resins, smoky oud, sensual balsams, and nocturnal trails.",
     orbPrimary: "#D97706",
     orbSecondary: "#FBBF24",
     orbTertiary: "#78350F",
@@ -39,13 +47,17 @@ export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
     iconAsset: "/ingredients/oud.webp",
     macroAsset: "/brand/family-amber-oriental.webp",
     heroIngredientLabel: "Bois d'Oud",
+    heroIngredientLabelEn: "Agarwood (Oud)",
   },
   woody_spicy: {
     id: "woody_spicy",
     labelFr: "Boisé Épicé",
+    labelEn: "Woody Spicy",
     editorialTag: "Cèdre • Safran • Épices Sèches",
+    editorialTagEn: "Cedar • Saffron • Dry Spices",
     arabicAccent: "خَشَبِي حَار",
     description: "Bois nobles, cardamome vibrante, vétiver fumé et élégance structurée.",
+    descriptionEn: "Noble woods, vibrant cardamom, smoky vetiver, and structured elegance.",
     orbPrimary: "#9A3412",
     orbSecondary: "#F59E0B",
     orbTertiary: "#431407",
@@ -58,13 +70,17 @@ export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
     iconAsset: "/ingredients/sandalwood.webp",
     macroAsset: "/brand/family-woody-spicy.webp",
     heroIngredientLabel: "Bois de Santal",
+    heroIngredientLabelEn: "Sandalwood",
   },
   floral_powdery: {
     id: "floral_powdery",
     labelFr: "Floral Poudré",
+    labelEn: "Floral Powdery",
     editorialTag: "Rose de Taïf • Iris • Musc Blanc",
+    editorialTagEn: "Taif Rose • Iris • White Musk",
     arabicAccent: "زَهْرِي بُودْرِي",
     description: "Pétales veloutés, iris noble, muscs coton et grâce intemporelle.",
+    descriptionEn: "Velvety petals, noble iris, cotton musks, and timeless grace.",
     orbPrimary: "#BE185D",
     orbSecondary: "#C084FC",
     orbTertiary: "#500724",
@@ -77,13 +93,17 @@ export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
     iconAsset: "/ingredients/rose.webp",
     macroAsset: "/brand/family-floral-powdery.webp",
     heroIngredientLabel: "Rose de Taïf",
+    heroIngredientLabelEn: "Taif Rose",
   },
   fresh_citrus: {
     id: "fresh_citrus",
     labelFr: "Frais Hespéridé",
+    labelEn: "Fresh Citrus",
     editorialTag: "Bergamote • Agrumes • Embruns",
+    editorialTagEn: "Bergamot • Citrus • Marine Mist",
     arabicAccent: "مُنْعِش حَمْضِي",
     description: "Éclat hespéridé, bergamote cristalline, fraîcheur aromatique et lumière.",
+    descriptionEn: "Crisp citrus sparkle, crystalline bergamot, aromatic freshness, and light.",
     orbPrimary: "#0284C7",
     orbSecondary: "#38BDF8",
     orbTertiary: "#0C4A6E",
@@ -96,13 +116,17 @@ export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
     iconAsset: "/ingredients/bergamot.webp",
     macroAsset: "/brand/family-fresh-citrus.webp",
     heroIngredientLabel: "Bergamote",
+    heroIngredientLabelEn: "Bergamot",
   },
   gourmand: {
     id: "gourmand",
     labelFr: "Gourmand & Vanille",
+    labelEn: "Gourmand & Vanilla",
     editorialTag: "Vanille Bourbon • Tonka • Caramel",
+    editorialTagEn: "Bourbon Vanilla • Tonka • Caramel",
     arabicAccent: "فَانِيلْيَا وَكَرَامِيل",
     description: "Gousse de vanille chaude, caramel ambré, café torréfié et praline addictive.",
+    descriptionEn: "Warm vanilla bean, amber caramel, roasted coffee, and addictive praline.",
     orbPrimary: "#7C2D12",
     orbSecondary: "#FDBA74",
     orbTertiary: "#451A03",
@@ -115,26 +139,51 @@ export const OLFACTORY_THEMES: Record<OlfactoryFamily, OlfactoryTheme> = {
     iconAsset: "/ingredients/vanilla.webp",
     macroAsset: "/brand/family-gourmand.webp",
     heroIngredientLabel: "Vanille Bourbon",
+    heroIngredientLabelEn: "Bourbon Vanilla",
   },
 };
 
 export const OLFACTORY_FAMILY_LIST: OlfactoryTheme[] = Object.values(OLFACTORY_THEMES);
 
+export function getFamilyLabel(theme: OlfactoryTheme, locale: AppLocale = "fr"): string {
+  return locale === "en" ? theme.labelEn : theme.labelFr;
+}
+
+export function getFamilyTag(theme: OlfactoryTheme, locale: AppLocale = "fr"): string {
+  return locale === "en" ? theme.editorialTagEn : theme.editorialTag;
+}
+
+export function getFamilyDescription(theme: OlfactoryTheme, locale: AppLocale = "fr"): string {
+  return locale === "en" ? theme.descriptionEn : theme.description;
+}
+
+export function getFamilyHeroIngredient(theme: OlfactoryTheme, locale: AppLocale = "fr"): string {
+  return locale === "en" ? theme.heroIngredientLabelEn : theme.heroIngredientLabel;
+}
+
 export const CONCENTRATION_LABELS: Record<
   ConcentrationType,
-  { label: string; short: string; highlight: boolean }
+  { label: string; labelEn: string; short: string; highlight: boolean }
 > = {
-  extrait: { label: "Extrait de Parfum", short: "Extrait", highlight: true },
-  oil_attar: { label: "Huile / Attar", short: "Attar / Oil", highlight: true },
-  elixir: { label: "Élixir / Absolu", short: "Élixir", highlight: true },
-  edp_intense: { label: "Eau de Parfum Intense", short: "EDP Intense", highlight: true },
-  parfum: { label: "Parfum", short: "Parfum", highlight: true },
-  edp: { label: "Eau de Parfum", short: "EDP", highlight: false },
-  edt: { label: "Eau de Toilette", short: "EDT", highlight: false },
-  edc: { label: "Eau de Cologne", short: "EDC", highlight: false },
-  mist: { label: "Brume / Mist", short: "Mist", highlight: false },
-  unknown: { label: "Concentration non précisée", short: "Standard", highlight: false },
+  extrait: { label: "Extrait de Parfum", labelEn: "Extrait de Parfum", short: "Extrait", highlight: true },
+  oil_attar: { label: "Huile / Attar", labelEn: "Perfume Oil / Attar", short: "Attar / Oil", highlight: true },
+  elixir: { label: "Élixir / Absolu", labelEn: "Elixir / Absolu", short: "Elixir", highlight: true },
+  edp_intense: { label: "Eau de Parfum Intense", labelEn: "Eau de Parfum Intense", short: "EDP Intense", highlight: true },
+  parfum: { label: "Parfum", labelEn: "Parfum", short: "Parfum", highlight: true },
+  edp: { label: "Eau de Parfum", labelEn: "Eau de Parfum", short: "EDP", highlight: false },
+  edt: { label: "Eau de Toilette", labelEn: "Eau de Toilette", short: "EDT", highlight: false },
+  edc: { label: "Eau de Cologne", labelEn: "Eau de Cologne", short: "EDC", highlight: false },
+  mist: { label: "Brume / Mist", labelEn: "Body Mist", short: "Mist", highlight: false },
+  unknown: { label: "Concentration non précisée", labelEn: "Unspecified concentration", short: "Standard", highlight: false },
 };
+
+export function getConcentrationLabel(
+  concentration: ConcentrationType,
+  locale: AppLocale = "fr"
+): string {
+  const entry = CONCENTRATION_LABELS[concentration] ?? CONCENTRATION_LABELS.unknown;
+  return locale === "en" ? entry.labelEn : entry.label;
+}
 
 export const CONCENTRATION_FILTER_OPTIONS: ConcentrationType[] = [
   "extrait",
@@ -155,11 +204,32 @@ export const SEASON_LABELS_FR: Record<string, string> = {
   autumn: "Automne",
 };
 
+export const SEASON_LABELS_EN: Record<string, string> = {
+  winter: "Winter",
+  spring: "Spring",
+  summer: "Summer",
+  autumn: "Autumn",
+};
+
+export function getSeasonLabel(season: string, locale: AppLocale = "fr"): string {
+  return (locale === "en" ? SEASON_LABELS_EN : SEASON_LABELS_FR)[season] ?? season;
+}
+
 export const GENDER_LABELS_FR: Record<string, string> = {
   unisex: "Mixte",
   male: "Masculin",
   female: "Féminin",
 };
+
+export const GENDER_LABELS_EN: Record<string, string> = {
+  unisex: "Unisex",
+  male: "Masculine",
+  female: "Feminine",
+};
+
+export function getGenderLabel(gender: string, locale: AppLocale = "fr"): string {
+  return (locale === "en" ? GENDER_LABELS_EN : GENDER_LABELS_FR)[gender] ?? gender;
+}
 
 export function getOlfactoryTheme(family?: string | null): OlfactoryTheme {
   if (family && family in OLFACTORY_THEMES) {

@@ -1,8 +1,11 @@
 import React from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { hasLocale } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
 import { ArrowRight, Building2, Layers, Sparkles } from "lucide-react";
+import { routing, type AppLocale } from "@/i18n/routing";
+import { Link } from "@/i18n/navigation";
 import {
   getOrientalDupes,
   getPerfumeDetail,
@@ -10,37 +13,50 @@ import {
 } from "@/lib/api";
 import { PerfumeDetailClient } from "@/components/perfume/PerfumeDetailClient";
 import { GlassCard } from "@/components/glass/GlassCard";
-import { getOlfactoryTheme } from "@/lib/olfactory";
+import { getFamilyLabel, getFamilyTag, getOlfactoryTheme } from "@/lib/olfactory";
 import {
   SITE_URL,
   buildBreadcrumbJsonLd,
+  buildHreflangAlternates,
+  buildLocalizedUrl,
   getFamilySlug,
   slugifyBrand,
 } from "@/lib/seo";
 
 interface PerfumePageProps {
-  params: Promise<{ id: string }>;
+  params: Promise<{ locale: string; id: string }>;
 }
 
 export async function generateMetadata({ params }: PerfumePageProps): Promise<Metadata> {
-  const { id } = await params;
+  const { locale: rawLocale, id } = await params;
+  const locale: AppLocale = hasLocale(routing.locales, rawLocale) ? rawLocale : "fr";
   const perfume = await getPerfumeDetail(id);
   if (!perfume) {
-    return { title: "Parfum introuvable", robots: { index: false, follow: false } };
+    return {
+      title: locale === "en" ? "Perfume not found" : "Parfum introuvable",
+      robots: { index: false, follow: false },
+    };
   }
-  const title = `${perfume.name} (${perfume.brand}) — Pyramide & Alternatives Orientales`;
-  const description = `Pyramide olfactive, accords dominants, meilleures alternatives orientales (dupes), tenue, sillage et saison idéale pour ${perfume.name} de ${perfume.brand}.`;
+  const title =
+    locale === "en"
+      ? `${perfume.name} (${perfume.brand}) — Notes Pyramid & Oriental Alternatives`
+      : `${perfume.name} (${perfume.brand}) — Pyramide & Alternatives Orientales`;
+  const description =
+    locale === "en"
+      ? `Olfactory pyramid, main accords, closest Oriental alternatives (dupes), longevity, sillage, and ideal season for ${perfume.name} by ${perfume.brand}.`
+      : `Pyramide olfactive, accords dominants, meilleures alternatives orientales (dupes), tenue, sillage et saison idéale pour ${perfume.name} de ${perfume.brand}.`;
+  const path = `/parfum/${perfume.perfume_id}`;
+
   return {
     title,
     description,
-    alternates: {
-      canonical: `/parfum/${perfume.perfume_id}`,
-    },
+    alternates: buildHreflangAlternates(path, locale),
     openGraph: {
       type: "article",
+      locale: locale === "en" ? "en_US" : "fr_FR",
       title,
       description,
-      url: `/parfum/${perfume.perfume_id}`,
+      url: buildLocalizedUrl(path, locale),
       images: [
         {
           url: `/bottles/${perfume.olfactory_family}.webp`,
@@ -57,9 +73,12 @@ export async function generateMetadata({ params }: PerfumePageProps): Promise<Me
 }
 
 export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
-  const { id } = await params;
-  const perfume = await getPerfumeDetail(id);
+  const { locale: rawLocale, id } = await params;
+  const locale: AppLocale = hasLocale(routing.locales, rawLocale) ? rawLocale : "fr";
+  setRequestLocale(locale);
+  const isEn = locale === "en";
 
+  const perfume = await getPerfumeDetail(id);
   if (!perfume) {
     notFound();
   }
@@ -73,9 +92,12 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
   const prediction = predictionResult.status === "fulfilled" ? predictionResult.value : null;
 
   const theme = getOlfactoryTheme(perfume.olfactory_family);
+  const familyLabel = getFamilyLabel(theme, locale);
+  const familyTag = getFamilyTag(theme, locale);
   const houseSlug = slugifyBrand(perfume.brand);
   const familySlug = getFamilySlug(perfume.olfactory_family);
   const topAlternatives = (initialDupes?.dupes ?? []).slice(0, 5);
+  const path = `/parfum/${perfume.perfume_id}`;
 
   const productJsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -85,11 +107,13 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
       "@type": "Brand",
       name: perfume.brand,
     },
-    category: `Parfum — ${theme.labelFr}`,
-    url: `${SITE_URL}/parfum/${perfume.perfume_id}`,
+    category: isEn ? `Perfume — ${familyLabel}` : `Parfum — ${familyLabel}`,
+    url: buildLocalizedUrl(path, locale),
     description:
       perfume.description ||
-      `Profil olfactif, pyramide de notes et alternatives orientales pour ${perfume.name} de ${perfume.brand}.`,
+      (isEn
+        ? `Olfactory profile, notes pyramid, and Oriental alternatives for ${perfume.name} by ${perfume.brand}.`
+        : `Profil olfactif, pyramide de notes et alternatives orientales pour ${perfume.name} de ${perfume.brand}.`),
     image: `${SITE_URL}/bottles/${perfume.olfactory_family}.webp`,
   };
   if (perfume.community.rating_score && perfume.community.rating_votes > 0) {
@@ -110,12 +134,15 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
     };
   }
 
-  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
-    { name: "Accueil", path: "/" },
-    { name: theme.labelFr, path: `/familles/${familySlug}` },
-    { name: perfume.brand, path: `/maisons/${houseSlug}` },
-    { name: perfume.name, path: `/parfum/${perfume.perfume_id}` },
-  ]);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: isEn ? "Home" : "Accueil", path: "/" },
+      { name: familyLabel, path: `/familles/${familySlug}` },
+      { name: perfume.brand, path: `/maisons/${houseSlug}` },
+      { name: perfume.name, path },
+    ],
+    locale
+  );
 
   return (
     <>
@@ -142,25 +169,27 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300/90">
-                Explorer plus loin
+                {isEn ? "Explore further" : "Explorer plus loin"}
               </p>
               <h2
                 id="seo-internal-mesh-heading"
                 className="font-display text-2xl sm:text-3xl font-medium text-white"
               >
-                Maison, famille &amp; alternatives proches de {perfume.name}
+                {isEn
+                  ? `House, family & closest alternatives to ${perfume.name}`
+                  : `Maison, famille & alternatives proches de ${perfume.name}`}
               </h2>
             </div>
             <nav
-              aria-label="Fil d'Ariane olfactif"
+              aria-label={isEn ? "Olfactory breadcrumb" : "Fil d'Ariane olfactif"}
               className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400"
             >
               <Link href="/" className="hover:text-amber-200 transition-colors">
-                Accueil
+                {isEn ? "Home" : "Accueil"}
               </Link>
               <span aria-hidden="true">/</span>
               <Link href={`/familles/${familySlug}`} className="hover:text-amber-200 transition-colors">
-                {theme.labelFr}
+                {familyLabel}
               </Link>
               <span aria-hidden="true">/</span>
               <Link href={`/maisons/${houseSlug}`} className="hover:text-amber-200 transition-colors">
@@ -178,13 +207,15 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300/90 flex items-center gap-1.5">
                   <Building2 className="h-3.5 w-3.5" />
-                  Maison de parfumerie
+                  {isEn ? "Perfume house" : "Maison de parfumerie"}
                 </p>
                 <p className="mt-1 font-display text-xl text-white group-hover:text-amber-100 truncate">
-                  Tous les parfums {perfume.brand}
+                  {isEn ? `All ${perfume.brand} perfumes` : `Tous les parfums ${perfume.brand}`}
                 </p>
                 <p className="text-xs text-slate-400">
-                  Catalogue complet, accords signatures et statistiques de tenue
+                  {isEn
+                    ? "Full catalog, signature accords, and longevity benchmarks"
+                    : "Catalogue complet, accords signatures et statistiques de tenue"}
                 </p>
               </div>
               <ArrowRight className="h-4 w-4 shrink-0 text-amber-300 group-hover:translate-x-0.5 transition-transform" />
@@ -197,13 +228,15 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300/90 flex items-center gap-1.5">
                   <Layers className="h-3.5 w-3.5" />
-                  Famille olfactive
+                  {isEn ? "Olfactory family" : "Famille olfactive"}
                 </p>
                 <p className="mt-1 font-display text-xl text-white group-hover:text-amber-100 truncate">
-                  Univers {theme.labelFr}
+                  {isEn ? `${familyLabel} Universe` : `Univers ${familyLabel}`}
                 </p>
                 <p className="text-xs text-slate-400">
-                  {theme.editorialTag} — créations orientales et guides de layering
+                  {isEn
+                    ? `${familyTag} — Oriental creations and layering guides`
+                    : `${familyTag} — créations orientales et guides de layering`}
                 </p>
               </div>
               <ArrowRight className="h-4 w-4 shrink-0 text-amber-300 group-hover:translate-x-0.5 transition-transform" />
@@ -215,7 +248,9 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
             <div className="space-y-3 border-t border-white/10 pt-5">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-300/90">
                 <Sparkles className="h-3.5 w-3.5" />
-                Top {topAlternatives.length} alternatives orientales les plus proches
+                {isEn
+                  ? `Top ${topAlternatives.length} closest Oriental alternatives`
+                  : `Top ${topAlternatives.length} alternatives orientales les plus proches`}
               </div>
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {topAlternatives.map((alt) => (

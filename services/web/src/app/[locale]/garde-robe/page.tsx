@@ -1,6 +1,10 @@
 import React from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { routing, type AppLocale } from "@/i18n/routing";
+import { buildLocalizedPath } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import type {
   SavedDupeRow,
@@ -10,18 +14,33 @@ import type {
 } from "@/lib/types";
 import { WardrobeClient } from "@/components/wardrobe/WardrobeClient";
 
-export const metadata: Metadata = {
-  title: "Ma Garde-Robe Olfactive",
-  description:
-    "Retrouvez votre collection personnelle de parfums, vos comparaisons d'alternatives orientales, vos prédictions IA et votre profil olfactif Mir'at Oud.",
-  robots: { index: false, follow: false },
-};
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale: AppLocale = hasLocale(routing.locales, rawLocale) ? rawLocale : "fr";
+  const t = await getTranslations({ locale, namespace: "metadata" });
+  return {
+    title: t("wardrobeTitle"),
+    description: t("wardrobeDescription"),
+    robots: { index: false, follow: false },
+  };
+}
 
 interface GardeRobePageProps {
+  params: Promise<{ locale: string }>;
   searchParams: Promise<{ tab?: string }>;
 }
 
-export default async function GardeRobePage({ searchParams }: GardeRobePageProps) {
+export default async function GardeRobePage({ params, searchParams }: GardeRobePageProps) {
+  const { locale: rawLocale } = await params;
+  const locale: AppLocale = hasLocale(routing.locales, rawLocale) ? rawLocale : "fr";
+  setRequestLocale(locale);
+
   const { tab } = await searchParams;
   const supabase = await createClient();
   const {
@@ -29,7 +48,8 @@ export default async function GardeRobePage({ searchParams }: GardeRobePageProps
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/connexion?next=/garde-robe");
+    const nextPath = buildLocalizedPath("/garde-robe", locale);
+    redirect(`${buildLocalizedPath("/connexion", locale)}?next=${encodeURIComponent(nextPath)}`);
   }
 
   const [profileRes, perfumesRes, dupesRes, predictionsRes] = await Promise.all([

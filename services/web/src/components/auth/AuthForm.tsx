@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import { useLocale } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import type { AppLocale } from "@/i18n/routing";
+import { buildLocalizedPath } from "@/lib/seo";
 import {
   AlertCircle,
   ArrowLeft,
@@ -23,7 +26,9 @@ interface AuthFormProps {
 }
 
 export function AuthForm({ nextPath }: AuthFormProps) {
-  const safeNext = sanitizeNextPath(nextPath, "/");
+  const locale = useLocale() as AppLocale;
+  const isEn = locale === "en";
+  const safeNext = sanitizeNextPath(nextPath, buildLocalizedPath("/", locale));
 
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [email, setEmail] = useState("");
@@ -143,13 +148,24 @@ export function AuthForm({ nextPath }: AuthFormProps) {
             />
             <div className="relative z-10 space-y-2">
               <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-amber-200/90">
-                Maison Digitale · by Mory AI Labs
+                {isEn ? "Digital House · by Mory AI Labs" : "Maison Digitale · by Mory AI Labs"}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-medium text-white leading-tight">
-                Votre écrin olfactif <span className="italic text-gold-gradient">personnel</span>
+                {isEn ? (
+                  <>
+                    Your personal olfactory{" "}
+                    <span className="italic text-gold-gradient">vault</span>
+                  </>
+                ) : (
+                  <>
+                    Votre écrin olfactif <span className="italic text-gold-gradient">personnel</span>
+                  </>
+                )}
               </h2>
               <p className="text-xs sm:text-sm leading-relaxed text-slate-200/90 max-w-md">
-                Conservez vos flacons favoris, vos duels d&apos;alternatives orientales et accédez au Studio Prédictif IA sur tous vos appareils.
+                {isEn
+                  ? "Save your favorite bottles, Oriental alternative matchups, and access the AI Predictive Studio across all your devices."
+                  : "Conservez vos flacons favoris, vos duels d'alternatives orientales et accédez au Studio Prédictif IA sur tous vos appareils."}
               </p>
             </div>
           </div>
@@ -161,7 +177,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/brand/mirat-oud-medallion-256.webp?v=2"
-                alt="Emblème officiel Mir'at Oud"
+                alt="Mir'at Oud"
                 width={84}
                 height={84}
                 className="h-20 w-20 rounded-full object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.85)]"
@@ -181,14 +197,16 @@ export function AuthForm({ nextPath }: AuthFormProps) {
               </div>
             </div>
             <p className="text-xs text-slate-300">
-              Synchronisez votre Garde-Robe olfactive et vos comparaisons d&apos;alternatives orientales en toute sécurité sur tous vos appareils.
+              {isEn
+                ? "Sync your Olfactory Wardrobe and Oriental alternative comparisons securely across all your devices."
+                : "Synchronisez votre Garde-Robe olfactive et vos comparaisons d'alternatives orientales en toute sécurité sur tous vos appareils."}
             </p>
           </div>
 
           {/* Mode Tabs */}
           <div
             role="tablist"
-            aria-label="Mode d'authentification"
+            aria-label={isEn ? "Authentication mode" : "Mode d'authentification"}
             className="grid grid-cols-2 rounded-full border border-white/12 bg-white/[0.04] p-1"
           >
             <button
@@ -206,7 +224,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                   : "text-slate-300 hover:text-white"
               }`}
             >
-              Connexion
+              {isEn ? "Sign in" : "Connexion"}
             </button>
             <button
               type="button"
@@ -223,7 +241,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                   : "text-slate-300 hover:text-white"
               }`}
             >
-              Créer un compte
+              {isEn ? "Create account" : "Créer un compte"}
             </button>
           </div>
 
@@ -231,10 +249,12 @@ export function AuthForm({ nextPath }: AuthFormProps) {
             {mode === "signup" && (
               <div className="space-y-1.5">
                 <label htmlFor="auth-display-name" className="block text-xs font-medium text-slate-200">
-                  Nom affiché (optionnel)
+                  {isEn ? "Display name (optional)" : "Nom affiché (optionnel)"}
                 </label>
                 <p id="display-name-hint" className="text-[11px] text-slate-400">
-                  Visible uniquement dans votre espace personnel.
+                  {isEn
+                    ? "Visible only inside your private space."
+                    : "Visible uniquement dans votre espace personnel."}
                 </p>
                 <input
                   id="auth-display-name"
@@ -244,7 +264,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                   aria-describedby="display-name-hint"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Ex. Amaury"
+                  placeholder={isEn ? "e.g., Amaury" : "Ex. Amaury"}
                   className="glass-input w-full rounded-xl px-4 py-2.5 text-sm placeholder:text-slate-500"
                 />
               </div>
@@ -252,10 +272,12 @@ export function AuthForm({ nextPath }: AuthFormProps) {
 
             <div className="space-y-1.5">
               <label htmlFor="auth-email" className="block text-xs font-medium text-slate-200">
-                Adresse e-mail
+                {isEn ? "Email address" : "Adresse e-mail"}
               </label>
               <p id="email-hint" className="text-[11px] text-slate-400">
-                Utilisée pour retrouver votre collection sur tous vos appareils.
+                {isEn
+                  ? "Used to sync your collection across devices."
+                  : "Utilisée pour retrouver votre collection sur tous vos appareils."}
               </p>
               <input
                 id="auth-email"
@@ -267,7 +289,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                 aria-describedby="email-hint email-error"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="vous@exemple.com"
+                placeholder={isEn ? "you@example.com" : "vous@exemple.com"}
                 className="glass-input w-full rounded-xl px-4 py-2.5 text-sm placeholder:text-slate-500"
               />
               <span
@@ -275,7 +297,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                 className="field-error-msg items-center gap-1.5 text-[11px] text-rose-300"
               >
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                Veuillez saisir une adresse e-mail valide.
+                {isEn ? "Please enter a valid email address." : "Veuillez saisir une adresse e-mail valide."}
               </span>
             </div>
 
@@ -283,30 +305,38 @@ export function AuthForm({ nextPath }: AuthFormProps) {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label htmlFor="auth-password" className="block text-xs font-medium text-slate-200">
-                    Mot de passe
+                    {isEn ? "Password" : "Mot de passe"}
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-pressed={showPassword}
-                    aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                    aria-label={
+                      showPassword
+                        ? isEn ? "Hide password" : "Masquer le mot de passe"
+                        : isEn ? "Show password" : "Afficher le mot de passe"
+                    }
                     className="inline-flex items-center gap-1 text-[11px] text-slate-300 hover:text-amber-200 transition-colors cursor-pointer"
                   >
                     {showPassword ? (
                       <>
-                        <EyeOff className="h-3.5 w-3.5" /> Masquer
+                        <EyeOff className="h-3.5 w-3.5" /> {isEn ? "Hide" : "Masquer"}
                       </>
                     ) : (
                       <>
-                        <Eye className="h-3.5 w-3.5" /> Afficher
+                        <Eye className="h-3.5 w-3.5" /> {isEn ? "Show" : "Afficher"}
                       </>
                     )}
                   </button>
                 </div>
                 <p id="password-hint" className="text-[11px] text-slate-400">
                   {mode === "signup"
-                    ? "Au moins 8 caractères (gestionnaire de mots de passe et copier-coller pris en charge)."
-                    : "Saisissez le mot de passe associé à votre compte."}
+                    ? isEn
+                      ? "At least 8 characters (password managers and paste supported)."
+                      : "Au moins 8 caractères (gestionnaire de mots de passe et copier-coller pris en charge)."
+                    : isEn
+                      ? "Enter your account password."
+                      : "Saisissez le mot de passe associé à votre compte."}
                 </p>
                 <input
                   id="auth-password"
@@ -326,7 +356,9 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                   className="field-error-msg items-center gap-1.5 text-[11px] text-rose-300"
                 >
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  Le mot de passe doit contenir au moins 8 caractères.
+                  {isEn
+                    ? "Password must be at least 8 characters."
+                    : "Le mot de passe doit contenir au moins 8 caractères."}
                 </span>
                 {mode === "login" && (
                   <div className="flex justify-end pt-0.5">
@@ -339,7 +371,7 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                       }}
                       className="text-[11px] font-medium text-amber-200 hover:text-amber-100 hover:underline underline-offset-2 transition-colors cursor-pointer"
                     >
-                      Mot de passe oublié ?
+                      {isEn ? "Forgot password?" : "Mot de passe oublié ?"}
                     </button>
                   </div>
                 )}
@@ -348,7 +380,9 @@ export function AuthForm({ nextPath }: AuthFormProps) {
 
             {mode === "forgot" && (
               <div className="rounded-xl border border-amber-300/20 bg-amber-400/[0.06] p-3 text-[11px] leading-relaxed text-slate-300">
-                Saisissez l&apos;adresse e-mail de votre compte Mir&apos;at Oud : nous vous enverrons un lien sécurisé pour définir un nouveau mot de passe.
+                {isEn
+                  ? "Enter your Mir'at Oud account email and we will send you a secure password reset link."
+                  : "Saisissez l'adresse e-mail de votre compte Mir'at Oud : nous vous enverrons un lien sécurisé pour définir un nouveau mot de passe."}
               </div>
             )}
 
@@ -366,14 +400,31 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                   className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/25 bg-white/10 accent-amber-400 cursor-pointer"
                 />
                 <span>
-                  J&apos;accepte la{" "}
-                  <Link
-                    href="/confidentialite"
-                    className="text-amber-200 underline underline-offset-2 hover:text-amber-100"
-                  >
-                    Politique de confidentialité (RGPD)
-                  </Link>{" "}
-                  et le traitement minimal de mes données pour mon espace Mir&apos;at Oud (exportables et supprimables à tout moment).
+                  {isEn ? (
+                    <>
+                      I accept the{" "}
+                      <Link
+                        href="/confidentialite"
+                        className="text-amber-200 underline underline-offset-2 hover:text-amber-100"
+                      >
+                        Privacy Policy (GDPR)
+                      </Link>{" "}
+                      and minimal processing of my data for my Mir&apos;at Oud space (exportable and
+                      deletable at any time).
+                    </>
+                  ) : (
+                    <>
+                      J&apos;accepte la{" "}
+                      <Link
+                        href="/confidentialite"
+                        className="text-amber-200 underline underline-offset-2 hover:text-amber-100"
+                      >
+                        Politique de confidentialité (RGPD)
+                      </Link>{" "}
+                      et le traitement minimal de mes données pour mon espace Mir&apos;at Oud
+                      (exportables et supprimables à tout moment).
+                    </>
+                  )}
                 </span>
               </label>
             )}
@@ -413,10 +464,10 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                 <Sparkles className="h-4 w-4" />
               )}
               {mode === "login"
-                ? "Se connecter"
+                ? isEn ? "Sign in" : "Se connecter"
                 : mode === "forgot"
-                  ? "Envoyer le lien de réinitialisation"
-                  : "Créer mon espace Garde-Robe"}
+                  ? isEn ? "Send reset link" : "Envoyer le lien de réinitialisation"
+                  : isEn ? "Create my Wardrobe" : "Créer mon espace Garde-Robe"}
             </button>
 
             {mode === "forgot" && (
@@ -431,16 +482,18 @@ export function AuthForm({ nextPath }: AuthFormProps) {
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-amber-200 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  Retour à la connexion
+                  {isEn ? "Back to sign in" : "Retour à la connexion"}
                 </button>
               </div>
             )}
           </form>
 
           <p className="text-center text-[11px] text-slate-400">
-            Votre espace et vos données restent strictement privés et protégés.{" "}
+            {isEn
+              ? "Your space and data remain strictly private and protected. "
+              : "Votre espace et vos données restent strictement privés et protégés. "}
             <Link href="/explorer" className="text-amber-200 hover:underline">
-              Continuer sans compte
+              {isEn ? "Continue without an account" : "Continuer sans compte"}
             </Link>
           </p>
         </GlassCard>

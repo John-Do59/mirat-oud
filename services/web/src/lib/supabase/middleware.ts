@@ -1,8 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
+export async function updateSession(
+  request: NextRequest,
+  baseResponse?: NextResponse
+) {
+  const supabaseResponse = baseResponse ?? NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
@@ -20,7 +23,6 @@ export async function updateSession(request: NextRequest) {
       },
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        supabaseResponse = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
           supabaseResponse.cookies.set(name, value, options)
         );
@@ -28,18 +30,22 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Always verify user via getUser() / getClaims() on the server (never trust getSession alone).
+  // Always verify user via getUser() on the server (never trust getSession alone).
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const pathname = request.nextUrl.pathname;
+  const isEnglish = pathname === "/en" || pathname.startsWith("/en/");
+  const unprefixedPath = isEnglish ? pathname.slice(3) || "/" : pathname;
+
   const isProtectedRoute =
-    request.nextUrl.pathname.startsWith("/garde-robe") ||
-    request.nextUrl.pathname.startsWith("/predicteur");
+    unprefixedPath.startsWith("/garde-robe") ||
+    unprefixedPath.startsWith("/predicteur");
   if (!user && isProtectedRoute) {
     const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/connexion";
-    loginUrl.searchParams.set("next", request.nextUrl.pathname);
+    loginUrl.pathname = isEnglish ? "/en/connexion" : "/connexion";
+    loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
 

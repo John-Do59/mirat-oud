@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useLocale } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import type { AppLocale } from "@/i18n/routing";
 import { ChevronLeft, ChevronRight, Filter, RotateCcw, Search, Sparkles } from "lucide-react";
 import type {
   ConcentrationType,
@@ -11,8 +14,11 @@ import type {
 } from "@/lib/types";
 import {
   CONCENTRATION_FILTER_OPTIONS,
-  CONCENTRATION_LABELS,
   OLFACTORY_FAMILY_LIST,
+  getConcentrationLabel,
+  getFamilyHeroIngredient,
+  getFamilyLabel,
+  getGenderLabel,
 } from "@/lib/olfactory";
 import { searchPerfumes } from "@/lib/api";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
@@ -23,6 +29,9 @@ import { PerfumeSuggestionsDropdown } from "@/components/glass/PerfumeSuggestion
 const PAGE_SIZE = 18;
 
 export function ExplorerClient() {
+  const locale = useLocale() as AppLocale;
+  const isEn = locale === "en";
+  const numLocale = isEn ? "en-US" : "fr-FR";
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -167,15 +176,26 @@ export function ExplorerClient() {
           />
           <div className="relative z-10">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-200/95">
-              Encyclopédie Olfactive · Vitrine Complète
+              {isEn ? "Olfactory Encyclopedia · Full Catalog" : "Encyclopédie Olfactive · Vitrine Complète"}
             </p>
             <h1 className="font-display mt-1 text-4xl sm:text-5xl font-medium tracking-[0.01em] text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
-              Explorer les <span className="italic text-gold-gradient">Parfums</span>
+              {isEn ? (
+                <>
+                  Explore <span className="italic text-gold-gradient">Perfumes</span>
+                </>
+              ) : (
+                <>
+                  Explorer les <span className="italic text-gold-gradient">Parfums</span>
+                </>
+              )}
             </h1>
           </div>
           {data && (
             <p className="relative z-10 rounded-full border border-amber-300/30 bg-[#050406]/70 px-4 py-1.5 text-xs sm:text-sm text-amber-100 font-mono backdrop-blur-md">
-              {data.total.toLocaleString("fr-FR")} résultat{data.total > 1 ? "s" : ""}
+              {data.total.toLocaleString(numLocale)}{" "}
+              {isEn
+                ? `result${data.total > 1 ? "s" : ""}`
+                : `résultat${data.total > 1 ? "s" : ""}`}
             </p>
           )}
         </div>
@@ -186,7 +206,7 @@ export function ExplorerClient() {
           <div className="relative z-30 grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="relative md:col-span-6">
               <label htmlFor="explorer-search" className="sr-only">
-                Rechercher un parfum
+                {isEn ? "Search a perfume" : "Rechercher un parfum"}
               </label>
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-300/80" />
               <input
@@ -204,7 +224,11 @@ export function ExplorerClient() {
                   setPage(0);
                   syncUrl({ q: e.target.value || null, page: null });
                 }}
-                placeholder="Ex. La Nuit de l'Homme YSL, Althaïr, Khamrah, Aventus…"
+                placeholder={
+                  isEn
+                    ? "e.g., La Nuit de l'Homme YSL, Althaïr, Khamrah, Aventus…"
+                    : "Ex. La Nuit de l'Homme YSL, Althaïr, Khamrah, Aventus…"
+                }
                 className="glass-input w-full rounded-2xl py-2.5 pl-10 pr-4 text-sm placeholder:text-slate-400"
               />
 
@@ -219,7 +243,7 @@ export function ExplorerClient() {
 
             <div className="md:col-span-3">
               <label htmlFor="explorer-concentration" className="sr-only">
-                Filtrer par concentration
+                {isEn ? "Filter by concentration" : "Filtrer par concentration"}
               </label>
               <select
                 id="explorer-concentration"
@@ -232,10 +256,10 @@ export function ExplorerClient() {
                 }}
                 className="glass-input w-full rounded-2xl px-3.5 py-2.5 text-sm"
               >
-                <option value="">Toutes concentrations</option>
+                <option value="">{isEn ? "All concentrations" : "Toutes concentrations"}</option>
                 {CONCENTRATION_FILTER_OPTIONS.map((c) => (
                   <option key={c} value={c}>
-                    {CONCENTRATION_LABELS[c].label}
+                    {getConcentrationLabel(c, locale)}
                   </option>
                 ))}
               </select>
@@ -243,7 +267,7 @@ export function ExplorerClient() {
 
             <div className="md:col-span-3">
               <label htmlFor="explorer-sort" className="sr-only">
-                Trier par
+                {isEn ? "Sort by" : "Trier par"}
               </label>
               <select
                 id="explorer-sort"
@@ -256,11 +280,11 @@ export function ExplorerClient() {
                 }}
                 className="glass-input w-full rounded-2xl px-3.5 py-2.5 text-sm"
               >
-                <option value="popularity">Tri : Popularité</option>
-                <option value="longevity">Tri : Meilleure Tenue</option>
-                <option value="sillage">Tri : Plus fort Sillage</option>
-                <option value="rating">Tri : Meilleure Note</option>
-                <option value="year">Tri : Plus récents</option>
+                <option value="popularity">{isEn ? "Sort: Popularity" : "Tri : Popularité"}</option>
+                <option value="longevity">{isEn ? "Sort: Best Longevity" : "Tri : Meilleure Tenue"}</option>
+                <option value="sillage">{isEn ? "Sort: Strongest Sillage" : "Tri : Plus fort Sillage"}</option>
+                <option value="rating">{isEn ? "Sort: Highest Rated" : "Tri : Meilleure Note"}</option>
+                <option value="year">{isEn ? "Sort: Newest" : "Tri : Plus récents"}</option>
               </select>
             </div>
           </div>
@@ -268,7 +292,7 @@ export function ExplorerClient() {
           {/* Row 2: 5 Olfactory Family Editorial Pills */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 text-xs text-slate-400 mr-1">
-              <Filter className="h-3.5 w-3.5" /> Famille :
+              <Filter className="h-3.5 w-3.5" /> {isEn ? "Family:" : "Famille :"}
             </span>
             <button
               type="button"
@@ -283,7 +307,7 @@ export function ExplorerClient() {
                   : "border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white"
               }`}
             >
-              Toutes
+              {isEn ? "All" : "Toutes"}
             </button>
             {OLFACTORY_FAMILY_LIST.map((fam) => {
               const active = family === fam.id;
@@ -315,13 +339,13 @@ export function ExplorerClient() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={fam.iconAsset}
-                    alt={fam.heroIngredientLabel}
+                    alt={getFamilyHeroIngredient(fam, locale)}
                     width={18}
                     height={18}
                     loading="lazy"
                     className="h-4.5 w-4.5 object-contain"
                   />
-                  {fam.labelFr}
+                  {getFamilyLabel(fam, locale)}
                 </button>
               );
             })}
@@ -345,7 +369,7 @@ export function ExplorerClient() {
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Maisons Orientales uniquement
+                {isEn ? "Oriental Houses only" : "Maisons Orientales uniquement"}
               </button>
 
               {(["", "unisex", "male", "female"] as const).map((g) => (
@@ -363,13 +387,13 @@ export function ExplorerClient() {
                       : "border-white/10 bg-white/[0.03] text-slate-400 hover:text-white"
                   }`}
                 >
-                  {g === "" ? "Tous genres" : g === "unisex" ? "Mixte" : g === "male" ? "Masculin" : "Féminin"}
+                  {g === "" ? (isEn ? "All genders" : "Tous genres") : getGenderLabel(g, locale)}
                 </button>
               ))}
 
               {brand && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-400/15 px-3 py-1 text-xs text-amber-100">
-                  Maison : {brand}
+                  {isEn ? "House:" : "Maison :"} {brand}
                   <button
                     type="button"
                     onClick={() => {
@@ -377,7 +401,7 @@ export function ExplorerClient() {
                       syncUrl({ brand: null });
                     }}
                     className="ml-1 text-amber-200 hover:text-white cursor-pointer"
-                    aria-label="Retirer le filtre maison"
+                    aria-label={isEn ? "Remove house filter" : "Retirer le filtre maison"}
                   >
                     ×
                   </button>
@@ -391,7 +415,7 @@ export function ExplorerClient() {
               className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-200 transition-colors cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Réinitialiser
+              {isEn ? "Reset" : "Réinitialiser"}
             </button>
           </div>
         </GlassCard>
@@ -414,7 +438,7 @@ export function ExplorerClient() {
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {data.items.map((perfume) => (
-                <PerfumeCard key={perfume.perfume_id} perfume={perfume} />
+                <PerfumeCard key={perfume.perfume_id} perfume={perfume} locale={locale} />
               ))}
             </div>
 
@@ -432,10 +456,10 @@ export function ExplorerClient() {
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-200 disabled:opacity-40 hover:border-amber-300/40 cursor-pointer disabled:cursor-not-allowed"
                 >
-                  <ChevronLeft className="h-4 w-4" /> Précédent
+                  <ChevronLeft className="h-4 w-4" /> {isEn ? "Previous" : "Précédent"}
                 </button>
                 <span className="text-xs font-mono text-slate-300">
-                  Page {page + 1} / {totalPages.toLocaleString("fr-FR")}
+                  Page {page + 1} / {totalPages.toLocaleString(numLocale)}
                 </span>
                 <button
                   type="button"
@@ -448,16 +472,20 @@ export function ExplorerClient() {
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-200 disabled:opacity-40 hover:border-amber-300/40 cursor-pointer disabled:cursor-not-allowed"
                 >
-                  Suivant <ChevronRight className="h-4 w-4" />
+                  {isEn ? "Next" : "Suivant"} <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             )}
           </>
         ) : (
           <GlassCard className="text-center py-12">
-            <p className="text-base font-medium text-white">Aucun parfum trouvé pour ces filtres.</p>
+            <p className="text-base font-medium text-white">
+              {isEn ? "No perfumes match these filters." : "Aucun parfum trouvé pour ces filtres."}
+            </p>
             <p className="mt-1 text-xs text-slate-400">
-              Essayez d&apos;élargir la concentration ou la famille olfactive.
+              {isEn
+                ? "Try broadening the concentration or olfactory family."
+                : "Essayez d'élargir la concentration ou la famille olfactive."}
             </p>
           </GlassCard>
         )}
