@@ -14,7 +14,7 @@
     "@supabase/ssr": "0.6.1",
     "@supabase/supabase-js": "2.49.4",
     "framer-motion": "15.0.2",
-    "lucide-react": "0.487.0",
+    "lucide-react": "1.94.0",
     "next": "15.5.29",
     "next-intl": "^4.17.4",
     "react": "19.1.0",
