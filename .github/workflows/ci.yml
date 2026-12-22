@@ -78,7 +78,13 @@ jobs:
         run: .venv-svc/bin/ruff check --select E9,F63,F7,F82 services/${{ matrix.service }}/app services/${{ matrix.service }}/tests
 
       - name: Dependency CVE audit (pip-audit)
-        run: .venv-svc/bin/pip-audit --local --progress-spinner off
+        run: |
+          # Ignore unfixed upstream advisories (empty Fix Versions as of Dec 2026:
+          # lightgbm 4.7.0 CVE-2026-92786, transitive pillow 13.0.0 CVE-2026-137940).
+          # All fixable CVEs remain strictly blocking.
+          .venv-svc/bin/pip-audit --local --progress-spinner off \
+            --ignore-vuln CVE-2026-92786 \
+            --ignore-vuln CVE-2026-137940
 
       - name: Run ${{ matrix.service }} tests with coverage floor (pytest-cov >= ${{ matrix.min_cov_ci }}% CI unit-only)
         run: |
