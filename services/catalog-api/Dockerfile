@@ -10,7 +10,7 @@ COPY requirements.txt .
 
 RUN uv venv /opt/venv \
     && uv pip install --python /opt/venv/bin/python --no-cache -r requirements.txt \
-    && find /opt/venv -type d \( -name "tests" -o -name "test" -o -name "testing" -o -name "docs" -o -name "examples" -o -name "__pycache__" \) -prune -exec rm -rf {} + \
+    && find /opt/venv -type d \( -name "tests" -o -name "test" -o -name "docs" -o -name "examples" -o -name "__pycache__" \) -prune -exec rm -rf {} + \
     && find /opt/venv -type f \( -name "*.pyc" -o -name "*.pyo" -o -name "*.a" -o -name "*.h" \) -delete
 
 FROM python:3.12-slim-bookworm AS runtime
