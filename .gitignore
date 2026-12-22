@@ -75,3 +75,8 @@ pnpm-debug.log*
 # Supabase local temp
 supabase/.temp/
 supabase/.branches/
+
+# Generated Social Media Packs (LinkedIn & Instagram Brand-Safe V2 exports)
+docs/social/linkedin-v2/
+docs/social/instagram-v2/
+docs/social/screenshots/
