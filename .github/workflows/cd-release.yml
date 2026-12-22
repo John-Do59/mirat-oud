@@ -158,12 +158,18 @@ jobs:
 
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
+            # Use docker-compose.prod.yml (Traefik v3 + Cloudflare) when present
+            COMPOSE_ARGS=""
+            if [[ -f docker-compose.prod.yml && -f .env.prod ]]; then
+              COMPOSE_ARGS="-f docker-compose.prod.yml --env-file .env.prod"
+            fi
+
             # Save current image IDs for rollback safety
-            docker compose images -q > .previous_images.txt || true
+            docker compose ${COMPOSE_ARGS} images -q > .previous_images.txt || true
 
             # Pull newly verified images and restart with zero-orphan cleanup
-            docker compose pull catalog-api ml-service web
-            docker compose up -d --remove-orphans
+            docker compose ${COMPOSE_ARGS} pull catalog-api ml-service web traefik
+            docker compose ${COMPOSE_ARGS} up -d --remove-orphans
 
             # Post-deployment automated smoke test (/health & catalog API)
             HEALTH_URL="${{ vars.DEPLOY_HEALTH_URL || 'http://127.0.0.1:8080' }}"
@@ -178,7 +184,7 @@ jobs:
 
             if [[ "${OK}" -ne 1 ]]; then
               echo "Post-deploy smoke test failed! Inspecting logs..."
-              docker compose logs --tail=50 catalog-api ml-service web
+              docker compose ${COMPOSE_ARGS} logs --tail=50 traefik catalog-api ml-service web
               exit 1
             fi
             echo "Deployment verified: all services healthy."

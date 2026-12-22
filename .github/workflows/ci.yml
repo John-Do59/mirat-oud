@@ -217,26 +217,34 @@ jobs:
             echo "Docs-only PR detected: skipping redundant Docker image rebuilds (Green IT)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Validate Docker Compose (default, monitoring & ml profiles)
+      - name: Validate Docker Compose (dev, prod, monitoring & ml profiles)
         env:
+          ACME_EMAIL: ci@miratoud.com
+          CF_DNS_API_TOKEN: ci-placeholder-token
+          NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
           GRAFANA_ADMIN_PASSWORD: ci-placeholder-password
         run: |
           docker compose config --quiet
           docker compose --profile monitoring config --quiet
           docker compose --profile ml config --quiet
+          docker compose -f docker-compose.prod.yml config --quiet
+          docker compose -f docker-compose.prod.yml --profile monitoring config --quiet
 
-      - name: Validate Prometheus & Grafana JSON/YAML configs
+      - name: Validate Traefik, Prometheus & Grafana JSON/YAML configs
         run: |
           python3 -m pip install --quiet pyyaml
           python3 -c "
           import json, pathlib, yaml
+          for p in pathlib.Path('infra/traefik/dynamic').glob('*.yml'):
+              yaml.safe_load(p.read_text(encoding='utf-8'))
           for p in pathlib.Path('infra/prometheus').glob('*.yml'):
               yaml.safe_load(p.read_text(encoding='utf-8'))
           for p in pathlib.Path('infra/grafana/provisioning').rglob('*.yml'):
               yaml.safe_load(p.read_text(encoding='utf-8'))
           dash = json.loads(pathlib.Path('infra/grafana/dashboards/mirat-oud-mlops.json').read_text(encoding='utf-8'))
           assert dash['uid'] == 'mirat-oud-mlops-v1' and len(dash['panels']) >= 6
-          print('Monitoring configs valid!')
+          print('Traefik & monitoring configs valid!')
           "
 
       - name: Set up Docker Buildx (native daemon driver — avoids moby/buildkit pull)
