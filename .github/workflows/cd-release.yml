@@ -146,36 +146,52 @@ jobs:
 
       - name: Pull verified GHCR images & deploy via SSH with automatic rollback
         if: steps.check_vps.outputs.enabled == 'true'
-        uses: appleboy/ssh-action@v1.2.2
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ vars.DEPLOY_HOST }}
           username: ${{ vars.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ vars.DEPLOY_PORT || 22 }}
+          script_stop: true
           script: |
             set -euo pipefail
-            cd "${{ vars.DEPLOY_PATH || '/opt/mirat-oud' }}"
+            DEPLOY_DIR="${{ vars.DEPLOY_PATH || '/opt/mirat-oud' }}"
+            HEALTH_URL="${{ vars.DEPLOY_HEALTH_URL || 'https://miratoud.com' }}"
+            cd "${DEPLOY_DIR}"
 
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-            # Use docker-compose.prod.yml (Traefik v3 + Cloudflare) when present
             COMPOSE_ARGS=""
             if [[ -f docker-compose.prod.yml && -f .env.prod ]]; then
-              COMPOSE_ARGS="-f docker-compose.prod.yml --env-file .env.prod"
+              COMPOSE_ARGS="-f docker-compose.prod.yml --env-file .env.prod --profile monitoring"
             fi
 
-            # Save current image IDs for rollback safety
-            docker compose ${COMPOSE_ARGS} images -q > .previous_images.txt || true
+            # 1. Snapshot current commit & running images for instant automatic rollback
+            PREV_COMMIT="$(git rev-parse HEAD)"
+            for svc in catalog-api ml-service web; do
+              IMG="ghcr.io/john-do59/mirat-oud-${svc}:main"
+              if docker image inspect "${IMG}" >/dev/null 2>&1; then
+                docker tag "${IMG}" "ghcr.io/john-do59/mirat-oud-${svc}:rollback"
+              fi
+            done
 
-            # Pull newly verified images and restart with zero-orphan cleanup
+            # 2. Sync production compose/Traefik config from main (leaves .env.prod, acme.json, DuckDB & models untouched)
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+
+            # 3. Pull newly verified GHCR images and restart cleanly (preserving Prometheus & Grafana)
             docker compose ${COMPOSE_ARGS} pull catalog-api ml-service web traefik
             docker compose ${COMPOSE_ARGS} up -d --remove-orphans
 
-            # Post-deployment automated smoke test (/health & catalog API)
-            HEALTH_URL="${{ vars.DEPLOY_HEALTH_URL || 'http://127.0.0.1:8080' }}"
+            # 4. Automated post-deployment end-to-end smoke tests (APIs + Cloudflare/Traefik FR & EN)
             OK=0
-            for i in $(seq 1 20); do
-              if curl -sf "${HEALTH_URL}/api/v1/perfumes/featured" >/dev/null && curl -sf "http://127.0.0.1:8001/health" >/dev/null && curl -sf "http://127.0.0.1:8002/health" >/dev/null; then
+            for i in $(seq 1 25); do
+              if curl -sf "http://127.0.0.1:8001/health" >/dev/null \
+                && curl -sf "http://127.0.0.1:8002/health" >/dev/null \
+                && curl -sf "${HEALTH_URL}/api/v1/perfumes/featured" >/dev/null \
+                && curl -sf -o /dev/null "${HEALTH_URL}/" \
+                && curl -sf -o /dev/null "${HEALTH_URL}/en"; then
                 OK=1
                 break
               fi
@@ -183,8 +199,28 @@ jobs:
             done
 
             if [[ "${OK}" -ne 1 ]]; then
-              echo "Post-deploy smoke test failed! Inspecting logs..."
-              docker compose ${COMPOSE_ARGS} logs --tail=50 traefik catalog-api ml-service web
+              echo "::error::Post-deploy smoke test failed! Capturing logs and executing automatic rollback..."
+              docker compose ${COMPOSE_ARGS} logs --tail=60 traefik catalog-api ml-service web || true
+
+              git checkout "${PREV_COMMIT}" || true
+              for svc in catalog-api ml-service web; do
+                if docker image inspect "ghcr.io/john-do59/mirat-oud-${svc}:rollback" >/dev/null 2>&1; then
+                  docker tag "ghcr.io/john-do59/mirat-oud-${svc}:rollback" "ghcr.io/john-do59/mirat-oud-${svc}:main"
+                fi
+              done
+              docker compose ${COMPOSE_ARGS} up -d --no-build --remove-orphans || true
               exit 1
             fi
-            echo "Deployment verified: all services healthy."
+
+            # 5. Disk hygiene: remove stale unused images older than 7 days
+            docker image prune -f --filter "until=168h" >/dev/null || true
+            docker compose ${COMPOSE_ARGS} ps
+            echo "Deployment verified: all services healthy on ${HEALTH_URL} (commit $(git rev-parse --short HEAD))."
+
+      - name: Append deployment summary
+        if: steps.check_vps.outputs.enabled == 'true'
+        run: |
+          echo "### Production Deployment Verified" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Target: \`${{ vars.DEPLOY_HEALTH_URL || 'https://miratoud.com' }}\` (FR & EN)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit: \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Rollback snapshot & 7-day image prune: active" >> "$GITHUB_STEP_SUMMARY"
