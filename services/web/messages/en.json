@@ -23,12 +23,15 @@
   "footer": {
     "tagline": "140,237 fragrances • Middle Eastern Houses & Haute Parfumerie",
     "legal": "Legal Notice",
-    "privacy": "Privacy & GDPR"
+    "privacy": "Privacy & GDPR",
+    "contact": "Contact",
+    "contactAria": "Contact Mir'at Oud by email (contact@miratoud.com)",
+    "instagramAria": "Follow Mir'at Oud on Instagram (@miratoud)"
   },
   "metadata": {
     "defaultTitle": "Mir'at Oud — مِرْآة العُود | Olfactory Intelligence & Oriental Alternatives",
     "titleTemplate": "%s | Mir'at Oud — مِرْآة العُود",
-    "description": "Olfactory intelligence platform dedicated to Middle Eastern perfumery: discover the closest Oriental alternatives (dupes), predict longevity, sillage, and seasonality with note-by-note explainability, and simulate layering pairings.",
+    "description": "Olfactory intelligence platform dedicated to Middle Eastern perfumery: discover the closest Oriental alternatives, predict longevity, sillage, and seasonality with note-by-note explainability, and simulate layering pairings.",
     "ogTitle": "Mir'at Oud — Olfactory Intelligence & Oriental Alternatives",
     "ogDescription": "Compare 140,237 fragrances, discover the closest Oriental alternatives, predict longevity & sillage note by note, and test Middle Eastern layering pairings.",
     "websiteDescription": "Olfactory intelligence platform dedicated to Oriental alternatives, longevity & sillage prediction, and perfume layering.",
