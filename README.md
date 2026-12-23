@@ -5,18 +5,21 @@
 <h1 align="center">Mir'at Oud — مِرْآة العُود</h1>
 
 <p align="center">
-  <strong>Oriental Fragrance &amp; Dupe Intelligence — by Mory AI Labs</strong><br />
-  <em>Trouvez les meilleures alternatives orientales à vos parfums de niche et prédisez tenue, sillage et saisonnalité grâce à l'IA explicable.</em>
+  <strong>Plateforme d'Intelligence Olfactive &amp; Parfumerie Orientale — <a href="https://miratoud.com">miratoud.com</a></strong><br />
+  <em>Découvrez les meilleures alternatives orientales, prédisez tenue, sillage et saisonnalité via IA explicable (CatBoost + PubChem + TreeSHAP) et composez vos accords de layering.</em>
 </p>
 
 <p align="center">
+  <a href="https://miratoud.com"><img src="https://img.shields.io/badge/Live-miratoud.com-D4AF37?style=flat-square&logo=cloudflare&logoColor=white" alt="Live miratoud.com" /></a>
+  <a href="https://www.instagram.com/miratoud/"><img src="https://img.shields.io/badge/Instagram-@miratoud-E4405F?style=flat-square&logo=instagram&logoColor=white" alt="Instagram @miratoud" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-All%20Rights%20Reserved-1E293B?style=flat-square" alt="All Rights Reserved" /></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12" />
-  <img src="https://img.shields.io/badge/Next.js-15%20App%20Router-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
+  <img src="https://img.shields.io/badge/Next.js-15%20FR%2FEN-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15 FR/EN" />
   <img src="https://img.shields.io/badge/FastAPI-Async%20Microservices-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Traefik-v3.8%20%2B%20Cloudflare-24A1C1?style=flat-square&logo=traefikproxy&logoColor=white" alt="Traefik v3 + Cloudflare" />
   <img src="https://img.shields.io/badge/DuckDB-OLAP%20140k%2B-FFF000?style=flat-square&logo=duckdb&logoColor=black" alt="DuckDB" />
   <img src="https://img.shields.io/badge/Supabase-Auth%20%26%20RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
   <img src="https://img.shields.io/badge/ML-LightGBM%20%2B%20CatBoost%20SHAP-D97706?style=flat-square" alt="LightGBM + CatBoost SHAP" />
-  <img src="https://img.shields.io/badge/Docker-Multi--Stage-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
   <img src="https://img.shields.io/badge/RNCP37827-Niveau%206%20(21%2F21)-B45309?style=flat-square" alt="RNCP37827" />
 </p>
 
@@ -48,11 +51,11 @@ Mir'at Oud adopte une **architecture multiservices conteneurisée (Docker Compos
 
 ```mermaid
 flowchart LR
-    User["Navigateur\nDark Mode Liquid Glass"] --> GW["Nginx API Gateway (:8080)\nRate Limiting (429) • Gzip • Headers"]
+    User["Navigateur (FR / EN)\nObsidienne & Ivoire Liquid Glass"] --> CF["Cloudflare Edge (WAF · CDN · SSL Full Strict)"] --> GW["Traefik v3.8 API Gateway (:80/:443)\nACME DNS-01 • Rate Limiting • Headers OWASP"]
 
-    GW -->|"/"| Web["services/web\nNext.js 15 App Router (:3000)\nSSR + Middleware Auth"]
+    GW -->|"/"| Web["services/web\nNext.js 15 App Router (:3000)\nSSR FR/EN + Middleware Auth"]
     GW -->|"/api/v1/perfumes,notes,houses,auth"| Cat["services/catalog-api\nFastAPI Async (:8001)\nRecherche 140k+ • Taxonomie"]
-    GW -->|"/api/v1/dupes,predict"| ML["services/ml-service\nFastAPI Inférence (:8002)\nTwo-Stage LTR v4 • CatBoost SHAP"]
+    GW -->|"/api/v1/dupes,predict,layering"| ML["services/ml-service\nFastAPI Inférence (:8002)\nTwo-Stage LTR • CatBoost SHAP • Layering NPMI"]
 
     Web <-->|"Auth SSR & Garde-Robe (RLS)"| Supa["Supabase (eu-west-3, Paris)\nAuth JWKS ES256 + Postgres OLTP"]
     ML -.->|"Vérification JWT ES256"| Supa
@@ -81,7 +84,7 @@ flowchart LR
 - **Découplage Entraînement (`ml-pipeline`) vs Inférence (`ml-service`)** :
   - Le service de production `ml-service` est ultra-léger (**zéro `scikit-learn`**, **zéro `shap`**, **zéro `pickle` pour les modèles champions** : LightGBM Booster texte natif `reranker_model.txt` + CatBoost `.cbm` avec TreeSHAP natif), et la parité des features est vérifiée à chaque PR (`test_training_serving_parity.py`).
 - **Sécurité & Observabilité intégrées** :
-  - Rate limiting Nginx (`30 req/s` catalogue, `10 req/s` ML), ports internes liés exclusivement sur `127.0.0.1`, `/metrics` Prometheus isolés sur le réseau privé `mirat-net`, suivi en ligne du **Prediction Drift** (Grafana) et détection batch de **Data Drift** (**PSI + test KS**).
+  - Reverse proxy **Traefik v3.8** derrière **Cloudflare WAF/CDN** (Let's Encrypt ACME DNS-01, rate limiting `30 req/s` catalogue et `10 req/s` ML, headers OWASP CSP/HSTS, UFW restreint aux IPs Cloudflare, Fail2ban + SSH clé Ed25519), ports internes liés exclusivement sur `127.0.0.1`, `/metrics` Prometheus isolés sur le réseau privé `mirat-net`, suivi en ligne du **Prediction Drift** (Grafana) et détection batch de **Data Drift** (**PSI + test KS**).
 
 ---
 
@@ -111,6 +114,7 @@ Toute la documentation détaillée (architecture, modélisation MCD/MLD, sources
 | **MLOps & Monitoring** | [docs/MLOPS_MONITORING.md](docs/MLOPS_MONITORING.md) | Prometheus `/metrics`, alertes SLA, Grafana 8 panneaux, Data Contracts, Data Drift **PSI/KS**, **MLflow Registry `@champion`** |
 | **CI/CD GitHub Actions** | [docs/CICD_PIPELINE.md](docs/CICD_PIPELINE.md) | Workflows CI (`ci.yml`), CD GHCR (`cd-release.yml`), Dependabot & `ci_quality_gate.py` |
 | **Conformité RGPD** | [docs/RGPD_COMPLIANCE.md](docs/RGPD_COMPLIANCE.md) | Registre de traitement, bases légales, Art. 7/13/15/17/20, politique de confidentialité |
+| **Déploiement Prod OVH + Traefik** | [docs/DEPLOYMENT_OVH_TRAEFIK.md](docs/DEPLOYMENT_OVH_TRAEFIK.md) | Durcissement VPS OVH (SSH Ed25519, Fail2ban, UFW Cloudflare), Traefik v3 ACME DNS-01 & GHCR |
 | **Certification RNCP 6** | [docs/RNCP6_COMPETENCES_MATRIX.md](docs/RNCP6_COMPETENCES_MATRIX.md) | Matrice officielle des **21/21 compétences `RNCP37827`** + [Plan Rapport 40p](docs/RNCP6_RAPPORT_STRUCTURE_40P.md) + [Soutenance 90 min](docs/RNCP6_SOUTENANCE_90MIN_SLIDES.md) |
 
 ---
@@ -126,7 +130,8 @@ mirat-oud/
 │   └── dependabot.yml                 # Veille CVE hebdomadaire (pip, npm, docker, actions)
 ├── docs/                              # Documentation technique, MCD/MLD, assets & dossier RNCP 37827
 ├── infra/
-│   ├── nginx/nginx.conf               # API Gateway (:8080) + Rate Limiting + Security Headers
+│   ├── traefik/dynamic/middlewares.yml # Traefik v3 Middlewares OWASP, Rate Limiting, Compression & 301
+│   ├── vps/                           # Scripts durcissement VPS OVH (SSH, Fail2ban, UFW Cloudflare)
 │   ├── prometheus/                    # prometheus.yml + alerts.yml (4 règles SLA)
 │   └── grafana/                       # Provisioning + dashboard mirat-oud-mlops.json
 ├── services/
@@ -181,3 +186,15 @@ npm --prefix services/web run typecheck && npm --prefix services/web run build
 - [x] **Phase 3 — Services Backend FastAPI & Auth JWT Supabase** (`catalog-api`, `ml-service`, Redis, JWKS ES256)
 - [x] **Phase 4 — Frontend Next.js 15 Liquid Glass & RGPD Complet** (`/explorer`, `/parfum/[id]`, `/predicteur`, `/garde-robe`, `/confidentialite`)
 - [x] **Phase 5 — Industrialisation RNCP 6** (Docker multi-stage optimisé, Prometheus/Grafana, PSI/KS Drift, MLflow Registry `@champion`, CI/CD GitHub Actions, Audit Sécurité & Matrice 21 compétences)
+- [x] **Phase 6 — Production Live, SEO International & Bilingue FR/EN** (`https://miratoud.com` + `/en`, VPS OVH durci, Traefik v3 + Cloudflare DNS-01, pages SEO `/maisons/[slug]` & `/familles/[slug]`, Simulateur de Layering Oriental)
+
+---
+
+## Licence, Propriété Intellectuelle & Contact
+
+- **Licence :** **Tous droits réservés (*Proprietary — Source-Available*)** — Copyright © 2026 **Amaury Rammanat** ([`LICENSE`](./LICENSE)).
+  - Le code source est public à des fins de consultation, de démonstration et d'évaluation académique/jury (**RNCP37827 Niveau 6**).
+  - Toute copie, redistribution ou exploitation commerciale sans autorisation écrite préalable est interdite. Les bibliothèques tierces et jeux de données ouverts (PubChem NIH, Frankfurter BCE, Scento CC BY 4.0) restent soumis à leurs licences respectives.
+- **Site officiel :** [https://miratoud.com](https://miratoud.com)
+- **Instagram :** [@miratoud](https://www.instagram.com/miratoud/)
+- **Contact & Partenariats :** [contact@miratoud.com](mailto:contact@miratoud.com)

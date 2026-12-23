@@ -1,21 +1,31 @@
-MIT License
+Mir'at Oud — Proprietary Source-Available License (All Rights Reserved)
 
-Copyright (c) 2026 Mory AI Labs
+Copyright (c) 2026 Amaury Rammanat — Mir'at Oud (https://miratoud.com)
+Contact: contact@miratoud.com
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+All rights reserved.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Public Viewing & Evaluation Permitted
+This repository is made publicly visible strictly for:
+- academic, certification, and jury evaluation (RNCP Niveau 6 — RNCP37827 Développeur en Intelligence Artificielle);
+- technical code review, portfolio demonstration, and partnership evaluation.
 
+2. Restrictions
+Without prior written permission from the copyright holder (Amaury Rammanat),
+you may NOT:
+- copy, fork for redistribution, publish, sublicense, or redistribute this
+  software, its UI/visual assets, its trained models, or its documentation,
+  in whole or in part;
+- use, host, deploy, or exploit this software or any derivative work for
+  commercial or non-commercial production purposes.
+
+3. Third-Party Open-Source Software & Open Data
+This project builds upon third-party open-source libraries (including Next.js,
+FastAPI, DuckDB, CatBoost, LightGBM, Traefik, Redis, Supabase SDK) and open
+public datasets/APIs (PubChem NIH, Frankfurter ECB, Scento CC BY 4.0). Each
+third-party component remains governed by its own respective license.
+
+4. Disclaimer
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
