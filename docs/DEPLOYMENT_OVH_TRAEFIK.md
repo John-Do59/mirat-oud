@@ -151,3 +151,26 @@ curl -sf https://miratoud.com/sitemap/0.xml | head -n 15
 ssh -i ~/.ssh/id_ed25519_miratoud -L 3001:127.0.0.1:3001 deploy@<IP_VPS>
 # Puis ouvrir http://localhost:3001 sur votre Mac
 ```
+
+---
+
+## Étape 5 — Activer le Déploiement Continu automatique SSH (GitHub Actions)
+
+Une fois cette étape terminée, chaque merge `develop → main` met à jour automatiquement `https://miratoud.com` avec smoke tests FR/EN + rollback automatique en cas d'erreur.
+
+```bash
+# 1. Sur votre Mac : créer une clé SSH dédiée uniquement au robot GitHub Actions (sans passphrase)
+ssh-keygen -t ed25519 -C "github-actions@miratoud-cd" -f ~/.ssh/id_ed25519_miratoud_cd -N ""
+
+# 2. Ajouter sa clé PUBLIQUE sur le VPS (utilisateur deploy)
+cat ~/.ssh/id_ed25519_miratoud_cd.pub | ssh -i ~/.ssh/id_ed25519_miratoud deploy@<IP_VPS> "cat >> ~/.ssh/authorized_keys"
+
+# 3. Pousser la clé PRIVÉE directement dans les GitHub Secrets (sans jamais la copier-coller ailleurs)
+gh secret set DEPLOY_SSH_KEY < ~/.ssh/id_ed25519_miratoud_cd
+
+# 4. Vérifier les variables de déploiement GitHub Actions
+gh variable set DEPLOY_HOST --body "<IP_VPS>"
+gh variable set DEPLOY_USER --body "deploy"
+gh variable set DEPLOY_PATH --body "/opt/mirat-oud"
+gh variable set DEPLOY_HEALTH_URL --body "https://miratoud.com"
+```
