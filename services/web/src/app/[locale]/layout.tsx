@@ -137,6 +137,14 @@ export default async function LocaleLayout({
     url: buildLocalizedUrl("/", locale),
     inLanguage: locale === "en" ? "en-US" : "fr-FR",
     description: tMeta("websiteDescription"),
+    sameAs: ["https://www.instagram.com/miratoud/"],
+    publisher: {
+      "@type": "Organization",
+      name: "Mir'at Oud",
+      url: SITE_URL,
+      email: "contact@miratoud.com",
+      sameAs: ["https://www.instagram.com/miratoud/"],
+    },
     potentialAction: {
       "@type": "SearchAction",
       target: `${buildLocalizedUrl("/explorer", locale)}?q={search_term_string}`,
@@ -185,7 +193,7 @@ export default async function LocaleLayout({
                     by Mory AI Labs
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-1 text-slate-500">
+                <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2 text-slate-500">
                   <span>{tFooter("tagline")}</span>
                   <Link
                     href="/mentions-legales"
@@ -199,6 +207,50 @@ export default async function LocaleLayout({
                   >
                     {tFooter("privacy")}
                   </Link>
+                  <a
+                    href="mailto:contact@miratoud.com"
+                    aria-label={tFooter("contactAria")}
+                    className="inline-flex items-center gap-1.5 text-slate-400 hover:text-amber-200 underline underline-offset-4 transition-colors"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5"
+                    >
+                      <rect width="20" height="16" x="2" y="4" rx="2" />
+                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                    </svg>
+                    {tFooter("contact")}
+                  </a>
+                  <a
+                    href="https://www.instagram.com/miratoud/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={tFooter("instagramAria")}
+                    title="@miratoud"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-slate-300 hover:border-amber-300/40 hover:text-amber-200 transition-colors"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5"
+                    >
+                      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                    </svg>
+                    <span>@miratoud</span>
+                  </a>
                 </div>
               </div>
             </footer>

@@ -23,12 +23,15 @@
   "footer": {
     "tagline": "140 237 fragrances • Maisons Orientales & Haute Parfumerie",
     "legal": "Mentions légales",
-    "privacy": "Confidentialité & RGPD"
+    "privacy": "Confidentialité & RGPD",
+    "contact": "Contact",
+    "contactAria": "Contacter Mir'at Oud par e-mail (contact@miratoud.com)",
+    "instagramAria": "Suivre Mir'at Oud sur Instagram (@miratoud)"
   },
   "metadata": {
     "defaultTitle": "Mir'at Oud — مِرْآة العُود | Intelligence Olfactive & Alternatives Orientales",
     "titleTemplate": "%s | Mir'at Oud — مِرْآة العُود",
-    "description": "Plateforme d'intelligence olfactive dédiée à la parfumerie orientale : découvrez les meilleures alternatives orientales (dupes), prédisez la tenue, le sillage et la saisonnalité avec explication note par note, et simulez vos associations en layering.",
+    "description": "Plateforme d'intelligence olfactive dédiée à la parfumerie orientale : découvrez les meilleures alternatives orientales, prédisez la tenue, le sillage et la saisonnalité avec explication note par note, et simulez vos associations en layering.",
     "ogTitle": "Mir'at Oud — Intelligence Olfactive & Alternatives Orientales",
     "ogDescription": "Comparez 140 237 fragrances, identifiez les meilleures alternatives orientales, prédisez la tenue & le sillage note par note, et testez vos accords en layering.",
     "websiteDescription": "Plateforme d'intelligence olfactive dédiée aux alternatives orientales, à la prédiction de tenue et sillage et au layering.",
