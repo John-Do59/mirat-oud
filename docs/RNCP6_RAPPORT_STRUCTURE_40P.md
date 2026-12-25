@@ -1,6 +1,6 @@
 # Trame & Plan Détaillé du Rapport de Certification (40 pages)
 ## Titre RNCP Niveau 6 — Développeur en Intelligence Artificielle (`RNCP37827`)
-### Projet : **Mir'at Oud (مِرْآة العُود)** — *Oriental Fragrance & Dupe Intelligence (by Mory AI Labs)*
+### Projet : **Mir'at Oud (مِرْآة العُود)** — *Plateforme d'Intelligence Olfactive & Parfumerie Orientale* ([`https://miratoud.com`](https://miratoud.com))
 
 > **Objectif éditorial :** Ce plan est calibré pour un **dossier professionnel de 40 pages hors annexes** (police 10,5–11 pt, interligne 1,15, schémas vectoriels Mermaid/Excalidraw et tableaux synthétiques). Chaque section porte explicitement les tags **`[C1]` à `[C21]`** afin de faciliter la notation directe du jury sur sa grille officielle France Compétences.
 
@@ -26,7 +26,7 @@
 
 ### Pages liminaires (p. 1 – 4)
 - **p. 1 — Page de garde** : Logo médaillon doré **Mir'at Oud (مِرْآة العُود)**, titre complet de la certification (`RNCP37827` — Développeur en Intelligence Artificielle, Niveau 6), nom du candidat, session, organisme certificateur, lien dépôt GitHub.
-- **p. 2 — Remerciements & Résumé exécutif (Abstract FR + EN)** : Synthèse humaine et chiffrée autour de la problématique directrice (*« Comment aider chacun à choisir, comprendre et associer un parfum oriental sans pouvoir le sentir — sans se faire piéger par le marketing, grâce à une IA qui explique vraiment ses choix ? »*) avec les indicateurs clés v1.1 (`140 237` parfums, précision au 1er dupe plus que doublée `20,44 % → 41,61 %` soit `×2,04`, `R² = 0,5412` / `60,88 %` du Noise Ceiling en tenue avec TreeSHAP exact, Simulateur de Layering `Smoothed_NPMI` Top-1 `2,0×` hasard, `93/93` tests Python PASS, RGPD complet).
+- **p. 2 — Remerciements & Résumé exécutif (Abstract FR + EN)** : Synthèse humaine et chiffrée autour de la problématique directrice (*« Comment aider chacun à choisir, comprendre et associer un parfum oriental sans pouvoir le sentir — sans se faire piéger par le marketing, grâce à une IA qui explique vraiment ses choix ? »*) avec les indicateurs clés v1.1 en **production live sur `https://miratoud.com` (FR + EN)** : `140 237` parfums, précision au 1er résultat plus que doublée (`20,44 % → 41,61 %` soit `×2,04`), `R² = 0,5412` / `60,88 %` du Noise Ceiling en tenue avec PubChem & TreeSHAP exact, Simulateur de Layering `Smoothed_NPMI` Top-1 `2,0×` hasard, `93/93` tests Python + `16/16` tests Playwright E2E PASS, Traefik v3.8 + Cloudflare + CD SSH auto, RGPD complet.
 - **p. 3 — Sommaire structuré & Table des figures / tableaux**.
 - **p. 4 — Glossaire métier & technique** : *Dupe*, *Pyramide olfactive (Tête/Cœur/Fond)*, *Sillage*, *OLTP vs OLAP*, *Architecture Médaillon*, *Learning-to-Rank (LambdaRank)*, *NDCG@K / P@1*, *TreeSHAP*, *PSI / KS-Test*, *RLS / JWKS ES256*.
 
@@ -46,16 +46,16 @@
   - **Veille Réglementaire & Éthique** : RGPD (Art. 6, 7, 15, 17, 20), AI Act (transparence et explicabilité des prédictions), Propriété Intellectuelle (refus strict de scrapper les photographies de flacons protégées des marques → création de 5 flacons studio `.webp` propriétaires).
   - **Veille sécurité continue** : `.github/dependabot.yml` (veille CVE hebdomadaire automatisée).
 - **1.4 Organisation, Méthodologie Agile & GitFlow (p. 9)** `[C16]`
-  - Découpage incrémental en **13+ Pull Requests thématiques** sur `develop` (de PR #1 à PR #39), revue systématique, zéro commit direct non testé sur `main`.
-  - Diagramme chronologique des jalons (Data → ML v1/v2 → API/Supabase → Frontend Liquid Glass → Enrichissement 3 Briques → Re-ranker v4 → Sécurité/RGPD → Docker → MLOps → CI/CD → Audit & Durcissement).
+  - Découpage incrémental en **87 Pull Requests thématiques mergées (`#1` → `#87`)** sur `develop`, Branch Protection Rules (6 checks obligatoires), releases production **`v1.0` (`PR #79`)** et **`v1.1` (`PR #87`)**.
+  - Diagramme chronologique des 6 phases (Socle → Data/ML 4 Briques & Layering → APIs/Supabase → Frontend Dual-Theme FR/EN & SEO → MLOps/CI/CD → Production Live VPS OVH + Traefik v3.8 + Cloudflare + CD SSH).
 
 ---
 
 ### Chapitre 2 — Architecture Technique, Sécurité & Conformité RGPD `[C4, C15]` (p. 10 – 15)
 
-- **2.1 Architecture globale multiservices conteneurisée (p. 10 – 11)** `[C15]`
-  - **Figure clé** : Schéma Mermaid complet (Nginx Gateway `:8080` → Next.js 15 `:3000` + `catalog-api` `:8001` + `ml-service` `:8002` + Redis `:6379` + DuckDB `:ro` + Supabase Auth/Postgres `eu-west-3` + stack optionnelle Prometheus/Grafana + batch `ml-pipeline`).
-  - Tableau des 7 composants, ports internes/loopback, responsabilités et limites mémoire Docker.
+- **2.1 Architecture globale multiservices en production (p. 10 – 11)** `[C15]`
+  - **Figure clé** : Schéma Mermaid complet (**Cloudflare Edge WAF/CDN → Traefik v3.8.3 ACME DNS-01 → Next.js 15 FR/EN `:3000` + `catalog-api` `:8001` + `ml-service` `:8002` + Redis `:6379` + DuckDB `:ro` + Supabase `eu-west-3` + Prometheus/Grafana sur VPS OVHcloud UE Madrid**).
+  - Justification des choix : multiservices vs monolithe/Serverless/Kubernetes, **Traefik v3.8 vs Nginx** (découverte labels Docker, ACME DNS-01 natif, métriques Prometheus), **VPS OVH UE + Cloudflare Free** (`10,19 € TTC/mois`, 0 GPU, modèles chauds en RAM).
 - **2.2 Justification architecturale : OLTP (Supabase Postgres) vs OLAP (DuckDB) (p. 12)** `[C4, C15]`
   - Tableau comparatif détaillé : charges d'écriture concurrentes vs analytique colonnes en lecture seule (`138,42 Mo` pour `140 237` parfums, `< 15 ms`, zéro coût serveur additionnel).
   - **Gestion des migrations devant le jury** :
@@ -63,10 +63,11 @@
     - DuckDB (OLAP) : pattern ***Atomic Rebuild-and-Swap*** validé par **24 Data Contracts** avant permutation atomique.
 - **2.3 Sécurité applicative & réseau (Defense in Depth) (p. 13 – 14)** `[C15]`
   - Authentification hybride : SSR Next.js (`supabase.auth.getUser()` dans `middleware.ts`), vérification backend **JWT asymétrique ES256/RS256 via JWKS** (`PyJWKClient`, validation stricte `aud`, `iss`, `exp`, rejet des sessions anonymes, rôles lus uniquement dans `app_metadata`).
-  - **Durcissement réseau & API** : Nginx `limit_req_zone` (`30r/s` catalogue, `10r/s` ML, statut `429`), `server_tokens off`, CORS strict (`GET/POST/OPTIONS`), ports internes liés à `127.0.0.1`, `/metrics` isolé sur `mirat-net`, protection open-redirect `sanitizeNextPath()` (bloquant `//` et `/\`).
+  - **Durcissement réseau, VPS & API** : SSH clé Ed25519 uniquement (`PermitRootLogin no`, `PasswordAuthentication no`), Fail2ban agressif (`systemd` + `ufw`), pare-feu **UFW restreint aux IPs Cloudflare** (`80/443`), **Traefik v3.8** rate limiting (`30 req/s` catalogue, `10 req/s` ML, statut `429`), headers OWASP (CSP, HSTS 1 an + preload, `X-Frame-Options: DENY`), `forwardedHeaders.trustedIPs` Cloudflare, CORS strict, ports internes `127.0.0.1`, `/metrics` isolé sur `mirat-net`, guard open-redirect `sanitizeNextPath()`, et callback `/auth/callback` sécurisé via `x-forwarded-host/proto`.
   - Requêtes SQL 100 % paramétrées (`?`) + curseurs thread-safe.
-- **2.4 Gouvernance des données & Conformité RGPD (p. 15)** `[C4]`
-  - Hébergement UE (`eu-west-3`, Paris) sur Supabase.
+- **2.4 Gouvernance des données, RGPD & Propriété Intellectuelle (p. 15)** `[C4]`
+  - Hébergement UE : **Supabase `eu-west-3` (Paris)** + **VPS OVHcloud (Madrid, UE)** + **Cloudflare DPA** + messagerie pro `contact@miratoud.com` (OVH Zimbra France, SPF/DKIM/DMARC).
+  - Mentions légales LCEN (`/mentions-legales`), licence propriétaire **Tous droits réservés (`© 2026 Amaury Rammanat`)** avec évaluation RNCP6 autorisée.
   - Tableau des bases légales, durées de conservation et droits exercés en self-service dans l'application :
     - **Art. 7** : case de consentement non pré-cochée + `consent_accepted_at` / `consent_version`.
     - **Art. 13** : page dédiée `/confidentialite` + `docs/RGPD_COMPLIANCE.md`.
@@ -130,11 +131,11 @@
 
 ### Chapitre 5 — Développement Applicatif & Intégration IA `[C10, C17]` (p. 29 – 32)
 
-- **5.1 Identité visuelle & UX « Dark Mode Liquid Glass » (p. 29)** `[C17]`
-  - Inspiration éditoriale (lisibilité des profils olfactifs) mariée à une direction artistique nocturne orientale (`#07090F`, calligraphie arabe dorée `Amiri`, titres éditoriaux `Cormorant Garamond`, corps `Jost`, capsules de verre floutées, assets détourés `.webp` totalisant `1,25 Mo`).
-  - Principes produit : zéro jargon technique/ML visible pour l'utilisateur final, mise en avant du **Dupe Champion** avec explication chiffrée.
-- **5.2 Architecture Frontend Next.js 15 App Router & Intégration APIs (p. 30)** `[C10, C17]`
-  - Séparation Server Components / Client Components, rewrites internes Next.js vers `catalog-api` et `ml-service`, middleware Supabase SSR protégeant `/predicteur` et `/garde-robe`, transmission Bearer JWT sur `POST /api/v1/predict/performance`.
+- **5.1 Identité visuelle, UX Dual-Theme Liquid Glass & Internationalisation FR/EN (p. 29)** `[C17]`
+  - Double thème **Obsidienne (Dark)** & **Ivoire (Light)** conforme **WCAG 2.1 AA / RGAA 4.1**, calligraphie arabe dorée `Amiri`, titres `Cormorant Garamond`, corps `Jost`, assets `.webp` propriétaires (`1,25 Mo`), wording **100 % Brand-Safe** (zéro jargon ML ni terme sensible).
+  - **Bilingue FR / EN (`next-intl` v4, `localePrefix: "as-needed"`)** : `/` en français, `/en/...` en anglais, switcher Liquid Glass `FR | EN`, données natives anglaises DuckDB côté EN, balises `hreflang` (`fr`, `en`, `x-default`).
+- **5.2 Architecture Frontend Next.js 15 App Router, SEO Technique & Intégration APIs (p. 30)** `[C10, C17]`
+  - Pages SEO SSR `/maisons/[slug]` (`71` maisons) et `/familles/[slug]` (`5` familles) avec contenu éditorial, FAQ + JSON-LD (`Product`, `WebSite`, `Organization`, `FAQPage`, `BreadcrumbList`), sitemap bilingue évolutif (`generateSitemaps()`), footer `Contact` (`contact@miratoud.com`) + `@miratoud` (`sameAs`), middleware Auth SSR + callback `/auth/callback` compatible reverse proxy.
 - **5.3 Parcours écrans clés (captures commentées) (p. 31 – 32)** `[C10, C17]`
   - Capture 1 : Landing Page & Barre de navigation Liquid Glass pleine largeur.
   - Capture 2 : Explorateur `140k+` avec autocomplétion instantanée et filtres orientaux/concentration.
@@ -145,31 +146,26 @@
 
 ### Chapitre 6 — Industrialisation, Docker, MLOps, CI/CD & Incidents `[C11, C13, C18, C19, C20, C21]` (p. 33 – 38)
 
-- **6.1 Conteneurisation Docker multi-stage optimisée (p. 33)** `[C19]`
-  - Stratégie 2-stage Python (`uv` → `python:3.12-slim-bookworm`) + 3-stage Next.js (`node:22-alpine` standalone sans `npm`/`corepack` en runtime), utilisateurs non-root, pruning agressif (`tests/`, `widget/`, `*.a`, `*.h`), volumes data/modèles montés `:ro`, `HEALTHCHECK`, `no-new-privileges`, limites mémoire et logs JSON rotatifs.
+- **6.1 Conteneurisation Docker multi-stage, Traefik v3.8 & Durcissement VPS OVH (p. 33)** `[C19]`
+  - Stratégie 2-stage Python (`uv` → `python:3.12-slim-bookworm` avec pruning sûr + smoke-check `import app.main` sur `ml-service`) + 3-stage Next.js (`node:22-alpine` standalone), `docker-compose.prod.yml` sur VPS OVHcloud UE (`8 Go` RAM), Traefik v3.8.3 ACME DNS-01 Cloudflare, volumes `:ro`, non-root, `HEALTHCHECK`, `infra/vps/bootstrap-vps.sh`.
 - **6.2 Observabilité Prometheus/Grafana & Détection de Data Drift (p. 34 – 35)** `[C11, C20]`
-  - Endpoints `/metrics` isolés sur `mirat-net` : métriques HTTP normalisées faible cardinalité, taux cache Redis, latences ML P50/P95, **Prediction Drift en ligne** (histogrammes Top-1 similarité, longévité, sillage).
-  - 4 règles d'alerte Prometheus + dashboard Grafana pré-provisionné (`--profile monitoring`).
-  - Monitoring **Data Drift offline** (`detect_drift.py`) : **PSI** (`< 0,10` OK / `0,10–0,25` WARNING / `>= 0,25` DRIFT) + **KS-test** (8 variables numériques) + **TVD** (6 catégorielles) + stress-test `--simulate-drift`.
-- **6.3 Tracking & Model Registry MLflow + Playbook de ré-entraînement (p. 36)** `[C13]`
-  - `track_mlflow.py` sur backend SQLite (`4` expériences, `36` runs, `4` modèles enregistrés `@champion`) + orchestrateur 6 étapes `run_ml_training.py`.
-- **6.4 Pipelines CI/CD GitHub Actions & Garde-fous Qualité (p. 37)** `[C18, C19]`
-  - Schéma des 4 jobs CI (`.github/workflows/ci.yml`) + CD container release vers **GHCR** (`.github/workflows/cd-release.yml`) + `ci_quality_gate.py` (14 checks : référentiels, notebooks vidés/AST, migrations RLS/RGPD, anti-secrets, + gates ML locales).
+  - Endpoints `/metrics` isolés sur `mirat-net` (`traefik:8082`, `catalog-api:8001`, `ml-service:8002`) : métriques HTTP, taux cache Redis, latences ML P50/P95, **Prediction Drift en ligne**.
+  - 4 règles d'alerte Prometheus + dashboard Grafana 8 panneaux en production (lié à `127.0.0.1`, accès exclusif par tunnel SSH).
+  - Monitoring **Data Drift offline** (`detect_drift.py`) : **PSI** + **KS-test** + **TVD** + stress-test `--simulate-drift`.
+- **6.3 Tracking & Model Registry MLflow + Double Cron Data (p. 36)** `[C13]`
+  - `track_mlflow.py` sur backend SQLite (`4` expériences, `36` runs, `4` modèles `@champion`) + orchestrateur 7 étapes `run_ml_training.py` + double cron `data-refresh.yml` (hebdo + mensuel + PR automatique).
+- **6.4 Pipelines CI/CD GitHub Actions, Playwright E2E & Déploiement Continu SSH (p. 37)** `[C18, C19]`
+  - **6 jobs CI obligatoires** (`.github/workflows/ci.yml`, Branch Protection) : `ruff`, `ci_quality_gate.py`, `pytest --cov`, `pip-audit`, `npm audit`, **Playwright E2E Desktop & Mobile (`16/16` PASS)**, validation `docker-compose` dev/prod & YAML Traefik.
+  - **CD complet (`cd-release.yml`)** : **Trivy CRITICAL bloquant (`v0.36.0`)** → **GHCR** → **déploiement SSH automatique (`appleboy/ssh-action@v1.2.5`)** sur VPS OVH avec smoke tests FR/EN/APIs, **rollback automatique `:rollback`** et `docker image prune` 7j.
 - **6.5 Journal d'incidents techniques & Résolution à la racine (p. 38)** `[C21]`
-  - Tableau structuré *(Symptôme → Cause racine → Correctif → Garde-fou anti-régression)* des **6 incidents majeurs résolus** :
-    1. `LightGBM` sklearn wrapper en échec sans `scikit-learn` → Booster natif `reranker_model.txt` (`1,83 ms`, zéro pickle).
-    2. Risque de data leakage sur le re-ranking → Protocole zéro-fuite (`overlap = 0`) + test automatisé.
-    3. `TestClient` sans `httpx` sur runner CI `ml-service` → dépendance test-only dans `ci.yml` (image prod intacte).
-    4. Timeout Docker Hub `504` sur `moby/buildkit` en CI → Buildx `driver: docker` natif.
-    5. Bug amont `next/font/google` (`loader.js:122`) en CI Next.js 15.5 → polices préconnectées déterministes hors-ligne.
-    6. Audit sécurité complet (PR #38) → rate limiting Nginx, ports `127.0.0.1`, CORS strict, guard `/\` open redirect, test de parité Training-Serving.
+  - Tableau structuré *(Symptôme → Cause racine → Correctif → Garde-fou)* des **11 incidents réels résolus** (7 pré-prod + **4 incidents live de production** : tag Trivy `0.30.0 → v0.36.0`, pruning `numpy.testing`/`numpy.f2py` + smoke-check `import app.main`, `traefik:v3.3 → v3.8.3` sur Docker Engine 29+, et redirection Safari `0.0.0.0:3000` sur `/auth/callback` résolue via `x-forwarded-host/proto` + fallback PKCE `?confirmed=1`).
 
 ---
 
-### Conclusion — Bilan, Dette Technique & Perspectives v2 (p. 39 – 40)
-- **p. 39 — Bilan technique, humain & lucidité sur la dette technique** :
-  - Ce qui fonctionne en production aujourd'hui (`140k+` parfums, `69/69` tests, CI/CD vert, RGPD complet, MLOps bout en bout).
-  - Dette technique identifiée honnêtement lors de l'audit interne et feuille de route v2 : découpage des composants React volumineux, tests E2E Playwright, package Python partagé `mirat-common`, extension de la couverture prix via APIs partenaires officielles, migration des métadonnées `.joblib` vers JSON/NPZ signés SHA-256.
+### Conclusion — Bilan Production Live, Vision B2B & Perspectives v2 (p. 39 – 40)
+- **p. 39 — Bilan technique, maturité ML & Stratégie Produit / B2B** :
+  - Ce qui tourne en **production live** aujourd'hui sur **`https://miratoud.com`** (FR/EN, `140k+` parfums, `93/93` tests Python + `16/16` Playwright E2E, CD SSH auto, RGPD complet, `contact@miratoud.com`).
+  - Dette technique assumée (découpage React, package `mirat-common`, migration `.joblib` → JSON/NPZ signés) et **feuille de route V2/B2B** (`docs/VISION_PRODUIT_B2B_ET_DATA_ROADMAP.md` : feedback `👍/👎`, combos cachés Garde-Robe, Quiz Olfactif, Widget Sommelier IA B2B + flux catalogue partenaires, Concept Lab R&D IFRA/PubChem).
 - **p. 40 — Tableau récapitulatif final de la Matrice des 21 Compétences (`C1 → C21`)** (renvoyant vers `docs/RNCP6_COMPETENCES_MATRIX.md` en Annexe A).
 
 ---
