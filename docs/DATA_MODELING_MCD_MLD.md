@@ -10,20 +10,23 @@ Ce document présente l'architecture de persistance **hybride OLTP / OLAP** de *
 | Critère | **Supabase PostgreSQL (`eu-west-3`, Paris)** | **DuckDB Gold (`mirat_oud.duckdb`, `:ro`)** |
 | :--- | :--- | :--- |
 | **Rôle** | **OLTP** — Identité, Auth, préférences & garde-robe utilisateur | **OLAP** — Catalogue analytique, corpus ML, statistiques & vues |
-| **Données hébergées** | Données personnelles (`auth.users`, `profiles`, `saved_perfumes`, `saved_dupes`, `saved_predictions`) | Données publiques & analytiques (`140 237` parfums, `2 584` notes, `55` molécules PubChem, `160` maisons Scento, `180` paires curatées) — **0 PII** |
-| **Volume & Latence** | Faible volume, écritures concurrentes ACID, RLS par ligne | `138,42 Mo` embarqué en lecture seule, requêtes colonnes `< 15 ms` |
+| **Données hébergées** | Données personnelles (`auth.users`, `profiles`, `saved_perfumes`, `saved_dupes`, `saved_predictions`) | Données publiques & analytiques (`140 237` parfums, `2 584` notes, **`85` molécules PubChem+Pyrfume**, `160` maisons Scento, `180` paires curatées) — **0 PII** |
+| **Volume & Latence** | Faible volume, écritures concurrentes ACID, RLS par ligne (`16` policies) | **`140,26 Mo`** embarqué en lecture seule, requêtes colonnes `< 15 ms` |
 | **Sécurité & RGPD** | **Row Level Security** (`auth.uid() = user_id`), JWT ES256/JWKS, `delete_my_account()` (`ON DELETE CASCADE`) | Monté en lecture seule (`:ro`), **0 donnée personnelle**, **0 image tierce** (contrôlé par `data_contracts.py`) |
 | **Stratégie de migrations** | **SQL DDL incrémentales versionnées** (`001` → `002` → `003` → `004`) | ***Atomic Rebuild-and-Swap*** depuis les Parquets Gold après validation des **24 Data Contracts** |
 
 ---
 
-## 2. Modèle Conceptuel de Données (MCD — Vision Métier Globale)
+## 2. Modèle Conceptuel de Données (MCD — Formalisme Merise v1.2)
 
-Le MCD ci-dessous modélise les entités métier du domaine parfumerie et leurs associations cardinalisées, en matérialisant la **frontière stricte** entre le domaine Utilisateur (**OLTP Supabase**) et le domaine Catalogue & Intelligence Olfactive (**OLAP DuckDB**).
+Le MCD ci-dessous modélise l'ensemble des entités métier du domaine parfumerie (**4 entités OLTP** + **6 entités OLAP**) et leurs associations cardinalisées, en matérialisant la **frontière étanche (`0 % PII`)** entre le domaine Utilisateur (**OLTP Supabase**) et le domaine Catalogue, Chimie & Intelligence Olfactive (**OLAP DuckDB**).
+
+![Modèle Conceptuel de Données Merise v1.2 — Mir'at Oud](./assets/mcd_merise_mirat_oud.svg)
 
 ```mermaid
 erDiagram
     UTILISATEUR ||--|| PROFIL : "possède (1,1 - 1,1)"
+    UTILISATEUR ||--o{ PREDICTION_SAUVEGARDEE : "simule (0,N - 1,1)"
     PROFIL ||--o{ PARFUM_SAUVEGARDE : "enregistre (0,N - 1,1)"
     PROFIL ||--o{ DUPE_SAUVEGARDE : "compare (0,N - 1,1)"
 
@@ -31,6 +34,8 @@ erDiagram
     DUPE_SAUVEGARDE }o..|| PARFUM : "référence original & dupe"
 
     PARFUM }o--o{ NOTE_CANONIQUE : "se compose de (0,N - 0,N)"
+    NOTE_CANONIQUE }o--o| MOLECULE_AROMATIQUE : "caractérise (0,1 - 1,N)"
+    PARFUM }o--o| MAISON_METADATA : "appartient à (0,1 - 1,N)"
     PARFUM ||--o{ PAIRE_DUPE_CURATEE : "est original / dupe expert"
     PARFUM ||--o{ PAIRE_DUPE_COMMUNAUTAIRE : "est original / dupe voté"
 
@@ -66,36 +71,65 @@ erDiagram
         decimal price_ratio "Ratio prix Original / Dupe"
     }
 
+    PREDICTION_SAUVEGARDEE {
+        bigint id PK
+        string formula_hash UK "Clé unique Studio ou layering:*"
+        string formula_label "Nom formule ou duo Layering"
+        decimal longevity_score "Tenue prédite (1..5)"
+        decimal sillage_score "Sillage prédit (1..4)"
+        string dominant_season "Saison dominante"
+    }
+
     PARFUM {
-        string perfume_id PK "Identifiant canonique"
+        string perfume_id PK "Identifiant canonique (140 237)"
         string name "Nom du parfum"
         string brand "Maison / Marque"
         string olfactory_family "5 familles canoniques"
         string concentration_type "extrait | edp | edt | oil_attar..."
-        boolean is_oriental_house "Maison orientale (71 maisons)"
+        boolean is_oriental_house "Maison orientale (71 maisons, 7 887 refs)"
         float longevity_score "Tenue communautaire (1..5)"
         float sillage_score "Sillage communautaire (1..4)"
-        float price_per_100ml_eur "Prix vérifié EUR / 100ml (nullable)"
+        float price_per_100ml_eur "Prix vérifié EUR / 100ml (683 vérifiés)"
     }
 
     NOTE_CANONIQUE {
-        string note_name PK "Nom brut de la note"
-        string canonical_id "Concept canonique (45 familles)"
+        string note_name PK "Nom brut de la note (2 584)"
+        string canonical_id FK "Concept canonique (85 • 99,10 % couv.)"
         string label_fr "Traduction française UI"
         float volatility_score "Volatilité physique (0..1)"
+        string material_origin "Origine Scento (1 009 enrichies)"
         string orb_color_hex "Couleur orbe Liquid Glass"
         string asset_path "Visuel détouré .webp"
     }
 
+    MOLECULE_AROMATIQUE {
+        string canonical_id PK "85 molécules (PubChem + Pyrfume)"
+        bigint pubchem_cid "CID NIH vérifié"
+        string inchikey "InChIKey standardisé (85/85)"
+        string cas_number "Numéro CAS Pyrfume (75/85)"
+        float molecular_weight "Masse molaire g/mol (r=-0,4019)"
+        float xlogp "Lipophilie XLogP"
+        float tpsa "Surface polaire TPSA"
+        string pyrfume_descriptors "Descripteurs sensoriels parfumeurs"
+    }
+
+    MAISON_METADATA {
+        string brand_normalized PK "160 maisons Scento CC BY 4.0"
+        string country "Pays d'origine"
+        integer founded_year "Année de fondation"
+        string house_type "arabian | niche | designer"
+        string description "Portrait éditorial de la maison"
+    }
+
     PAIRE_DUPE_CURATEE {
-        string pair_id PK "Identifiant paire experte"
+        string pair_id PK "Identifiant paire experte (180)"
         string match_grade "exact_clone | close_twist | inspired_by"
         int relevance_score "Pertinence graduée (1..3)"
-        string verified_source "Source de curation"
+        string verified_source "Source de curation (Zero-Touch)"
     }
 
     PAIRE_DUPE_COMMUNAUTAIRE {
-        string reference_perfume_id FK
+        string reference_perfume_id FK "9 562 paires communautaires"
         string dupe_perfume_id FK
         bigint up_votes "Votes positifs"
         bigint down_votes "Votes négatifs"
@@ -211,9 +245,11 @@ erDiagram
 
 ---
 
-## 4. Modèle Logique de Données (MLD) — DuckDB Gold (OLAP)
+## 4. Modèle Logique de Données (MLD) — Vue Hybride & DuckDB Gold (OLAP v1.2)
 
-Entrepôt analytique matérialisé par `services/ml-pipeline/scripts/build_gold.py` dans `services/ml-pipeline/data/gold/mirat_oud.duckdb` (`138,42 Mo`, `8` tables, `9` index, `4` vues), monté en **lecture seule (`:ro`)** par `catalog-api` et `ml-service`.
+Entrepôt analytique matérialisé par `services/ml-pipeline/scripts/build_gold.py` dans `services/ml-pipeline/data/gold/mirat_oud.duckdb` (**`140,26 Mo`**, **`8` tables, `9` index, `4` vues**), monté en **lecture seule (`:ro`)** par `catalog-api` et `ml-service`.
+
+![Modèle Logique de Données Hybride v1.2 — Supabase OLTP et DuckDB Gold OLAP](./assets/mld_hybride_mirat_oud.svg)
 
 ```mermaid
 erDiagram
@@ -222,6 +258,8 @@ erDiagram
     GOLD_CATALOG_PERFUMES ||--o{ GOLD_DUPE_CURATED_GT : "reference_perfume_id & dupe_perfume_id"
     GOLD_CATALOG_PERFUMES ||--o{ GOLD_DUPE_EVAL_GT : "reference_perfume_id & dupe_perfume_id"
     GOLD_CATALOG_PERFUMES }o--o{ GOLD_NOTES_CATALOG : "all_note_names / canonical_note_ids"
+    GOLD_NOTES_CATALOG }o--o| GOLD_NOTE_MOLECULES : "canonical_id (85 PubChem+Pyrfume)"
+    GOLD_CATALOG_PERFUMES }o--o| GOLD_HOUSES_METADATA : "brand_normalized (160 Scento)"
 
     GOLD_CATALOG_PERFUMES {
         varchar perfume_id PK "140 237 lignes"
@@ -248,7 +286,7 @@ erDiagram
         double rating_score "0..5"
         double longevity_score "1..5"
         double sillage_score "1..4"
-        double price_per_100ml_eur "5..1500 (464 vérifiés)"
+        double price_per_100ml_eur "5..1500 (683 vérifiés)"
         varchar price_confidence "high | medium | none"
         double season_winter_pct
         varchar dominant_season
@@ -313,17 +351,40 @@ erDiagram
 
     GOLD_NOTES_CATALOG {
         varchar note_name PK "2 584 notes uniques"
-        varchar note_slug
-        varchar canonical_id "45 concepts canoniques"
+        varchar note_slug UK
+        varchar canonical_id FK "85 concepts canoniques (99,10 %)"
         varchar label_fr
         varchar facet_fr
         double volatility_score "0..1"
         varchar olfactory_family
         varchar orb_color_hex "#RRGGBB"
+        varchar material_origin "natural | synthetic | accord (1 009 Scento)"
         boolean is_taxonomy_mapped
         bigint perfume_count
         varchar primary_tier "top | middle | base | flat"
         varchar asset_path "/ingredients/*.webp"
+    }
+
+    GOLD_NOTE_MOLECULES {
+        varchar canonical_id PK "85 molécules (PubChem NIH + Pyrfume)"
+        bigint pubchem_cid "CID unique vérifié"
+        varchar inchikey "InChIKey standardisé (85/85)"
+        varchar cas_number "CAS Pyrfume GoodScents (75/85)"
+        varchar molecule_name
+        varchar molecular_formula
+        double molecular_weight "MW g/mol (r=-0,4019)"
+        double xlogp "Lipophilie XLogP"
+        double tpsa "Surface polaire TPSA"
+        varchar pyrfume_descriptors "Descripteurs parfumeurs validés"
+    }
+
+    GOLD_HOUSES_METADATA {
+        varchar brand_normalized PK "160 maisons Scento CC BY 4.0"
+        varchar brand_name
+        varchar country
+        integer founded_year
+        varchar house_type "arabian | niche | designer"
+        varchar description
     }
 ```
 
@@ -331,13 +392,13 @@ erDiagram
 
 | Objet DuckDB | Type | Volumétrie | Usage applicatif / ML |
 | :--- | :---: | :---: | :--- |
-| `gold.catalog_perfumes` | Table | `140 237` | Recherche `catalog-api`, fiches `/parfum/[id]`, `680` prix vérifiés, monitoring drift |
-| `gold.similarity_corpus` | Table | `137 682` | Entraînement Stage-1 CSR & Stage-2 Re-ranker (`7 743` orientaux) |
-| `gold.ml_performance_dataset` | Table | `78 286` | Entraînement & benchmark CatBoost Tenue/Sillage/Saisonnalité (`499` features) |
+| `gold.catalog_perfumes` | Table | `140 237` | Recherche `catalog-api`, fiches `/parfum/[id]`, **`683` prix vérifiés**, monitoring drift |
+| `gold.similarity_corpus` | Table | `137 682` | Entraînement Stage-1 CSR (`85` concepts) & Stage-2 `CatBoost_PairLogit` (`7 743` orientaux) |
+| `gold.ml_performance_dataset` | Table | `78 286` | Entraînement & benchmark CatBoost Tenue/Sillage/Saisonnalité (**`529` features**) |
 | `gold.dupe_curated_ground_truth` | Table | `180` | Vérité terrain *zero-touch* (`138` références) & badges curatés |
 | `gold.dupe_eval_ground_truth` | Table | `9 562` | Graphe communautaire pour entraînement GroupSplit LTR & badges UI |
-| `gold.notes_catalog` | Table | `2 584` | Autocomplétion notes `/api/v1/notes`, `55` concepts (`97,30 %` couv.), `810` origines Scento |
-| `gold.note_molecules` | Table | `55` | Constantes physico-chimiques **PubChem PUG-REST** (`CID`, `MW`, `XLogP`, `TPSA`) |
+| `gold.notes_catalog` | Table | `2 584` | Autocomplétion notes `/api/v1/notes`, **`85` concepts (`99,10 %` couv.)**, **`1 009` origines Scento** |
+| `gold.note_molecules` | Table | **`85`** | Constantes physico-chimiques **PubChem PUG-REST + Pyrfume GoodScents** (`CID`, `InChIKey`, `CAS`, `MW`, `XLogP`, `TPSA`, `pyrfume_descriptors`) |
 | `gold.houses_metadata` | Table | `160` | Métadonnées éditoriales **Scento (`CC BY 4.0`)** : pays, année, type `arabian`/`niche`, portrait |
 | `gold.v_best_value_dupes` | Vue SQL | `33` | Paires curatées avec double prix vérifié (`10ml` EUR 2026 + eBay) — ratio & économie € |
 | `gold.v_family_season_profile` | Vue SQL | `5` | Agrégats tenue/sillage/saisons par famille olfactive (`/api/v1/perfumes/families`) |
@@ -351,7 +412,7 @@ erDiagram
 Avant chaque permutation atomique de `mirat_oud.duckdb` et lors de chaque entraînement (`run_ml_training.py`), **24 assertions Pydantic** vérifient :
 - Présence des **8 tables** et **4 vues** Gold ;
 - **Conformité PI & RGPD** : 0 colonne interdite (`image_url`, `bottle_image`, `email`, `ip_address`, `password`…) ;
-- Seuils volumétriques planchers (`catalog_perfumes >= 100k`, maisons orientales `>= 5 000`, `dupe_curated_ground_truth >= 150`, `note_molecules >= 50`, `houses_metadata >= 100`) ;
+- Seuils volumétriques planchers (`catalog_perfumes >= 100k`, maisons orientales `>= 5 000`, `dupe_curated_ground_truth >= 150`, **`note_molecules >= 80`**, `houses_metadata >= 100`) ;
 - Unicité et non-nullité de toutes les clés primaires ;
 - Enums stricts (`5` familles olfactives, `10` types de concentration, `4` niveaux de confiance prix) et bornes numériques (`longevity ∈ [1, 5]`, `sillage ∈ [1, 4]`, `rating ∈ [0, 5]`, `price_per_100ml_eur ∈ [5, 1500]`, somme saisonnalité `= 1,0 ± 0,05`, PubChem `MW ∈ [50, 1000] g/mol`) ;
-- Couverture canonique des mentions de notes **`>= 95,0 %`** (`97,30 %` observé) et **intégrité référentielle 100 %** sur `gold.dupe_curated_ground_truth`.
+- Couverture canonique des mentions de notes **`>= 98,5 %`** (**`99,10 %`** observé) et **intégrité référentielle 100 %** sur `gold.dupe_curated_ground_truth`.
