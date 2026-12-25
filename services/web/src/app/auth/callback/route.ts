@@ -3,26 +3,51 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeNextPath } from "@/lib/navigation";
 
+const DEFAULT_PUBLIC_ORIGIN = "https://miratoud.com";
+const LOCAL_DEV_HOSTS = new Set([
+  "localhost",
+  "localhost:3000",
+  "localhost:8080",
+  "127.0.0.1",
+  "127.0.0.1:3000",
+  "127.0.0.1:8080",
+]);
+
+function getAllowedHosts(): Set<string> {
+  const allowed = new Set<string>(["miratoud.com", "www.miratoud.com", ...LOCAL_DEV_HOSTS]);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl) {
+    try {
+      allowed.add(new URL(siteUrl).host.toLowerCase());
+    } catch {
+      // Ignore malformed env value and fall back to default allowlist
+    }
+  }
+  return allowed;
+}
+
 function resolvePublicOrigin(request: Request): string {
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
-  if (forwardedHost && !forwardedHost.startsWith("0.0.0.0")) {
-    return `${forwardedProto}://${forwardedHost}`;
+  const allowedHosts = getAllowedHosts();
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim().toLowerCase();
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+
+  if (forwardedHost && allowedHosts.has(forwardedHost)) {
+    const proto = LOCAL_DEV_HOSTS.has(forwardedHost) && forwardedProto === "http" ? "http" : "https";
+    return `${proto}://${forwardedHost}`;
   }
 
-  const host = request.headers.get("host")?.trim();
-  if (host && !host.startsWith("0.0.0.0")) {
-    const proto = host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https";
+  const host = request.headers.get("host")?.trim().toLowerCase();
+  if (host && allowedHosts.has(host)) {
+    const proto = LOCAL_DEV_HOSTS.has(host) ? "http" : "https";
     return `${proto}://${host}`;
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
-  if (siteUrl) {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  if (siteUrl && (siteUrl.startsWith("https://") || siteUrl.startsWith("http://"))) {
     return siteUrl;
   }
 
-  const { origin } = new URL(request.url);
-  return origin.includes("0.0.0.0") ? "https://miratoud.com" : origin;
+  return DEFAULT_PUBLIC_ORIGIN;
 }
 
 export async function GET(request: Request) {

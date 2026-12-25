@@ -270,6 +270,17 @@ export function buildFaqJsonLd(
   };
 }
 
+/**
+ * Serializes JSON-LD safely for inline `<script type="application/ld+json">` tags,
+ * escaping `<`, `>`, and `&` to prevent `</script>` breakout / XSS (OWASP / Next.js guidance).
+ */
+export function safeJsonLd(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+}
+
 export function formatLongevityFr(
   score: number | null | undefined,
   locale: AppLocale = "fr"

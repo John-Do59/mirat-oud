@@ -53,16 +53,17 @@ La crédibilité professionnelle du projet repose sur des garde-fous stricts vé
      - *Cohérence métier & temporelle (7)* : même famille, même sous-famille, compatibilité genre, même concentration, écart de volatilité, écart d'années, `cand_released_after_ref` *(un dupe sort quasi-systématiquement après l'original !)*.
      - *Priors catalogue (2)* : `cand_log_popularity`, `cand_rating_score`.
    - **Benchmark de 7 modèles LTR** (LightGBM LambdaRank, CatBoost PairLogit, LogisticRegression, ablations sans priors).
-   - **Champion retenu : `LightGBM_LambdaRank_FullHybrid`** (exporté en Booster texte natif `reranker_model.txt`, zéro `scikit-learn`, zéro `pickle`, `1,83 ms`) :
+   - **Champion retenu (v4.2, `85` concepts — Notebook `07`) : `CatBoost_PairLogit_FullHybrid`** (exporté en binaire natif C++ `reranker_model.cbm`, zéro `scikit-learn`, zéro `pickle`, **`0,83 ms`**, soit **`2,2×` plus rapide** que LightGBM `1,83 ms`) :
 
-| Benchmark | Métrique | Stage-1 v3.1 | Stage-2 v4.1 (Champion) | Gain |
+| Benchmark | Métrique | Stage-1 v3.2 | Stage-2 v4.2 (Champion) | Gain |
 | :--- | :--- | :---: | :---: | :---: |
-| Test Interne Hold-Out (`509` refs) | `NDCG@10` | `0,2575` | **`0,3530`** | **+37,1 %** |
-| Test Interne Hold-Out (`509` refs) | `Precision@1` | `21,41 %` | **`32,22 %`** | **+50,5 %** |
-| Test Interne Hold-Out (`509` refs) | `HitRate@10` | `41,74 %` | **`51,08 %`** | **+9,3 pts** |
-| **Zero-Touch Curated (`137` refs)** | **`Precision@1`** | `20,44 %` | **`41,61 %`** | **`×2,04` (+21,2 pts)** |
-| **Zero-Touch Curated (`137` refs)** | **`HitRate@10`** | `57,66 %` | **`67,15 %`** | **+9,5 pts** |
-| **Zero-Touch Curated (`137` refs)** | **`Graded NDCG@10`** | `0,3336` | **`0,5068`** | **+51,9 %** |
+| Test Interne Hold-Out (`509` refs) | `NDCG@10` | `0,2623` | **`0,3591`** | **+36,9 %** |
+| Test Interne Hold-Out (`509` refs) | `Precision@1` | `22,40 %` | **`32,42 %`** | **+44,7 %** |
+| Test Interne Hold-Out (`509` refs) | `HitRate@10` | `42,44 %` | **`52,26 %`** | **+9,8 pts** |
+| **Zero-Touch Curated (`137` refs)** | **`Precision@1`** | `19,71 %` | **`41,61 %`** | **`×2,11` (+21,9 pts)** |
+| **Zero-Touch Curated (`137` refs)** | **`HitRate@10`** | `54,74 %` | **`67,88 %`** | **+13,1 pts** |
+| **Zero-Touch Curated (`137` refs)** | **`HitRate@20`** | `61,31 %` | **`70,07 %`** | **+8,8 pts** |
+| **Zero-Touch Curated (`137` refs)** | **`Graded NDCG@10`** | `0,3219` | **`0,5087`** | **+58,0 %** |
 | **Zero-Touch Curated (`137` refs)** | **`MRR@20`** | `0,3058` | **`0,5067`** | **+65,7 %** |
 
 ---

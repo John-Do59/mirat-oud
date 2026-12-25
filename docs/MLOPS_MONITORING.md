@@ -76,7 +76,7 @@ python services/ml-pipeline/scripts/detect_drift.py --check --simulate-drift
 | Expérience MLflow | Runs logués | Modèle enregistré (`@champion`) |
 | :--- | :---: | :--- |
 | `mirat-oud-similarity-v3` | 12 configs (v2 vs v3) | *(index Stage-1 `v3_raw25_canon30_acc45_no_idf`)* |
-| `mirat-oud-dupe-reranker-v4` | 8 modèles (Baseline + 7 LTR) | `mirat_oud_dupe_reranker@champion` (`reranker_model.txt`) |
+| `mirat-oud-dupe-reranker-v4` | 8 modèles (Baseline + 7 LTR) | `mirat_oud_dupe_reranker@champion` (`v4`, `CatBoost_PairLogit_FullHybrid`, `reranker_model.cbm`, `0,83 ms`) |
 | `mirat-oud-performance-benchmark-v3` | 15 runs (6 familles × 2 cibles + 3 prod CatBoost) | `mirat_oud_longevity_catboost@champion`, `mirat_oud_sillage_catboost@champion`, `mirat_oud_seasonality_catboost@champion` |
 | `mirat-oud-data-quality-monitoring` | Contrats Gold + rapport PSI/KS | *(artefacts JSON auditables)* |
 
