@@ -13,6 +13,7 @@ RAW_OLGA_DIR = Path(os.getenv("RAW_OLGA_DIR", str(RAW_DATA_DIR / "fragrantica_ol
 RAW_ECOMMERCE_DIR = Path(os.getenv("RAW_ECOMMERCE_DIR", str(RAW_DATA_DIR / "ecommerce_prices")))
 RAW_FX_LIVE_DIR = Path(os.getenv("RAW_FX_LIVE_DIR", str(RAW_DATA_DIR / "fx_rates_live")))
 RAW_PUBCHEM_DIR = Path(os.getenv("RAW_PUBCHEM_DIR", str(RAW_DATA_DIR / "pubchem_molecules")))
+RAW_PYRFUME_DIR = Path(os.getenv("RAW_PYRFUME_DIR", str(RAW_DATA_DIR / "pyrfume_goodscents")))
 RAW_HF_10ML_DIR = Path(os.getenv("RAW_HF_10ML_DIR", str(RAW_DATA_DIR / "hf_10ml_prices")))
 RAW_HF_SCENTO_DIR = Path(os.getenv("RAW_HF_SCENTO_DIR", str(RAW_DATA_DIR / "hf_scento")))
 REFERENCE_DATA_DIR = Path(os.getenv("REFERENCE_DATA_DIR", str(DATA_DIR / "reference")))
@@ -39,6 +40,14 @@ FRANKFURTER_API_URL = os.getenv(
 PUBCHEM_PUG_REST_BASE = os.getenv(
     "PUBCHEM_PUG_REST_BASE",
     "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid",
+)
+PYRFUME_GOODSCENTS_STIMULI_URL = os.getenv(
+    "PYRFUME_GOODSCENTS_STIMULI_URL",
+    "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/goodscents/stimuli.csv",
+)
+PYRFUME_GOODSCENTS_BEHAVIOR_URL = os.getenv(
+    "PYRFUME_GOODSCENTS_BEHAVIOR_URL",
+    "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/goodscents/behavior.csv",
 )
 HF_10ML_DUPES_URL = os.getenv(
     "HF_10ML_DUPES_URL",

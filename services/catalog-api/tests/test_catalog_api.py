@@ -335,11 +335,11 @@ def test_perfume_detail_seasonality_returns_percentages_0_to_100(client: TestCli
 
 
 def test_brick4_pubchem_molecules_and_scento_houses_endpoints(client: TestClient) -> None:
-    """Verify Brick 4 (2026) PubChem molecules & Scento houses metadata are exposed cleanly."""
-    mol_resp = client.get("/api/v1/notes/molecules", params={"limit": 60})
+    """Verify Brick 4 (2026) PubChem + Pyrfume molecules & Scento houses metadata are exposed cleanly."""
+    mol_resp = client.get("/api/v1/notes/molecules", params={"limit": 100})
     assert mol_resp.status_code == 200
     molecules = mol_resp.json()
-    assert len(molecules) == 55
+    assert len(molecules) == 85
     assert any(m["canonical_id"] == "oud" and m["molecular_weight"] > 150 for m in molecules)
 
     base_mol_resp = client.get("/api/v1/notes/molecules", params={"default_tier": "base"})

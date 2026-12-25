@@ -1,17 +1,29 @@
-# Méthodologie Machine Learning & Guide des 6 Notebooks
+# Méthodologie Machine Learning & Guide des 7 Notebooks
 ## Mir'at Oud (مِرْآة العُود) — *Oriental Fragrance & Dupe Intelligence*
 
-Ce document présente l'intégralité de la démarche scientifique Machine Learning de **Mir'at Oud** — de l'exploration initiale jusqu'aux **3 systèmes ML Champions en production (v3/v4/layering v1)** — ainsi que le contenu détaillé des **6 notebooks Jupyter** versionnés dans `services/ml-pipeline/notebooks/`.
+Ce document présente l'intégralité de la démarche scientifique Machine Learning de **Mir'at Oud** — de l'exploration initiale jusqu'aux **3 systèmes ML Champions v3 (`85` concepts + Pyrfume GoodScents)** — ainsi que le contenu détaillé des **7 notebooks Jupyter** versionnés dans `services/ml-pipeline/notebooks/`.
 
 ---
 
-## 1. Vue d'ensemble des 3 Systèmes ML en Production
+## 1. Vue d'ensemble des 3 Systèmes ML en Production (Promotion MLflow v3 — 85 concepts)
 
 | Système ML | Architecture Champion | Artefact servi | Métriques clés (Test Hold-Out / Zero-Touch / Split-Perfume) | Latence inférence |
 | :--- | :--- | :--- | :--- | :---: |
-| **Moteur 1 — Recherche de Dupes Orientaux (v4.1)** | **Two-Stage** : Stage-1 Cosine CSR (`55` concepts + accords) → Top-60 → Stage-2 **LightGBM LambdaRank** (`24` features hybrides) | `all_perfumes_matrix.npz`, `oriental_candidates_matrix.npz`, `reranker_model.txt` *(Booster texte natif, 0 pickle)* | Zero-Touch Curated (`137` refs) : **`P@1 = 41,61 %`** *(vs `20,44 %`, soit **`×2,04`** / `+21,2 pts`)*, **`HitRate@10 = 67,15 %`**, **`Graded NDCG@10 = 0,5068`** (+51,9 % relatif), **`MRR@20 = 0,5067`** | Stage-1 `< 3 ms` + Stage-2 **`1,83 ms`** |
-| **Moteur 2 — Prédiction Tenue, Sillage & Saisonnalité (v3.1)** | **3 modèles CatBoost** (`499` features dont `55` concepts + 3 features physico-chimiques **PubChem NIH**) + **Exact TreeSHAP natif** | `longevity_catboost.cbm`, `sillage_catboost.cbm`, `seasonality_catboost.cbm` | Tenue **`R² = 0,5412`** (`Spearman = 0,7434`, `60,88 %` du Noise Ceiling) • Sillage **`R² = 0,4568`** (`Spearman = 0,6875`, `53,56 %`) • Saison Top-1 **`58,58 %`** / Top-2 **`86,89 %`** • Jour/Nuit **`82,37 %`** • SHAP additivity **`0.0`** | `< 15 ms` (avec TreeSHAP exact) |
-| **Moteur 3 — Simulateur de Layering Oriental (v1.1)** | **Modèle Statistique Non-Supervisé `Smoothed_NPMI`** (`55` concepts × `65` accords, `41 218` formules Gold) + **Simulation Contrefactuelle CatBoost + Exact TreeSHAP** | `models/layering_v1/affinity_matrix.json` *(JSON pur, 0 pickle, 0 scikit-learn)* + modèles CatBoost v3.1 | Split-Perfume Zero-Leakage (`9 000` paires) : **`ROC-AUC = 0,6647`** (+11,47 pts vs Jaccard), **`PR-AUC = 0,2756`** (+65,3 % vs hasard), **`Top-1 = 33,4 %`** (**2,0× hasard**), **`NDCG@5 = 0,6501`** | `1,68 µs/paire` (NPMI) • `< 20 ms` (Simulation + SHAP) • `< 90 ms` (Scan orientaux/attars) |
+| **Moteur 1 — Recherche de Dupes Orientaux (v4.2)** | **Two-Stage** : Stage-1 Cosine CSR (`85` concepts + accords) → Top-60 → Stage-2 **`CatBoost_PairLogit_FullHybrid`** (`24` features hybrides) | `all_perfumes_matrix.npz`, `oriental_candidates_matrix.npz`, `reranker_model.cbm` *(natif CatBoost, 0 pickle, 0 sklearn)* | Zero-Touch Curated (`137` refs) : **`P@1 = 41,61 %`** *(**`×2,11`** vs Stage-1)*, **`HitRate@5 = 64,23 %`**, **`HitRate@10 = 67,88 %`**, **`HitRate@20 = 70,07 %`**, **`Graded NDCG@10 = 0,5087`** • Internal Test (`509` refs) : **`NDCG@10 = 0,3591`** | Stage-1 `< 3 ms` + Stage-2 **`0,83 ms`** *(2,2× plus rapide)* |
+| **Moteur 2 — Prédiction Tenue, Sillage & Saisonnalité (v3.2)** | **3 modèles CatBoost** (**`529` features** dont **`85` concepts** + 3 descripteurs physico-chimiques **PubChem NIH + Pyrfume**) + **Exact TreeSHAP natif** | `longevity_catboost.cbm`, `sillage_catboost.cbm`, `seasonality_catboost.cbm` | Tenue **`R² = 0,5398`** (`Spearman = 0,7424`, `60,73 %` du Noise Ceiling) • Sillage **`R² = 0,4572`** (`Spearman = 0,6878`, `53,61 %`) • Saison Top-1 **`58,58 %`** / **Top-2 `87,37 %`** • Jour/Nuit **`82,42 %`** • SHAP additivity **`0.0`** | `< 15 ms` (avec TreeSHAP exact) |
+| **Moteur 3 — Simulateur de Layering Oriental (v1.2)** | **Modèle Statistique Non-Supervisé `Smoothed_NPMI`** (**`85` concepts** × `65` accords, `41 238` formules Gold) + **Simulation Contrefactuelle CatBoost + Exact TreeSHAP** | `models/layering_v1/affinity_matrix.json` *(JSON pur, 0 pickle, 0 scikit-learn)* + modèles CatBoost v3.2 | Split-Perfume Zero-Leakage (`9 000` paires) : **`ROC-AUC = 0,6971`** *(+3,24 pts vs v2)*, **`PR-AUC = 0,2981`** (**+78,8 %** vs hasard), **`Top-1 = 35,87 %`** (**2,15× hasard**), **`NDCG@5 = 0,6709`** | `2,07 µs/paire` (NPMI) • `< 20 ms` (Simulation + SHAP) • `< 90 ms` (Scan orientaux/attars) |
+
+### Évolution complète : Modèles v1 (première version) → v2 (`55` concepts) → v3 `@champion` (`85` concepts)
+
+![Infographie Pipeline de Données Médaillon v3 et Évolution ML — Mir'at Oud](./assets/infographie_pipeline_data_ml.svg)
+
+| Moteur IA | **v1 — Première version (Baseline)** | **v2 — 4 Briques (`55` concepts)** | **v3 — `@champion` Actuel (`85` concepts + Pyrfume, MLflow `v4`)** | Pourquoi ce champion l'emporte |
+| :--- | :--- | :--- | :--- | :--- |
+| **Moteur 1 — Dupes Orientaux** | Stage-1 Cosinus notes brutes sans taxonomie (`Curated NDCG@10 = 0,2861`, `P@1 ≈ 17 %`) | Two-Stage v4.1 : `LightGBM_LambdaRank_FullHybrid` (`reranker_model.txt`, `P@1 = 41,61 %`, `Hit@10 = 67,15 %`, `Hit@20 = 67,88 %`, `NDCG@10 = 0,5068`, `1,83 ms`) | Two-Stage v4.2 : **`CatBoost_PairLogit_FullHybrid`** (`reranker_model.cbm`, `P@1 = 41,61 %` **`×2,11`**, **`Hit@5 = 64,23 %`**, **`Hit@10 = 67,88 %`**, **`Hit@20 = 70,07 %`**, **`NDCG@10 = 0,5087`**, Internal `0,3591`, **`0,83 ms`**) | Détrône LightGBM sur tous les indicateurs de rappel/ranking (`overlap = 0`) tout en étant **`2,2×` plus rapide** (natif C++, 0 pickle, 0 `sklearn`). |
+| **Moteur 2 — Performance & Saison** | Dummy (`R² = 0,000`) → Ridge (`R² = 0,4847`) → CatBoost v2 `486f` sans PubChem (`Saison Top-2 = 86,92 %`) | CatBoost v3.1 `499f` + PubChem `55` ($r = -0,3773$) : Tenue `R² = 0,5412`, Sillage `0,4568`, Saison Top-2 `86,89 %`, Jour/Nuit `82,37 %` | **CatBoost v3.2 `529f` + PubChem/Pyrfume `85`** ($r = -0,4019$, monotonie parfaite) : Tenue **`R² = 0,5398`** (`60,73 %` Noise Ceiling, `Spearman = 0,7424`), **Sillage `R² = 0,4572`**, **Saison Top-2 `87,37 %`**, **Jour/Nuit `82,42 %`**, TreeSHAP `0.0` | Capture plus de signal en sillage et saisonnalité avec une validation physico-chimique plus forte et une parité Training-Serving exacte (`max_diff = 0.0`). |
+| **Moteur 3 — Layering Oriental** | Hasard (`AUC = 0,500`, `Top-1 = 16,7 %`) → Baseline `Jaccard` (`AUC = 0,5529`, `Top-1 = 21,47 %`) | `Smoothed_NPMI` v1.1 (`55` concepts) : `ROC-AUC = 0,6647`, `PR-AUC = 0,2756` (`+65,3 %`), `Top-1 = 33,40 %` (`2,0×`), `NDCG@5 = 0,6501` | **`Smoothed_NPMI` v1.2 (`85` concepts)** : **`ROC-AUC = 0,6971` (`+3,24 pts`)**, **`PR-AUC = 0,2981` (`+78,8 %`)**, **`Top-1 = 35,87 %` (`2,15×` hasard)**, **`NDCG@5 = 0,6709`**, `2,07 µs/paire` + contrefactuel CatBoost `529f` | La séparation des 30 grands concepts (`≥ 2 000` occurrences) affine drastiquement les synergies réelles sans diluer le support statistique (`min = 673`). |
+
+Voir le détail complet, les tests d'hypothèses (`H1–H5`) et les graphiques comparatifs dans le **Notebook `07_taxonomy_v3_pyrfume_data_audit_and_ml_arbitration.ipynb`**.
 
 ---
 
@@ -50,16 +62,17 @@ La crédibilité professionnelle du projet repose sur des garde-fous stricts vé
      - *Cohérence métier & temporelle (7)* : même famille, même sous-famille, compatibilité genre, même concentration, écart de volatilité, écart d'années, `cand_released_after_ref` *(un dupe sort quasi-systématiquement après l'original !)*.
      - *Priors catalogue (2)* : `cand_log_popularity`, `cand_rating_score`.
    - **Benchmark de 7 modèles LTR** (LightGBM LambdaRank, CatBoost PairLogit, LogisticRegression, ablations sans priors).
-   - **Champion retenu : `LightGBM_LambdaRank_FullHybrid`** (exporté en Booster texte natif `reranker_model.txt`, zéro `scikit-learn`, zéro `pickle`, `1,83 ms`) :
+   - **Champion retenu (v4.2, `85` concepts — Notebook `07`) : `CatBoost_PairLogit_FullHybrid`** (exporté en binaire natif C++ `reranker_model.cbm`, zéro `scikit-learn`, zéro `pickle`, **`0,83 ms`**, soit **`2,2×` plus rapide** que LightGBM `1,83 ms`) :
 
-| Benchmark | Métrique | Stage-1 v3.1 | Stage-2 v4.1 (Champion) | Gain |
+| Benchmark | Métrique | Stage-1 v3.2 | Stage-2 v4.2 (Champion) | Gain |
 | :--- | :--- | :---: | :---: | :---: |
-| Test Interne Hold-Out (`509` refs) | `NDCG@10` | `0,2575` | **`0,3530`** | **+37,1 %** |
-| Test Interne Hold-Out (`509` refs) | `Precision@1` | `21,41 %` | **`32,22 %`** | **+50,5 %** |
-| Test Interne Hold-Out (`509` refs) | `HitRate@10` | `41,74 %` | **`51,08 %`** | **+9,3 pts** |
-| **Zero-Touch Curated (`137` refs)** | **`Precision@1`** | `20,44 %` | **`41,61 %`** | **`×2,04` (+21,2 pts)** |
-| **Zero-Touch Curated (`137` refs)** | **`HitRate@10`** | `57,66 %` | **`67,15 %`** | **+9,5 pts** |
-| **Zero-Touch Curated (`137` refs)** | **`Graded NDCG@10`** | `0,3336` | **`0,5068`** | **+51,9 %** |
+| Test Interne Hold-Out (`509` refs) | `NDCG@10` | `0,2623` | **`0,3591`** | **+36,9 %** |
+| Test Interne Hold-Out (`509` refs) | `Precision@1` | `22,40 %` | **`32,42 %`** | **+44,7 %** |
+| Test Interne Hold-Out (`509` refs) | `HitRate@10` | `42,44 %` | **`52,26 %`** | **+9,8 pts** |
+| **Zero-Touch Curated (`137` refs)** | **`Precision@1`** | `19,71 %` | **`41,61 %`** | **`×2,11` (+21,9 pts)** |
+| **Zero-Touch Curated (`137` refs)** | **`HitRate@10`** | `54,74 %` | **`67,88 %`** | **+13,1 pts** |
+| **Zero-Touch Curated (`137` refs)** | **`HitRate@20`** | `61,31 %` | **`70,07 %`** | **+8,8 pts** |
+| **Zero-Touch Curated (`137` refs)** | **`Graded NDCG@10`** | `0,3219` | **`0,5087`** | **+58,0 %** |
 | **Zero-Touch Curated (`137` refs)** | **`MRR@20`** | `0,3058` | **`0,5067`** | **+65,7 %** |
 
 ---
@@ -121,9 +134,9 @@ En parfumerie orientale (tradition du *Attar / Huile concentrée + Eau de Parfum
 
 ---
 
-## 4. Guide Complet des 6 Notebooks Jupyter (`services/ml-pipeline/notebooks/`)
+## 4. Guide Complet des 7 Notebooks Jupyter (`services/ml-pipeline/notebooks/`)
 
-> Tous les **6 notebooks** suivent une trame pédagogique uniforme **0 emoji** (*Titre → Contexte & Objectifs → Hypothèses → Explications avant chaque cellule de code → Tableaux simples & graphiques matplotlib/seaborn → Conclusion & Verdict des hypothèses*), ont été **exécutés de bout en bout sans erreur** (avec `.info()`/`.describe()` sur les 4 Briques et vrais entraînements `.fit()`), puis vidés avant commit et validés par `ci_quality_gate.py` (`nbformat >= 4`, AST Python 100 % valide, `outputs == []`).
+> Tous les **7 notebooks** suivent une trame pédagogique uniforme **0 emoji** (*Titre → Contexte & Objectifs → Hypothèses → Explications avant chaque cellule de code → Constat après chaque étape → Tableaux & graphiques matplotlib/seaborn → Conclusion & Verdict des hypothèses*), ont été **exécutés de bout en bout sans erreur**, puis vidés avant commit et validés par `ci_quality_gate.py` (`nbformat >= 4`, AST Python 100 % valide, `outputs == []`).
 
 | # | Notebook | Cellules | Objectif & Analyses clés |
 | :---: | :--- | :---: | :--- |
@@ -131,8 +144,9 @@ En parfumerie orientale (tradition du *Attar / Huile concentrée + Eau de Parfum
 | **02** | [`02_dupe_similarity_experiments.ipynb`](../services/ml-pipeline/notebooks/02_dupe_similarity_experiments.ipynb) | 11 *(5 code)* | **Expérimentations Similarité (v1/v2)** : benchmark des pondérations pyramide Notes × Accords × IDF, mesure de latence d'inférence creuse CSR, recherche interactive de dupes orientaux via DuckDB + matrice creuse, et analyse qualitative d'erreurs sur les top paires communautaires. |
 | **03** | [`03_catboost_performance_shap.ipynb`](../services/ml-pipeline/notebooks/03_catboost_performance_shap.ipynb) | 13 *(6 code)* | **Benchmark Multi-Modèles & TreeSHAP** : comparaison 6 familles + ablation composition seule + calcul du **Noise Ceiling**, analyse des résidus tenue/sillage, matrice de confusion saisonnalité & jour/nuit, **SHAP Beeswarm global** et **SHAP Waterfalls locaux** sur des parfums iconiques. |
 | **04** | [`04_3bricks_enrichment_and_v3_benchmarks.ipynb`](../services/ml-pipeline/notebooks/04_3bricks_enrichment_and_v3_benchmarks.ipynb) | 15 *(8 code)* | **Audit 4 Briques (2026) & Champions v3.1** : gains quantitatifs des 4 briques (Kaggle + **Frankfurter API v2** + **PubChem NIH** + **HF `10ml` & `scento` CC BY 4.0**), passage de `45 → 55` concepts (`97,30 %`), `680` prix vérifiés (`33` paires économies), validation physico-chimique PubChem ($r = -0,3773$ masse molaire vs volatilité), et benchmark `499` features (`R² = 0,5412`). |
-| **05** | [`05_two_stage_reranking_v4.ipynb`](../services/ml-pipeline/notebooks/05_two_stage_reranking_v4.ipynb) | 8 *(4 code)* | **Two-Stage Learning-to-Rank v4.1** : leaderboard complet sur Internal Hold-Out (`509` refs) & Zero-Touch Curated (`137` refs), audit zéro-fuite (`overlap = 0`), lift taxonomie 55 concepts (`P@1 = 41,61 %`, `NDCG@10 = 0,5068`, `MRR@20 = 0,5067`), importance des 24 features LambdaRank et contrôles qualitatifs avant/après re-ranking. |
-| **06** | [`06_layering_affinity_benchmark_and_shap.ipynb`](../services/ml-pipeline/notebooks/06_layering_affinity_benchmark_and_shap.ipynb) | 12 *(6 code)* | **Simulateur de Layering Oriental (Modèle 3 v1.1)** : matrice `Smoothed_NPMI` (`55` concepts, `41 218` parfums), benchmark Zero-Leakage de 5 modèles non-supervisés (*Split-Perfume*, `9 000` paires → `ROC-AUC = 0,6647`, `PR-AUC = 0,2756`, `Top-1 = 33,4 %`), heatmap des synergies & conflits, simulation contrefactuelle CatBoost `499` features + Exact TreeSHAP et synthèse Cold-Start V1 → HITL V2. |
+| **05** | [`05_two_stage_reranking_v4.ipynb`](../services/ml-pipeline/notebooks/05_two_stage_reranking_v4.ipynb) | 8 *(4 code)* | **Two-Stage Learning-to-Rank v4.1** : leaderboard complet sur Internal Hold-Out (`509` refs) & Zero-Touch Curated (`137` refs), audit zéro-fuite (`overlap = 0`), lift taxonomie (`P@1 = 41,61 %`, `NDCG@10 = 0,5068`), importance des 24 features et contrôles qualitatifs avant/après re-ranking. |
+| **06** | [`06_layering_affinity_benchmark_and_shap.ipynb`](../services/ml-pipeline/notebooks/06_layering_affinity_benchmark_and_shap.ipynb) | 12 *(6 code)* | **Simulateur de Layering Oriental (Modèle 3 v1.1)** : matrice `Smoothed_NPMI`, benchmark Zero-Leakage de 5 modèles non-supervisés (*Split-Perfume*, `9 000` paires), heatmap des synergies & conflits, simulation contrefactuelle CatBoost + Exact TreeSHAP et synthèse Cold-Start V1 → HITL V2. |
+| **07** | [`07_taxonomy_v3_pyrfume_data_audit_and_ml_arbitration.ipynb`](../services/ml-pipeline/notebooks/07_taxonomy_v3_pyrfume_data_audit_and_ml_arbitration.ipynb) | 19 *(6 code)* | **Audit Qualité Data Complet, Taxonomie v3 (`55 → 85` concepts + Pyrfume GoodScents), Contrats Gold & Arbitrage MLflow des 3 Moteurs** : `.info()`, `.describe()`, doublons, nettoyage, gardes anti-collision, couverture **`99,10 %`**, validation physique PubChem+Pyrfume (**$r = -0,4019$**, monotonie `208,6 > 167,8 > 157,1 g/mol`), `24/24` contrats, 5 sources automatisées SHA-256, arbitrage **v2 (`55`) vs v3 (`85`)** (Layering `ROC-AUC = 0,6971`, Dupes `CatBoost_PairLogit` `0,83 ms` & `Hit@20 = 70,07 %`, Saison Top-2 `87,37 %`) et parité `529` features (`max_diff = 0.00e+00`). |
 
 ---
 

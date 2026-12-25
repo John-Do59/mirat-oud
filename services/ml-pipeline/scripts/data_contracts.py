@@ -33,7 +33,7 @@ REQUIRED_GOLD_TABLES: dict[str, int] = {
     "dupe_curated_ground_truth": 150,
     "dupe_eval_ground_truth": 5_000,
     "notes_catalog": 2_000,
-    "note_molecules": 50,
+    "note_molecules": 80,
     "houses_metadata": 100,
 }
 
@@ -461,10 +461,10 @@ def evaluate_data_contracts(duckdb_path: Path = DEFAULT_DUCKDB_PATH) -> DataCont
                     check_id="taxonomy_mention_coverage",
                     category="integrity",
                     table="gold.notes_catalog",
-                    passed=cov_pct >= 95.0,
+                    passed=cov_pct >= 98.5,
                     observed=cov_pct,
-                    expected=">= 95.0% of catalog note mentions mapped to canonical taxonomy",
-                    message=f"Canonical taxonomy covers {cov_pct:.2f}% of all perfume note mentions.",
+                    expected=">= 98.5% of catalog note mentions mapped to canonical taxonomy v3",
+                    message=f"Canonical taxonomy v3 covers {cov_pct:.2f}% of all perfume note mentions.",
                 )
             )
     finally:

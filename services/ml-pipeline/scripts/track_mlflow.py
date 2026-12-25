@@ -140,7 +140,6 @@ def track_similarity_v3(models_dir: Path) -> dict[str, Any]:
 
 def track_reranker_v4(client: MlflowClient, models_dir: Path) -> dict[str, Any]:
     report_path = models_dir / "reranker" / "reranker_eval_report.json"
-    model_path = models_dir / "reranker" / "reranker_model.txt"
     report = _load_json(report_path)
     if report is None:
         return {"skipped": True, "reason": f"Missing {report_path}"}
@@ -148,6 +147,12 @@ def track_reranker_v4(client: MlflowClient, models_dir: Path) -> dict[str, Any]:
     exp_name = "mirat-oud-dupe-reranker-v4"
     mlflow.set_experiment(exp_name)
     champ_name = report["champion"]["name"]
+    champ_type = str(report["champion"].get("type") or ("catboost" if "catboost" in champ_name.lower() else "lightgbm"))
+    default_model_name = "reranker_model.cbm" if champ_type == "catboost" else "reranker_model.txt"
+    model_filename = Path(str((report.get("artifacts") or {}).get("model_file") or default_model_name)).name
+    model_path = models_dir / "reranker" / model_filename
+    if not model_path.exists():
+        model_path = models_dir / "reranker" / "reranker_model.txt"
     audit = report.get("zero_leakage_audit", {})
     run_ids: list[str] = []
     registered: dict[str, Any] | None = None
@@ -205,13 +210,13 @@ def track_reranker_v4(client: MlflowClient, models_dir: Path) -> dict[str, Any]:
                         client=client,
                         model_name="mirat_oud_dupe_reranker",
                         run_id=run.info.run_id,
-                        artifact_subpath="model/reranker_model.txt",
+                        artifact_subpath=f"model/{model_path.name}",
                         description=(
-                            "Two-Stage Oriental Dupe Re-ranker v4 (LightGBM LambdaRank native Booster, "
-                            "24 zero-leakage hybrid features, 1.13ms Stage-2 latency)."
+                            f"Two-Stage Oriental Dupe Re-ranker v4 ({champ_name} native artifact {model_path.name}, "
+                            f"24 zero-leakage hybrid features, {metrics.get('stage2_latency_ms', 0):.2f}ms Stage-2 latency)."
                         ),
                         tags={
-                            "algorithm": "LightGBM_LambdaRank",
+                            "algorithm": champ_name,
                             "curated_zero_touch_p1": str(metrics.get("curated_zero_touch_precision_at_1", "")),
                             "curated_zero_touch_ndcg10": str(metrics.get("curated_zero_touch_ndcg_at_10", "")),
                             "zero_leakage": "verified",

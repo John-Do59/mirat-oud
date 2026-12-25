@@ -336,11 +336,14 @@ def build_note_molecules_table(
                 "pubchem_cid": int(mol["pubchem_cid"]),
                 "molecule_name": str(mol["molecule_name"]),
                 "pubchem_title": str(mol.get("pubchem_title") or mol["molecule_name"]),
+                "inchikey": str(mol.get("inchikey") or ""),
+                "cas_number": str(mol.get("cas_number") or ""),
+                "pyrfume_descriptors": str(mol.get("pyrfume_descriptors") or ""),
                 "molecular_formula": str(mol.get("molecular_formula") or ""),
                 "molecular_weight": float(mol["molecular_weight"]),
                 "xlogp": float(mol["xlogp"]) if mol.get("xlogp") is not None else None,
                 "tpsa": float(mol["tpsa"]) if mol.get("tpsa") is not None else None,
-                "source": "PubChem PUG-REST (NIH / US Public Domain)",
+                "source": "PubChem PUG-REST (NIH) + Pyrfume (GoodScents)",
             }
         )
     return pd.DataFrame(rows)

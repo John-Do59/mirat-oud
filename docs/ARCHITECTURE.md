@@ -1,83 +1,102 @@
-# Architecture Multiservices — Mir'at Oud (مِرْآة العُود)
+# Architecture Multiservices & Production — Mir'at Oud (مِرْآة العُود)
 
-## Vue d'ensemble
+## 1. Vue d'ensemble & Justification des choix d'architecture
 
-Mir'at Oud suit une **architecture multiservices conteneurisée avec Docker Compose**, séparant clairement les responsabilités **OLTP vs OLAP**, **Entraînement vs Inférence**, et **Public vs Privé**. Ce choix a été préféré à un **monolithe** (qui couplerait les dépendances ML lourdes au catalogue et mélangerait PII et données analytiques), au **100 % Serverless** (pénalisé par les *cold starts* sur le chargement de DuckDB `138 Mo` et des modèles CatBoost/LightGBM) et à **Kubernetes** (sur-dimensionné en v1) : les modèles restent chauds en RAM (`< 20 ms`), chaque service a son image multi-stage optimisée, et la bascule vers un orchestrateur distribué reste naturelle en v2 :
+**Mir'at Oud** ([`https://miratoud.com`](https://miratoud.com)) repose sur une **architecture multiservices conteneurisée (Docker Compose)** déployée en production sur un **VPS OVHcloud en Union Européenne (Ubuntu 26.04 LTS, Madrid — 4 vCores, 8 Go RAM, 75 Go NVMe)** derrière **Cloudflare (WAF · CDN · DNS · SSL `Full (strict)`)** et un reverse proxy **Traefik v3.8**.
 
-1. **La passerelle (`infra/nginx`)** — Reverse proxy Nginx 1.27 unifiant le frontend et les APIs (`:8080`), avec compression Gzip, en-têtes de sécurité (`server_tokens off`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`), **rate limiting** (`30r/s` catalogue, `10r/s` inférence ML, statut `429`), et isolation stricte des endpoints `/metrics`.
-2. **La présentation (`services/web`)** — Application Next.js 15 (App Router, React 19, TypeScript, Tailwind v4, *Dark Mode Liquid Glass*), authentification SSR Supabase (`middleware.ts` protégeant `/predicteur` et `/garde-robe`) et assets `.webp` propriétaires (`1,25 Mo`).
-3. **Le service Catalogue (`services/catalog-api`)** — FastAPI asynchrone (`127.0.0.1:8001`) interrogeant **DuckDB OLAP (`gold/mirat_oud.duckdb` monté `:ro`)** sur `140 237` parfums, `2 584` notes canoniques, **`55` molécules PubChem NIH** (`/api/v1/notes/molecules`) et **`160` maisons Scento** (`/api/v1/houses/metadata`), avec recherche tolérante aux abréviations (`YSL`, `PdM`, `MFK`), cache Redis et métriques Prometheus `/metrics`.
-4. **Le service d'Inférence ML (`services/ml-service`)** — FastAPI dédié (`127.0.0.1:8002`, sans `scikit-learn` en prod) servant **3 moteurs IA (v1.1)** :
-   - **Moteur 1 — Two-Stage Oriental Dupe v4.1** (Stage-1 Cosine CSR 55 concepts + Stage-2 **LightGBM LambdaRank** natif `reranker_model.txt`, `1,83 ms`, `P@1 = 41,61 %` Zero-Touch).
-   - **Moteur 2 — CatBoost v3.1 + Exact TreeSHAP** (`499` features incluant 3 descripteurs physico-chimiques **PubChem NIH** : masse molaire, XLogP, TPSA), avec `POST /api/v1/predict/performance` protégé par **JWT Supabase ES256/JWKS**.
-   - **Moteur 3 — Simulateur de Layering Oriental (`layering_v1`)** : matrice statistique `Smoothed_NPMI` (`55` concepts × `65` accords, `affinity_matrix.json`, 0 pickle) + inférence contrefactuelle CatBoost/TreeSHAP (`POST /api/v1/layering/simulate` protégé par **JWT Supabase**, `GET /api/v1/layering/suggest/{id}` scannant les partenaires orientaux/attars en `< 90 ms`).
-5. **Le pipeline Data & MLOps (`services/ml-pipeline`)** — Conteneur batch (`--profile ml`) organisé en **Médaillon (`raw` → `bronze` → `silver` → `gold`)** « **4 Briques Multi-Sources 2026** » (Kaggle × 3 + **2 APIs REST HTTP** `Frankfurter v2` BCE & `PubChem PUG-REST` NIH + **2 datasets Hugging Face Open Data `CC BY 4.0`** `10ml/perfume-dupe-prices` & `scento/perfume-database` + référentiels Git `55` concepts & `180` paires curatées), **24 Data Contracts**, détection de **Data Drift (PSI + KS-test)**, et tracking/registry **MLflow (`@champion`)**.
-6. **Le cache (`redis`)** — Redis 7.4 (`127.0.0.1:6379`, `128mb` LRU) avec dégradation gracieuse.
-7. **La persistance Utilisateur & Auth (`supabase/`)** — PostgreSQL OLTP hébergé en UE (`eu-west-3`, Paris) avec **Row Level Security strict** (`profiles`, `saved_perfumes`, `saved_dupes`, `saved_predictions`), conformité RGPD complète (`003_rgpd_compliance.sql`, `delete_my_account()`) et **procédures SQL périodiques de tri/purge** (`supabase/procedures/rgpd_retention_audit.sql`).
-8. **L'observabilité (`infra/prometheus`, `infra/grafana`)** — Stack optionnelle (`--profile monitoring`) scrapant les endpoints `/metrics` sur le réseau interne `mirat-net` avec 4 règles d'alerte SLA (incluant `layering_v1` dans `MiratMLComponentNotReady`) et un dashboard Grafana pré-provisionné.
+### Pourquoi cette architecture plutôt qu'une autre ?
+- **Contre un monolithe :** couplerait les dépendances ML lourdes (`CatBoost`, `LightGBM`, `SciPy`, `DuckDB`) au service catalogue et mélangerait données personnelles (PII) et catalogue public analytique.
+- **Contre du 100 % Serverless (Lambda / Cloud Run cold) :** pénalisé par les *cold starts* au chargement de DuckDB (`138,42 Mo`) et des modèles ML en RAM ; sur un VPS dédié `8 Go`, les 3 moteurs IA restent chauds en mémoire (`< 20 ms` d'inférence CPU, coût fixe maîtrisé `10,19 € TTC/mois`, 0 GPU).
+- **Contre Kubernetes en v1 :** sur-dimensionné pour un produit solo/early-stage (complexité opérationnelle inutile), tout en gardant des conteneurs multi-stage stateless prêts à migrer vers un orchestrateur distribué en v2.
+- **Pourquoi Traefik v3.8 plutôt que Nginx en production :** découverte dynamique par labels Docker (`exposedByDefault=false`), génération et renouvellement automatiques des certificats **Let's Encrypt via défi ACME DNS-01 Cloudflare** (zéro script Certbot), middlewares OWASP/rate-limiting/compression déclaratifs (`infra/traefik/dynamic/middlewares.yml`), support natif des plages `forwardedHeaders.trustedIPs` Cloudflare, et exposition interne de métriques **Prometheus (`traefik:8082/metrics`)**.
+- **Pourquoi Cloudflare + VPS OVH (UE) :** masquage de l'IP origine, protection anti-DDoS/WAF L7, CDN mondial HTTP/3 + Brotli pour les visiteurs **FR et EN**, et conformité RGPD UE (OVH Madrid + Supabase `eu-west-3` Paris).
+
+---
+
+## 2. Les 8 briques de l'architecture (`v1.2` Production Live)
+
+![Infographie Architecture Globale en Production Live — Mir'at Oud v1.2](./assets/infographie_architecture_mirat_oud.svg)
+
+1. **Edge & Protection (`Cloudflare` + `infra/vps/`)** — DNS mondial, proxy WAF/CDN, SSL `Full (strict)`, durcissement serveur Ubuntu 26.04 LTS : connexion **SSH clé Ed25519 uniquement** (`PermitRootLogin no`, `PasswordAuthentication no`), **Fail2ban** (`backend = systemd`, mode agressif sur `sshd`), pare-feu **UFW** restreignant les ports `80/443` aux **seules plages IPv4/IPv6 officielles Cloudflare** (`infra/vps/setup-ufw-cloudflare.sh`).
+2. **Passerelle API (`Traefik v3.8.3` — `infra/traefik/dynamic/middlewares.yml`)** — Point d'entrée unique HTTPS (`:80 → :443` 301 + redirection canonique `www.miratoud.com → miratoud.com`), certificats Let's Encrypt ACME DNS-01 (`acme.json` `chmod 600`), en-têtes **OWASP** (`CSP`, `HSTS 1 an + preload`, `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy`), compression Gzip/Brotli, limite body `10 Mo`, **rate limiting différencié** (`30 req/s` catalogue, `10 req/s` ML, statut `429`), et isolation stricte de `/metrics`.
+3. **Frontend International & SEO (`services/web` — Next.js 15 App Router)** — React 19, TypeScript, Tailwind v4, **Dual-Theme Liquid Glass (*Obsidienne* & *Ivoire*) WCAG 2.1 AA**, **bilingue FR / EN (`next-intl` v4, `localePrefix: "as-needed"`)** : français à `/` et anglais sous `/en/...`, balises `hreflang` (`fr`, `en`, `x-default`), pages SSR SEO `/maisons/[slug]` (`71` maisons) & `/familles/[slug]` (`5` familles), JSON-LD protégé XSS (`safeJsonLd()` échappant `<`, `>`, `&`), sitemap évolutif bilingue (`generateSitemaps()`), mentions légales LCEN `/mentions-legales`, footer `Contact` (`contact@miratoud.com`) + `@miratoud`, authentification SSR Supabase (`middleware.ts` + `/auth/callback` durci par liste blanche d'hôtes `ALLOWED_HOSTS`).
+4. **Service Catalogue (`services/catalog-api` — FastAPI `:8001`)** — Asynchrone, interroge **DuckDB OLAP (`gold/mirat_oud.duckdb` monté `:ro`, `140,26 Mo`)** sur `140 237` parfums, `2 584` notes canoniques (**`85` concepts, `99,10 %`**), **`85` molécules PubChem NIH + Pyrfume GoodScents** (`/api/v1/notes/molecules`) et **`160` maisons Scento** (`/api/v1/houses/metadata`), recherche tolérante aux abréviations (`YSL`, `PdM`, `MFK`), cache Redis et métriques Prometheus `/metrics`.
+5. **Service d'Inférence ML (`services/ml-service` — FastAPI `:8002`)** — Ultra-léger (0 `scikit-learn`, 0 `shap`, smoke-check build `import app.main`), sert **3 moteurs IA (v1.2)** :
+   - **Moteur 1 — Affinité Orientale Two-Stage v4.2** (Stage-1 Cosine CSR `85` concepts + Stage-2 **`CatBoost_PairLogit_FullHybrid`** natif `reranker_model.cbm`, **`0,83 ms`**, `P@1 = 41,61 %`, `Hit@20 = 70,07 %`, `NDCG@10 = 0,5087` Zero-Touch).
+   - **Moteur 2 — Performance & Saisonnalité CatBoost v3.2 + Exact TreeSHAP** (**`529` features** dont 3 descripteurs physico-chimiques **PubChem NIH + Pyrfume** : $r = -0,4019$, monotonie Fond `208,6` > Cœur `167,8` > Tête `157,1 g/mol`), `POST /api/v1/predict/performance` protégé **JWT Supabase ES256/JWKS**.
+   - **Moteur 3 — Simulateur de Layering Oriental (`layering_v1`)** : matrice `Smoothed_NPMI` (**`85` concepts** × `65` accords, `ROC-AUC = 0,6971`, `Top-1 = 35,87 %`, `affinity_matrix.json`, 0 pickle) + contrefactuel CatBoost/TreeSHAP (`POST /api/v1/layering/simulate` protégé JWT, `GET /api/v1/layering/suggest/{id}` `< 90 ms`).
+6. **Pipeline Data & MLOps (`services/ml-pipeline`, `--profile ml`)** — **Médaillon 4 Briques + Pyrfume Multi-Sources 2026** (`raw` → `bronze` → `silver` → `gold`), **24 Data Contracts**, détection de **Data Drift (PSI + KS-test + TVD)**, double cron `data-refresh.yml` (5 sources externes sans clé) et tracking/registry **MLflow (`@champion` v4)**.
+7. **Cache & Persistance Hybride (`redis` + `Supabase eu-west-3`)** — Redis 7.4 LRU (`256mb` en prod) avec dégradation gracieuse ; Supabase PostgreSQL (`eu-west-3`, Paris) pour l'**OLTP** (`profiles`, `saved_perfumes`, `saved_dupes`, `saved_predictions`), RLS strict, migrations `001..004.sql`, RPC `delete_my_account()` et audits périodiques `rgpd_retention_audit.sql`.
+8. **Observabilité (`infra/prometheus`, `infra/grafana`, `--profile monitoring`)** — Scrape interne sur `mirat-net` (`traefik:8082`, `catalog-api:8001`, `ml-service:8002`), 4 alertes SLA, dashboard Grafana 8 panneaux lié exclusivement à `127.0.0.1` (accès sécurisé par tunnel SSH).
 
 ```mermaid
 flowchart LR
-    Client["Navigateur (Liquid Glass UI)"] --> Gateway["Nginx Gateway (:8080)\nRate Limiting + Security Headers"]
-    Gateway -->|"/"| Web["services/web (Next.js 15 :3000)"]
-    Gateway -->|"/api/v1/perfumes,notes,houses,auth"| Catalog["catalog-api (FastAPI :8001)"]
-    Gateway -->|"/api/v1/dupes,predict,layering"| ML["ml-service (FastAPI :8002)\nTwo-Stage LTR v4 + CatBoost SHAP + Layering NPMI"]
-    Web <-->|"Auth JWT & Garde-Robe (RLS)"| Supabase["Supabase (eu-west-3)\nAuth JWKS + Postgres OLTP"]
+    Client["Navigateur (FR / EN)\nObsidienne & Ivoire WCAG AA"] --> CF["Cloudflare Edge\nWAF · CDN · SSL Full Strict"]
+    CF -->|"Ports 80/443\n(UFW Cloudflare-only)"| Traefik["Traefik v3.8.3\nACME DNS-01 · OWASP · Rate Limit"]
+    Traefik -->|"/"| Web["services/web (Next.js 15 :3000)\nSSR FR/EN + SEO + Middleware Auth"]
+    Traefik -->|"/api/v1/perfumes,notes,houses,auth"| Catalog["catalog-api (FastAPI :8001)"]
+    Traefik -->|"/api/v1/dupes,predict,layering"| ML["ml-service (FastAPI :8002)\nCatBoost PairLogit 0,83 ms + SHAP 529f + Layering"]
+    Web <-->|"Auth JWT & Garde-Robe (4 tables / 16 RLS)"| Supabase["Supabase (eu-west-3, Paris)\nAuth JWKS ES256 + Postgres OLTP"]
     ML -.->|"Vérification JWKS ES256"| Supabase
+    Catalog -.->|"Vérification JWKS ES256"| Supabase
     Catalog <--> Redis["Redis 7.4 (:6379)"]
     ML <--> Redis
-    Catalog -->|"Lecture seule (:ro)"| DuckDB[("DuckDB Gold OLAP\n140 237 parfums")]
+    Catalog -->|"Lecture seule (:ro)"| DuckDB[("DuckDB Gold OLAP\n140 237 parfums · 140,26 Mo · 0 PII")]
     ML -->|"Lecture seule (:ro)"| DuckDB
-    ML -->|"Lecture seule (:ro)"| Artifacts[("Modèles ML\n.cbm / .txt / .npz / .json")]
-    Pipeline["ml-pipeline (profile: ml)\nMedallion + Drift + MLflow"] -->|"Atomic Swap & Export"| DuckDB
+    ML -->|"Lecture seule (:ro)"| Artifacts[("Modèles ML v4.2\n.cbm / .npz / .json")]
+    Pipeline["ml-pipeline (profile: ml)\n5 sources auto + Medallion v3 + Drift + MLflow v4"] -->|"Atomic Swap & Export"| DuckDB
     Pipeline --> Artifacts
-    Prom["Prometheus (:9090)\nprofile: monitoring"] -.->|"Scrape /metrics (mirat-net)"| Catalog
-    Prom -.->|"Scrape /metrics (mirat-net)"| ML
-    Grafana["Grafana (:3001)"] --> Prom
+    Prom["Prometheus (127.0.0.1:9090)\nprofile: monitoring"] -.->|"Scrape /metrics (mirat-net)"| Traefik
+    Prom -.->|"Scrape /metrics"| Catalog
+    Prom -.->|"Scrape /metrics"| ML
+    Grafana["Grafana (127.0.0.1:3001)\nAccès tunnel SSH uniquement"] --> Prom
 ```
 
 ---
 
-## Services & Ports locaux
+## 3. Services, Ports & Quotas RAM (Dev vs Production VPS 8 Go)
 
-| Service | Technologie | Port interne | Exposition hôte | Rôle |
-| --- | --- | --- | --- | --- |
-| `gateway` | Nginx 1.27 Alpine | `80` | `0.0.0.0:8080` | Point d'entrée HTTP unifié + Rate Limiting |
-| `web` | Next.js 15 Standalone | `3000` | `0.0.0.0:3000` | Interface Liquid Glass bilingue FR/AR |
-| `catalog-api` | FastAPI + DuckDB `:ro` | `8001` | `127.0.0.1:8001` | Recherche 140k+ parfums & fiches olfactives |
-| `ml-service` | FastAPI + LightGBM + CatBoost | `8002` | `127.0.0.1:8002` | Dupes Two-Stage v4, Tenue/Sillage SHAP & Layering NPMI |
-| `redis` | Redis 7.4 Alpine (`128mb` LRU) | `6379` | `127.0.0.1:6379` | Cache distribué |
-| `ml-pipeline` | Python 3.12 (`--profile ml`) | — | — | Médaillon, Entraînement, Contracts, Drift, MLflow |
-| `prometheus` | Prometheus v2.45 (`--profile monitoring`) | `9090` | `127.0.0.1:9090` | Collecte `/metrics` & alertes SLA |
-| `grafana` | Grafana OSS 10 (`--profile monitoring`) | `3000` | `127.0.0.1:3001` | Dashboards API, ML & Prediction Drift |
+| Service | Image / Technologie | Port interne | Exposition Dev | Exposition Prod (VPS OVH) | Plafond RAM Prod |
+| --- | --- | :---: | --- | --- | :---: |
+| `traefik` | `traefik:v3.8.3` | `80`, `443`, `8082` | `0.0.0.0:8080` | `80/443` (UFW Cloudflare-only) | `256M` |
+| `web` | `mirat-oud-web:main` (Next.js 15) | `3000` | `0.0.0.0:3000` | Privé (`mirat-net` uniquement) | `768M` |
+| `catalog-api` | `mirat-oud-catalog-api:main` | `8001` | `127.0.0.1:8001` | `127.0.0.1:8001` (smoke tests) | `1024M` |
+| `ml-service` | `mirat-oud-ml-service:main` | `8002` | `127.0.0.1:8002` | `127.0.0.1:8002` (smoke tests) | `2048M` |
+| `redis` | `redis:7.4-alpine` | `6379` | `127.0.0.1:6379` | Privé (`mirat-net` uniquement) | `384M` |
+| `prometheus` | `prom/prometheus:v2.45.0` (`monitoring`) | `9090` | `127.0.0.1:9090` | `127.0.0.1:9090` (tunnel SSH) | `384M` |
+| `grafana` | `grafana/grafana-oss:10.0.3` (`monitoring`) | `3000` | `127.0.0.1:3001` | `127.0.0.1:3001` (tunnel SSH) | `384M` |
+| `ml-pipeline` | Python 3.12 (`--profile ml`) | — | Batch offline | Batch offline | — |
 
 ---
 
-## Architecture Médaillon & Flux Data / MLOps
+## 4. Architecture Médaillon v3 & Flux Data / MLOps (Infographie)
+
+![Infographie Pipeline de Données Médaillon v3 et Évolution ML — Mir'at Oud](./assets/infographie_pipeline_data_ml.svg)
 
 ```text
 services/ml-pipeline/data/
-├── raw/        # Sources Kaggle + Hugging Face Open Data (10ml, scento) + manifestes SHA-256
-├── reference/  # Versionné Git : notes_taxonomy.json (55), pubchem_note_molecules.json (55), oriental_dupes_ground_truth.csv (180), fx_rates.json (Frankfurter BCE)
-├── bronze/     # Ingestion Parquet typée + source_lineage
-├── silver/     # Déduplication, canonisation 55 concepts (97,30 %), 71 maisons orientales, 680 prix vérifiés (242 EUR 2026 + 463 eBay)
-└── gold/       # 8 tables Parquet + mirat_oud.duckdb (138,42 Mo, 8 tables, 9 index, 4 vues — Atomic Rebuild-and-Swap)
+├── raw/        # Sources Kaggle + Pyrfume GoodScents (4 626) + Hugging Face Open Data (10ml, scento) + manifestes SHA-256
+├── reference/  # Versionné Git : notes_taxonomy.json (85 v3), pubchem_note_molecules.json (85 PubChem + 75 Pyrfume), oriental_dupes_ground_truth.csv (180), fx_rates.json (Frankfurter BCE)
+├── bronze/     # Ingestion Parquet typée + source_lineage (0 URL image tierce)
+├── silver/     # Déduplication (69 919), 0-votes→NaN (26 777), canonisation 85 concepts (99,10 %), 71 maisons orientales, 683 prix vérifiés, 1 009 origines Scento
+└── gold/       # 8 tables Parquet + mirat_oud.duckdb (140,26 Mo, 8 tables, 9 index, 4 vues — 24/24 Data Contracts — Atomic Rebuild-and-Swap)
 ```
 
-1. **Ingestion Multi-Sources (4 natures techniques) :** `python services/ml-pipeline/scripts/ingest_sources.py --sources all`
-2. **Pipeline Médaillon :** `python services/ml-pipeline/scripts/run_medallion.py`
-3. **Orchestrateur MLOps v4.1 (3 systèmes ML) :** `python services/ml-pipeline/scripts/run_ml_training.py`
-   *(24 Data Contracts → Similarity v3.1 → CatBoost v3.1 PubChem → Reranker v4.1 → Layering NPMI v1.1 → Baseline Drift PSI/KS → Sync MLflow `@champion`)*
+1. **Ingestion Multi-Sources Automatisée (4 natures, 5 sources sans clé + Kaggle) :** `python services/ml-pipeline/scripts/ingest_sources.py --sources all` (planifiée en double cron dans `.github/workflows/data-refresh.yml`)
+2. **Pipeline Médaillon v3 :** `python services/ml-pipeline/scripts/run_medallion.py`
+3. **Orchestrateur MLOps v4.2 (3 systèmes ML + MLflow `v4`) :** `python services/ml-pipeline/scripts/run_ml_training.py`
 
 ---
 
-## Documentation complémentaire
+## 5. Documentation complémentaire
+- [Déploiement Production OVH VPS + Traefik v3 + Cloudflare](./DEPLOYMENT_OVH_TRAEFIK.md)
+- [Vision Produit Brand-Safe, Stratégie B2B & Audit Data V2/V3](./VISION_PRODUIT_B2B_ET_DATA_ROADMAP.md)
 - [Modélisation des Données — MCD & MLD (Supabase OLTP & DuckDB OLAP)](./DATA_MODELING_MCD_MLD.md)
-- [Sources de Données & Pipeline Médaillon 3 Briques](./DATA_SOURCES_AND_MEDALLION.md)
-- [Méthodologie Machine Learning & Guide des 6 Notebooks](./ML_METHODOLOGY_AND_NOTEBOOKS.md)
+- [Sources de Données & Pipeline Médaillon 4 Briques + Pyrfume](./DATA_SOURCES_AND_MEDALLION.md)
+- [Méthodologie Machine Learning & Guide des 7 Notebooks](./ML_METHODOLOGY_AND_NOTEBOOKS.md)
 - [Déploiement Docker Optimisé](./DOCKER_DEPLOYMENT.md)
 - [MLOps, Prometheus/Grafana & Détection de Drift](./MLOPS_MONITORING.md)
-- [Pipelines CI/CD GitHub Actions](./CICD_PIPELINE.md)
+- [Pipelines CI/CD GitHub Actions & CD SSH](./CICD_PIPELINE.md)
 - [Conformité RGPD](./RGPD_COMPLIANCE.md)
 - [Matrice des 21 Compétences RNCP37827](./RNCP6_COMPETENCES_MATRIX.md)
 - [Plan du Rapport de Certification 40 pages](./RNCP6_RAPPORT_STRUCTURE_40P.md)

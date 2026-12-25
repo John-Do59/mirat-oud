@@ -1,0 +1,166 @@
+<svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Infographie Architecture Globale en Production Live de Mir'at Oud v1.2">
+  <defs>
+    <marker id="arrGold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9B6F26"/>
+    </marker>
+    <marker id="arrDark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803D"/>
+    </marker>
+    <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#181512"/>
+      <stop offset="100%" stop-color="#2C241B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="4" y="4" width="992" height="492" rx="14" fill="#FDFBF7" stroke="#DFCDAE" stroke-width="1.6"/>
+  <rect x="4" y="4" width="992" height="46" rx="14" fill="url(#hdrGrad)"/>
+  <rect x="4" y="34" width="992" height="16" fill="url(#hdrGrad)"/>
+  <text x="500" y="25" text-anchor="middle" font-family="Georgia, serif" font-size="14.5" font-weight="700" fill="#F0D59B">MIR'AT OUD (v1.2 Live) — Infographie d'Architecture Multiservices, Sécurité &amp; MLOps</text>
+  <text x="500" y="42" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.2" fill="#D5CCB9">Production souveraine UE (10,19 € TTC/mois • 0 GPU) • Cloudflare Edge + Traefik v3.8.3 + VPS OVHcloud + Supabase eu-west-3</text>
+
+  <!-- ZONE 1: EDGE & HTTPS -->
+  <rect x="18" y="64" width="174" height="282" rx="9" fill="#F6F1E7" stroke="#C8A252" stroke-dasharray="4 3" stroke-width="1.3"/>
+  <text x="105" y="81" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#8A6320">1. EDGE &amp; PASSERELLE</text>
+
+  <rect x="30" y="92" width="150" height="58" rx="7" fill="#181512" stroke="#C8A252" stroke-width="1.4"/>
+  <text x="105" y="111" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#F0D59B">https://miratoud.com</text>
+  <text x="105" y="126" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.4" fill="#E5DEC9">Bilingue FR (/) &amp; EN (/en)</text>
+  <text x="105" y="140" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#C8A252">Dark Obsidienne / Light Ivoire</text>
+
+  <rect x="30" y="166" width="150" height="58" rx="7" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+  <text x="105" y="185" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#92400E">Cloudflare Edge</text>
+  <text x="105" y="200" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#451A03">DNS • Anti-DDoS • CDN</text>
+  <text x="105" y="214" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#451A03">SSL Full (strict) • IP masquée</text>
+
+  <rect x="30" y="242" width="150" height="90" rx="7" fill="#FFFFFF" stroke="#9B6F26" stroke-width="1.5"/>
+  <text x="105" y="261" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1E1A15">Traefik v3.8.3</text>
+  <text x="105" y="276" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#57534E">:443 Let's Encrypt DNS-01</text>
+  <text x="105" y="290" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#57534E">OWASP (CSP, HSTS, DENY)</text>
+  <text x="105" y="304" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#57534E">Rate Limit 429 (30/s • 10/s)</text>
+  <text x="105" y="318" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#9B6F26">301 www → apex • :8082</text>
+
+  <line x1="105" y1="150" x2="105" y2="164" stroke="#9B6F26" stroke-width="1.6" marker-end="url(#arrGold)"/>
+  <line x1="105" y1="224" x2="105" y2="240" stroke="#9B6F26" stroke-width="1.6" marker-end="url(#arrGold)"/>
+
+  <!-- ZONE 2: VPS OVHCLOUD UE (mirat-net) -->
+  <rect x="208" y="64" width="548" height="352" rx="9" fill="#F8FAFC" stroke="#64748B" stroke-dasharray="5 3" stroke-width="1.3"/>
+  <text x="482" y="81" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#334155">2. VPS OVHCLOUD UE MADRID (4 vCore • 8 Go RAM • UFW Cloudflare-only • Fail2ban • non-root • mirat-net)</text>
+
+  <!-- Web -->
+  <rect x="224" y="94" width="172" height="72" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="310" y="112" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1E3A8A">services/web (:3000)</text>
+  <text x="310" y="127" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#475569">Next.js 15 Standalone + next-intl</text>
+  <text x="310" y="141" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#475569">SEO Hubs + safeJsonLd (anti-XSS)</text>
+  <text x="310" y="155" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#1D4ED8">SSR Auth + /auth/callback allowlist</text>
+
+  <!-- Catalog API -->
+  <rect x="224" y="180" width="172" height="74" rx="7" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="310" y="198" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#115E59">catalog-api (:8001)</text>
+  <text x="310" y="213" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#475569">FastAPI Async • Pydantic v2</text>
+  <text x="310" y="227" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#475569">Recherche 140k+ • 85 PubChem</text>
+  <text x="310" y="241" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#0F766E">160 Scento • JWKS • /metrics</text>
+
+  <!-- ML Service -->
+  <rect x="224" y="268" width="172" height="82" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <text x="310" y="286" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#92400E">ml-service (:8002 • 0 sklearn)</text>
+  <text x="310" y="301" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#475569">M1: CSR + CatBoost PairLogit (0,83 ms)</text>
+  <text x="310" y="315" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#475569">M2: CatBoost 529f + Exact TreeSHAP</text>
+  <text x="310" y="329" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#475569">M3: Layering NPMI 85c (AUC 0,697)</text>
+  <text x="310" y="343" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.1" font-weight="700" fill="#B45309">Smoke check build import app.main</text>
+
+  <!-- Redis -->
+  <rect x="434" y="96" width="144" height="58" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="506" y="116" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#991B1B">Redis 7.4 (:6379)</text>
+  <text x="506" y="131" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#7F1D1D">256mb LRU • Clés SHA-1</text>
+  <text x="506" y="144" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#7F1D1D">Dégradation gracieuse</text>
+
+  <!-- DuckDB Gold -->
+  <rect x="434" y="170" width="150" height="74" rx="7" fill="#FFFBEB" stroke="#B45309" stroke-width="1.6"/>
+  <text x="509" y="189" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#78350F">DuckDB Gold (:ro)</text>
+  <text x="509" y="204" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#78350F">OLAP • 140,26 Mo (&lt; 15 ms)</text>
+  <text x="509" y="218" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#78350F">8 tables • 9 index • 4 vues</text>
+  <text x="509" y="232" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#991B1B">0 % PII • 0 image scrappée</text>
+
+  <!-- ML Artifacts -->
+  <rect x="434" y="260" width="150" height="76" rx="7" fill="#FFFBEB" stroke="#B45309" stroke-width="1.4"/>
+  <text x="509" y="279" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#78350F">Artefacts ML (:ro)</text>
+  <text x="509" y="294" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#78350F">reranker_model.cbm (natif)</text>
+  <text x="509" y="308" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#78350F">3× CatBoost .cbm • CSR .npz</text>
+  <text x="509" y="322" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#78350F">affinity_matrix.json (236 Ko)</text>
+
+  <!-- Batch ml-pipeline -->
+  <rect x="608" y="170" width="132" height="166" rx="7" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.3"/>
+  <text x="674" y="190" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#312E81">ml-pipeline</text>
+  <text x="674" y="204" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#4338CA">(--profile ml • batch)</text>
+  <line x1="620" y1="212" x2="728" y2="212" stroke="#C7D2FE"/>
+  <text x="674" y="228" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#374151">5 sources auto (cron)</text>
+  <text x="674" y="244" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#374151">Médaillon v3 (85c)</text>
+  <text x="674" y="260" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#374151">24/24 Data Contracts</text>
+  <text x="674" y="276" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#374151">Drift PSI / KS / TVD</text>
+  <text x="674" y="292" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#374151">MLflow @champion v4</text>
+  <text x="674" y="308" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#312E81">Atomic Swap DuckDB</text>
+  <text x="674" y="324" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#4338CA">7 Notebooks (0 emoji)</text>
+
+  <!-- Observability inside VPS -->
+  <rect x="224" y="362" width="516" height="44" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/>
+  <text x="355" y="381" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.8" font-weight="700" fill="#065F46">Prometheus (127.0.0.1:9090)</text>
+  <text x="355" y="396" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#047857">Scrape Traefik :8082 + APIs (15s) • 4 alertes SLA</text>
+  <line x1="482" y1="384" x2="520" y2="384" stroke="#059669" stroke-width="1.6" marker-end="url(#arrGreen)"/>
+  <text x="630" y="381" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.8" font-weight="700" fill="#065F46">Grafana (127.0.0.1:3001)</text>
+  <text x="630" y="396" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#047857">8 panneaux + Prediction Drift (tunnel SSH)</text>
+
+  <!-- ZONE 3: CLOUD UE SUPABASE + ZIMBRA -->
+  <rect x="772" y="64" width="210" height="352" rx="9" fill="#F0FDF4" stroke="#15803D" stroke-width="1.5"/>
+  <text x="877" y="81" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#166534">3. CLOUD UE &amp; RGPD</text>
+
+  <rect x="786" y="94" width="182" height="226" rx="7" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.4"/>
+  <text x="877" y="114" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#14532D">Supabase OLTP</text>
+  <text x="877" y="129" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#166534">eu-west-3 (Paris) • Auth JWKS ES256</text>
+  <line x1="798" y1="138" x2="956" y2="138" stroke="#DCFCE7"/>
+  <text x="877" y="155" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#1F2937">PostgreSQL 15 • 4 Tables</text>
+  <text x="802" y="173" font-family="Helvetica, Arial, sans-serif" font-size="8.4" fill="#374151">• public.profiles (Art. 7)</text>
+  <text x="802" y="189" font-family="Helvetica, Arial, sans-serif" font-size="8.4" fill="#374151">• public.saved_perfumes</text>
+  <text x="802" y="205" font-family="Helvetica, Arial, sans-serif" font-size="8.4" fill="#374151">• public.saved_dupes</text>
+  <text x="802" y="221" font-family="Helvetica, Arial, sans-serif" font-size="8.4" fill="#374151">• public.saved_predictions</text>
+  <line x1="798" y1="234" x2="956" y2="234" stroke="#DCFCE7"/>
+  <text x="877" y="251" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.6" font-weight="700" fill="#166534">16 Policies RLS Strictes</text>
+  <text x="877" y="267" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#166534">REVOKE ALL FROM anon</text>
+  <text x="877" y="283" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" fill="#166534">Export JSON (Art. 20)</text>
+  <text x="877" y="299" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" font-weight="700" fill="#14532D">delete_my_account() CASCADE</text>
+
+  <rect x="786" y="332" width="182" height="72" rx="7" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.3"/>
+  <text x="877" y="351" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.6" font-weight="700" fill="#115E59">OVH Zimbra Pro (FR)</text>
+  <text x="877" y="367" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.4" fill="#374151">contact@miratoud.com</text>
+  <text x="877" y="382" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#0F766E">MX • SPF • DKIM • DMARC</text>
+  <text x="877" y="396" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#475569">LCEN / RGPD • @miratoud</text>
+
+  <!-- ZONE 4: BOTTOM CI/CD STRIP -->
+  <rect x="18" y="428" width="964" height="54" rx="8" fill="#181512" stroke="#C8A252" stroke-width="1.4"/>
+  <text x="36" y="449" font-family="Helvetica, Arial, sans-serif" font-size="9.8" font-weight="700" fill="#F0D59B">4. CHAÎNE CI/CD GITHUB ACTIONS &amp; DÉPLOIEMENT CONTINU SSH :</text>
+  <text x="36" y="467" font-family="Helvetica, Arial, sans-serif" font-size="8.6" fill="#E5DEC9">CI 6 jobs obligatoires (93/93 pytest • 16/16 Playwright E2E • 15/15 Gates • pip/npm audit)  →  Trivy @v0.36.0 (0 CRITICAL)  →  GHCR  →  CD SSH auto + Smoke Tests FR/EN + :rollback</text>
+
+  <!-- ARROWS -->
+  <line x1="180" y1="268" x2="222" y2="132" stroke="#9B6F26" stroke-width="1.5" marker-end="url(#arrGold)"/>
+  <line x1="180" y1="282" x2="222" y2="217" stroke="#9B6F26" stroke-width="1.5" marker-end="url(#arrGold)"/>
+  <line x1="180" y1="298" x2="222" y2="308" stroke="#9B6F26" stroke-width="1.5" marker-end="url(#arrGold)"/>
+
+  <line x1="396" y1="196" x2="432" y2="130" stroke="#475569" stroke-width="1.3" marker-end="url(#arrDark)"/>
+  <line x1="396" y1="216" x2="432" y2="210" stroke="#9B6F26" stroke-width="1.5" marker-end="url(#arrGold)"/>
+  <line x1="396" y1="290" x2="432" y2="228" stroke="#9B6F26" stroke-width="1.5" marker-end="url(#arrGold)"/>
+  <line x1="396" y1="308" x2="432" y2="300" stroke="#9B6F26" stroke-width="1.5" marker-end="url(#arrGold)"/>
+
+  <line x1="608" y1="214" x2="586" y2="210" stroke="#4F46E5" stroke-width="1.4" marker-end="url(#arrDark)"/>
+  <line x1="608" y1="296" x2="586" y2="296" stroke="#4F46E5" stroke-width="1.4" marker-end="url(#arrDark)"/>
+
+  <!-- Web & ML to Supabase -->
+  <path d="M 396 108 L 784 108" stroke="#15803D" stroke-width="1.5" fill="none" marker-end="url(#arrGreen)"/>
+  <rect x="598" y="96" width="144" height="16" rx="4" fill="#F0FDF4" stroke="#86EFAC"/>
+  <text x="670" y="107" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#166534">Auth SSR &amp; Garde-Robe RLS</text>
+
+  <path d="M 396 346 L 758 346 L 758 130 L 784 130" stroke="#15803D" stroke-width="1.3" stroke-dasharray="4 3" fill="none" marker-end="url(#arrGreen)"/>
+  <text x="665" y="341" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#166534">Vérification JWKS ES256</text>
+</svg>

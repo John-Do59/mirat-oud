@@ -2,7 +2,7 @@ name: Mir'at Oud — Scheduled Data Refresh & Drift Gate
 
 on:
   schedule:
-    # Weekly automatic refresh of zero-key external APIs & Open Data (Frankfurter ECB, PubChem NIH, HF 10ml & Scento)
+    # Weekly automatic refresh of 5 zero-key external APIs & Open Data (Frankfurter ECB, Pyrfume GoodScents, PubChem NIH, HF 10ml & Scento)
     - cron: "0 4 * * 1"
     # Monthly full multi-source Medallion refresh (External APIs + Kaggle + 24 Data Contracts + Drift + Conditional Retrain)
     - cron: "0 3 1 * *"
@@ -94,7 +94,7 @@ jobs:
               --dry-run \
               --report-output services/ml-pipeline/models/monitoring/refresh_run_report.json
           elif [[ "${RESOLVED_MODE}" == "external-apis-refresh" ]] || [[ "${HAS_KAGGLE}" != "true" ]]; then
-            echo "Refreshing 4 zero-key Brick 4 sources (Frankfurter ECB, PubChem NIH, HF 10ml, HF Scento) | mode=${RESOLVED_MODE}, kaggle_secrets=${HAS_KAGGLE}."
+            echo "Refreshing 5 zero-key external sources (Frankfurter ECB, Pyrfume GoodScents, PubChem NIH 85 mols, HF 10ml, HF Scento) | mode=${RESOLVED_MODE}, kaggle_secrets=${HAS_KAGGLE}."
             .venv-ml/bin/python services/ml-pipeline/scripts/automated_refresh.py \
               --external-apis-only \
               --report-output services/ml-pipeline/models/monitoring/refresh_run_report.json
@@ -155,7 +155,7 @@ jobs:
         if: success()
         uses: peter-evans/create-pull-request@v7
         with:
-          commit-message: "chore(data): automated scheduled refresh of FX rates & PubChem reference data"
+          commit-message: "chore(data): automated scheduled refresh of FX rates, Pyrfume & PubChem reference data"
           title: "chore(data): automated data refresh & drift evaluation report"
           body-path: /tmp/mirat_refresh_pr_body.md
           branch: chore/automated-data-refresh

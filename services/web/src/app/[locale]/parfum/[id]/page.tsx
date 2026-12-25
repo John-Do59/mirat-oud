@@ -20,6 +20,7 @@ import {
   buildHreflangAlternates,
   buildLocalizedUrl,
   getFamilySlug,
+  safeJsonLd,
   slugifyBrand,
 } from "@/lib/seo";
 
@@ -148,11 +149,11 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(productJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <PerfumeDetailClient
         perfume={perfume}

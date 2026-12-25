@@ -1,62 +1,61 @@
-# Pipeline CI/CD GitHub Actions — Mir'at Oud (مِرْآة العُود)
+# Pipeline CI/CD GitHub Actions & Déploiement Continu SSH — Mir'at Oud (مِرْآة العُود)
 
-Ce document décrit l'intégration et la livraison continues (CI/CD) de **Mir'at Oud** (RNCP 37827 — Blocs 4 & 5).
+Ce document décrit la chaîne complète d'intégration, de sécurité et de **déploiement continu (CI/CD)** de **Mir'at Oud** (`RNCP37827` — Compétences `C12`, `C13`, `C18`, `C19`).
 
 ---
 
-## 1. Architecture des workflows
+## 1. Architecture des 4 workflows GitHub Actions
 
 | Workflow | Fichier | Déclencheurs | Objectif |
 | :--- | :--- | :--- | :--- |
-| **CI Qualité, Sécurité & E2E** | `.github/workflows/ci.yml` | `push` & `pull_request` vers `develop` / `main` | Tests unitaires (`pytest --cov` avec seuil plancher `--cov-fail-under`), `pip-audit`, `npm audit --audit-level=critical`, garde-fou ML/RGPD, build Next.js, **Playwright E2E (Desktop + Mobile)**, validation Docker & monitoring (skip Green IT sur PRs 100 % docs) |
-| **Rafraîchissement Data & ML (C13)** | `.github/workflows/data-refresh.yml` | **Double cron** : hebdomadaire (`0 4 * * 1`, 4 sources externes sans clé) + mensuel (`0 3 1 * *`, Médaillon complet + Drift + retrain) + `workflow_dispatch` | Ré-ingestion automatisée (`ingest_sources.py`), backup/rollback DuckDB, 24 contrats, PSI/KS drift, ré-entraînement conditionnel et **ouverture automatique de PR de livraison** (`peter-evans/create-pull-request`) |
-| **CD Release, Trivy & SSH Deploy** | `.github/workflows/cd-release.yml` | `push` sur `main`, tags `v*.*.*`, `workflow_dispatch` | Validation des variables `NEXT_PUBLIC_*` → **scan bloquant Trivy (CVE `CRITICAL`)** → publication **GHCR** (`sha-*`, semver, `latest`) → **déploiement SSH VPS avec smoke test `/health`** |
-| **Mises à jour sécurité** | `.github/dependabot.yml` | Hebdomadaire | Veille CVE automatique sur `pip` (`catalog-api`, `ml-service`, `ml-pipeline`), `npm` (`web`), `docker` (4 Dockerfiles) et `github-actions` |
+| **CI Qualité, Sécurité & E2E (6 jobs)** | `.github/workflows/ci.yml` | `push` & `pull_request` vers `develop` / `main` | `ruff`, `ci_quality_gate.py`, `pytest --cov` avec seuil plancher (`--cov-fail-under`), `pip-audit`, `npm audit --audit-level=critical`, `tsc --noEmit`, `next build`, **Playwright E2E Desktop & Mobile (`16/16` PASS)**, validation `docker-compose.yml` + `docker-compose.prod.yml` + YAML Traefik/Prometheus/Grafana, build Buildx des 3 images (skip Green IT sur PRs 100 % docs). |
+| **Rafraîchissement Data & ML (`C13`)** | `.github/workflows/data-refresh.yml` | **Double cron** : hebdomadaire (`0 4 * * 1`, 4 sources externes sans clé) + mensuel (`0 3 1 * *`, Médaillon complet + Drift + retrain) + `workflow_dispatch` | Ré-ingestion automatisée (`ingest_sources.py`), backup/rollback DuckDB, 24 contrats Gold, PSI/KS drift, ré-entraînement conditionnel et **ouverture automatique de PR de livraison** (`peter-evans/create-pull-request`). |
+| **CD Release GHCR, Trivy & Auto-Deploy SSH** | `.github/workflows/cd-release.yml` | `push` sur `main`, tags `v*.*.*`, `workflow_dispatch` | Validation des variables `NEXT_PUBLIC_*` → build multi-stage → **scan bloquant Trivy (`aquasecurity/trivy-action@v0.36.0`, CVE `CRITICAL`)** → publication **GHCR** (`:main`, `:sha-*`, semver) → **déploiement automatique SSH sur VPS OVH (`appleboy/ssh-action@v1.2.5`) avec smoke tests FR/EN + rollback automatique + prune 7j**. |
+| **Mises à jour sécurité** | `.github/dependabot.yml` | Hebdomadaire | Veille CVE automatique sur `pip` (3 services), `npm` (`web`), `docker` (4 Dockerfiles) et `github-actions`. |
 
 > **Protection des branches GitHub (`develop` & `main`) :** Branch Protection Rules actives exigeant les **6 checks CI au vert** (`ML Pipeline`, `catalog-api`, `ml-service`, `Web Frontend`, `E2E Playwright`, `Docker & Infra`) et interdisant le `force-push` et la suppression de branche.
 
 ---
 
-## 2. Détail des 4 jobs CI (`.github/workflows/ci.yml`)
+## 2. Architecture des 6 jobs CI (`.github/workflows/ci.yml`)
 
 ```mermaid
 flowchart LR
-    A["ml-pipeline-and-quality-gate\n(ruff + ci_quality_gate.py + pytest)"] --> D["docker-and-infra\n(compose config + monitoring YAML/JSON\n+ Docker Buildx 3 images)"]
-    B["backend-microservices\n(matrix: catalog-api & ml-service\nruff + pytest JWT/metrics/schemas)"] --> D
-    C["web-frontend\n(npm ci + tsc --noEmit + next build)"] --> D
+    A["1. ml-pipeline-and-quality-gate\n(ruff + ci_quality_gate.py + pip-audit + pytest-cov)"] --> F["6. docker-and-infra\n(compose dev/prod + Traefik/monitoring YAML\n+ Docker Buildx 3 images)"]
+    B["2-3. backend-microservices\n(matrix: catalog-api & ml-service\nruff + pip-audit + pytest-cov floor)"] --> F
+    C["4. web-frontend\n(npm ci + npm audit + tsc --noEmit + next build)"] --> E["5. e2e-playwright\n(Desktop + Mobile Chromium\n16/16 parcours critiques FR/EN/SEO)"]
+    C --> F
 ```
-
-### Séparation tests CI (sans binaires lourds) vs tests locaux (avec artefacts ML)
-Les fichiers lourds (`mirat_oud.duckdb`, `*.cbm`, `*.joblib`, `*.npz`) sont volontairement exclus de Git (`.gitignore`) pour garder le dépôt léger et propre :
-- **Sur GitHub Actions (runners éphémères)** : chaque service exécute des tests unitaires 100 % autonomes (JWT HS256/ES256, Prometheus `/metrics`, PSI/KS drift synthétique, contrats de données sur DuckDB temporaire, taxonomie canonique, garde-fous prix e-commerce, hygiène zéro-fuite du re-ranker) **plus** `ci_quality_gate.py`.
-- **En local / runner ML dédié** : `python services/ml-pipeline/scripts/ci_quality_gate.py --with-artifacts` active en plus les **ML Quality Gates** sur les artefacts entraînés (**15/15 PASS**) :
-  - `data_contracts.py` = `PASS` (**24/24 contrats Gold**)
-  - Zéro fuite de données (`overlap_train_vs_external == 0`, `uses_community_votes_as_features == False`)
-  - Reranker v4.1 : `Curated P@1 >= 0.35`, `HitRate@10 >= 0.65`, `NDCG@10 >= 0.45`, latence Stage-2 `<= 20 ms`
-  - CatBoost v3.1 : `Longevity R² >= 0.50`, `Sillage R² >= 0.42`, additivité exacte TreeSHAP `<= 1e-6`
-
-### Garde-fou gouvernance (`ci_quality_gate.py`)
-1. **Intégrité des référentiels** : `notes_taxonomy.json` (`55` concepts, couleurs hex, volatilité `[0,1]`), `pubchem_note_molecules.json` (`55` molécules NIH), `oriental_dupes_ground_truth.csv` (`180` paires uniques), `fx_rates.json` (BCE Frankfurter v2).
-2. **Hygiène Notebooks** : vérifie que les **6 notebooks Jupyter (0 emoji)** ont un format `nbformat >= 4`, **aucune sortie résiduelle** (`outputs == []`), et une syntaxe Python AST valide.
-3. **Conformité Supabase & RGPD** : présence des 4 migrations SQL (`001`..`004`), `supabase/procedures/rgpd_retention_audit.sql`, `ENABLE ROW LEVEL SECURITY`, RPC `delete_my_account()` et `ON DELETE CASCADE`.
-4. **Sécurité anti-fuite de secrets** : scan statique bloquant tout jeton Supabase (`sbp_`, `sb_secret_`), JWT en dur ou clé privée PEM dans `services/`, `infra/` et `supabase/`.
 
 ---
 
-## 3. Vérification locale complète (avant PR)
+## 3. Chaîne de Déploiement Continu SSH en Production (`cd-release.yml`)
+
+Chaque merge `develop → main` déclenche automatiquement :
+
+1. **Validation des variables de build (`validate-release-vars`)** : bloque le build si `NEXT_PUBLIC_SUPABASE_URL` ou `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` est vide.
+2. **Build, Scan Trivy CRITICAL & Push GHCR (`publish-images`)** :
+   - Compile chaque image localement en candidat (`:scan-candidate`) avec smoke-check `import app.main` sur `ml-service`.
+   - Exécute **`aquasecurity/trivy-action@v0.36.0`** (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) **avant** tout push sur `ghcr.io`.
+   - Publie sur `ghcr.io/john-do59/mirat-oud-{catalog-api,ml-service,web}:main` et `:sha-<commit>`.
+3. **Déploiement SSH Automatique sur le VPS OVH (`deploy-production`)** :
+   - Utilise une **clé SSH Ed25519 dédiée au robot CD** (`secrets.DEPLOY_SSH_KEY`, distincte de la clé d'administration personnelle) vers `deploy@159.173.85.65:/opt/mirat-oud`.
+   - **Snapshot pré-déploiement :** sauvegarde le commit Git courant (`PREV_COMMIT`) et tague les images saines actuelles en `:rollback`.
+   - **Sync & Redémarrage :** `git pull --ff-only origin main`, `docker compose -f docker-compose.prod.yml --env-file .env.prod --profile monitoring pull` puis `up -d --remove-orphans` (préserve Prometheus & Grafana sans interruption).
+   - **Smoke Tests automatisés bout-en-bout (25 essais × 3 s) :** vérifie simultanément `127.0.0.1:8001/health`, `127.0.0.1:8002/health`, `https://miratoud.com/api/v1/perfumes/featured`, `https://miratoud.com/` (FR) et `https://miratoud.com/en` (EN).
+   - **Rollback automatique :** si un seul smoke test échoue, capture les logs, restaure `PREV_COMMIT` et les images `:rollback`, redémarre la version saine précédente et fait échouer le job pour alerter l'équipe.
+   - **Hygiène disque NVMe :** `docker image prune -f --filter "until=168h"` supprime les anciennes images inutilisées de plus de 7 jours.
+
+---
+
+## 4. Garde-fous Qualité & Vérification locale avant PR
+
+- **Sur GitHub Actions (runners éphémères, sans binaires lourds) :** `93/93` tests unitaires Python autonomes (`pytest-cov` : `90 %` `ml-service`, `86 %` `catalog-api`), `16/16` tests Playwright E2E Desktop/Mobile, et `11/11` checks `ci_quality_gate.py` (référentiels 55 concepts/PubChem/180 paires, 6 notebooks vidés & syntaxe AST, migrations SQL RLS/RGPD, scan anti-secrets).
+- **En local avec artefacts entraînés (`--with-artifacts`, `15/15` PASS) :** vérifie en plus les 24 Data Contracts Gold, `overlap == 0`, `P@1 >= 0,35`, `NDCG@10 >= 0,45`, `Longevity R² >= 0,50` et additivité exacte TreeSHAP `<= 1e-6`.
 
 ```bash
-# 1. Garde-fou qualité complet (incluant artefacts ML locaux)
 services/ml-pipeline/.venv/bin/python services/ml-pipeline/scripts/ci_quality_gate.py --with-artifacts
-
-# 2. Suites de tests Python
-services/ml-pipeline/.venv/bin/pytest services/ml-pipeline/tests -v
-.venv/bin/pytest services/catalog-api/tests -v
-.venv/bin/pytest services/ml-service/tests -v
-
-# 3. Frontend TypeScript + build standalone
+.venv/bin/pytest services/catalog-api/tests services/ml-service/tests services/ml-pipeline/tests -v
 npm --prefix services/web run typecheck && npm --prefix services/web run build
-
-# 4. Validation Docker Compose (profils default + monitoring + ml)
-docker compose config --quiet && docker compose --profile monitoring config --quiet && docker compose --profile ml config --quiet
+docker compose config --quiet && docker compose -f docker-compose.prod.yml config --quiet
 ```

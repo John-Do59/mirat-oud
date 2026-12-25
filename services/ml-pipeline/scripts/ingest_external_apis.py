@@ -38,10 +38,13 @@ from config import (
     HF_SCENTO_MATERIALS_URL,
     PUBCHEM_MOLECULES_REF_PATH,
     PUBCHEM_PUG_REST_BASE,
+    PYRFUME_GOODSCENTS_BEHAVIOR_URL,
+    PYRFUME_GOODSCENTS_STIMULI_URL,
     RAW_FX_LIVE_DIR,
     RAW_HF_10ML_DIR,
     RAW_HF_SCENTO_DIR,
     RAW_PUBCHEM_DIR,
+    RAW_PYRFUME_DIR,
 )
 
 logging.basicConfig(
@@ -50,9 +53,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger("mirat_oud.ingest_external_apis")
 
-USER_AGENT = "MiratOud-DataPipeline/1.1 (+https://github.com/John-Do59/mirat-oud)"
+USER_AGENT = "MiratOud-DataPipeline/1.2 (+https://github.com/John-Do59/mirat-oud)"
 
-# Verified official PubChem CIDs mapped to each of the 55 canonical olfactory concepts.
+# Verified official PubChem CIDs mapped 1:1 to all 85 canonical olfactory concepts (v3.0).
 CANONICAL_CONCEPT_MOLECULES: dict[str, tuple[int, str]] = {
     "oud": (21675005, "Agarospirol"),
     "amber": (929262, "(+)-Sclareolide"),
@@ -65,22 +68,28 @@ CANONICAL_CONCEPT_MOLECULES: dict[str, tuple[int, str]] = {
     "musk": (7160826, "Muscone"),
     "vanilla": (1183, "Vanillin"),
     "tonka_bean": (323, "Coumarin"),
+    "lactonic_milk": (12810, "delta-Decalactone"),
     "caramel": (21059, "Ethyl Maltol"),
     "praline": (7567850, "Filbertone"),
     "honey": (999, "Phenylacetic Acid"),
+    "cacao_chocolate": (26808, "2,3,5-Trimethylpyrazine"),
     "coffee": (7363, "2-Furfurylthiol"),
     "boozy": (31265, "Ethyl Hexanoate"),
     "sandalwood": (11085337, "Alpha-Santalol"),
     "cedar": (65575, "Cedrol"),
     "vetiver": (167519, "Khusimol"),
     "patchouli": (10955174, "Patchoulol"),
-    "woody_notes": (92292, "Cashmeran"),
+    "guaiac_wood": (227829, "Guaiol"),
+    "cashmere_wood": (92292, "Cashmeran"),
+    "pine_cypress": (93009, "Bornyl Acetate"),
+    "woody_notes": (16220111, "Acetyl Cedrene"),
     "oakmoss": (591773, "Methyl beta-Orcinol Carboxylate"),
     "leather": (74005, "Isobutyl Quinoline"),
     "tobacco": (5366074, "beta-Damascenone"),
     "saffron": (61041, "Safranal"),
     "cinnamon": (637511, "Cinnamaldehyde"),
     "cardamom": (111037, "alpha-Terpinyl Acetate"),
+    "nutmeg": (4276, "Myristicin"),
     "pepper": (5281515, "beta-Caryophyllene"),
     "warm_spices": (3314, "Eugenol"),
     "ginger": (92776, "Zingiberene"),
@@ -88,18 +97,41 @@ CANONICAL_CONCEPT_MOLECULES: dict[str, tuple[int, str]] = {
     "lemon": (22311, "Limonene"),
     "orange_mandarin": (6826, "Methyl N-Methylanthranilate"),
     "grapefruit": (1268142, "Nootkatone"),
+    "geranium": (637566, "Geraniol"),
+    "peony": (6054, "2-Phenylethanol"),
     "rose": (8842, "Citronellol"),
     "jasmine": (102861, "Hedione"),
     "orange_blossom": (8635, "Methyl Anthranilate"),
+    "lily_of_the_valley": (64832, "Bourgeonal"),
+    "tuberose": (7150, "Methyl Benzoate"),
+    "freesia_magnolia": (1549026, "Geranyl Acetate"),
+    "gardenia_tiare": (62341, "Styrallyl Acetate"),
+    "osmanthus_orchid": (12813, "gamma-Decalactone"),
+    "lotus_water_lily": (64805, "Helional"),
     "white_florals": (798, "Indole"),
+    "violet": (5282108, "alpha-Ionone"),
+    "heliotrope": (8438, "Piperonal"),
     "iris": (5371002, "alpha-Irone"),
     "lavender": (6549, "Linalool"),
+    "mint": (16666, "L-Menthol"),
+    "sage": (163263, "Sclareol"),
+    "rosemary_basil": (2537, "Camphor"),
+    "tea": (22310, "Linalool Oxide"),
+    "juniper_galbanum": (6654, "alpha-Pinene"),
     "aromatic_herbs": (2758, "Eucalyptol"),
     "aquatic": (120101, "Calone"),
-    "fruity_orchard": (7714, "gamma-Undecalactone"),
+    "peach_apricot": (7714, "gamma-Undecalactone"),
+    "apple_pear": (24020, "Ethyl 2-methylbutyrate"),
+    "plum": (32052, "beta-Damascone"),
+    "fig": (90787, "Stemone"),
+    "fruity_orchard": (8908, "Hexyl Acetate"),
+    "black_currant": (526195, "4-Methoxy-2-methyl-2-butanethiol"),
+    "cherry": (240, "Benzaldehyde"),
+    "lychee": (27866, "Rose Oxide"),
     "berries": (21648, "Raspberry Ketone"),
-    "tropical_fruit": (31266, "Allyl Hexanoate"),
-    # 10 new concepts expanding taxonomy 45 -> 55
+    "coconut": (7710, "gamma-Nonalactone"),
+    "pineapple": (31266, "Allyl Hexanoate"),
+    "tropical_fruit": (12180, "Methyl Butyrate"),
     "cypriol": (6452086, "(+)-alpha-Cyperone"),
     "green_leaves": (5281167, "cis-3-Hexenol"),
     "spring_florals": (7888, "Hydroxycitronellal"),
@@ -245,24 +277,112 @@ def ingest_frankfurter_fx_rates(
         return fallback_payload
 
 
+def _load_pyrfume_cid_lookup(pyrfume_dir: Path = RAW_PYRFUME_DIR) -> dict[int, dict[str, str]]:
+    """Build PubChem CID -> {cas_number, pyrfume_descriptors} from Pyrfume GoodScents CSVs."""
+    stimuli_file = pyrfume_dir / "stimuli.csv"
+    behavior_file = pyrfume_dir / "behavior.csv"
+    if not (stimuli_file.exists() and behavior_file.exists()):
+        return {}
+
+    desc_by_stim: dict[str, str] = {}
+    with behavior_file.open("r", encoding="utf-8", errors="replace") as fh:
+        for row in csv.DictReader(fh):
+            stim = str(row.get("Stimulus") or "").strip()
+            desc = str(row.get("Descriptors") or "").strip()
+            if stim and desc:
+                desc_by_stim[stim] = desc
+
+    out: dict[int, dict[str, str]] = {}
+    with stimuli_file.open("r", encoding="utf-8", errors="replace") as fh:
+        for row in csv.DictReader(fh):
+            stim = str(row.get("Stimulus") or "").strip()
+            raw_cid = str(row.get("CID") or "").strip()
+            if not raw_cid:
+                continue
+            try:
+                cid = int(float(raw_cid))
+            except ValueError:
+                continue
+            desc = desc_by_stim.get(stim, "")
+            # Prefer entries with olfactory descriptors
+            if cid not in out or (not out[cid]["pyrfume_descriptors"] and desc):
+                out[cid] = {"cas_number": stim, "pyrfume_descriptors": desc}
+    return out
+
+
+def ingest_pyrfume_goodscents(
+    *,
+    stimuli_url: str = PYRFUME_GOODSCENTS_STIMULI_URL,
+    behavior_url: str = PYRFUME_GOODSCENTS_BEHAVIOR_URL,
+    output_dir: Path = RAW_PYRFUME_DIR,
+    offline_fallback: bool = True,
+    fetcher: Callable[[str], bytes] = _http_get_bytes,
+) -> tuple[Path, Path]:
+    """Download Pyrfume Data Archive (GoodScents stimuli.csv & behavior.csv, Nature Sci Data 2024)."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    stimuli_file = output_dir / "stimuli.csv"
+    behavior_file = output_dir / "behavior.csv"
+    fetched_at = datetime.now(timezone.utc).isoformat()
+
+    try:
+        stim_bytes = fetcher(stimuli_url)
+        beh_bytes = fetcher(behavior_url)
+
+        s_rows = list(csv.DictReader(io.StringIO(stim_bytes.decode("utf-8", errors="replace"))))
+        b_rows = list(csv.DictReader(io.StringIO(beh_bytes.decode("utf-8", errors="replace"))))
+        if not s_rows or not {"Stimulus", "CID"}.issubset(set(s_rows[0].keys())):
+            raise ValueError("Unexpected schema in Pyrfume goodscents/stimuli.csv")
+        if not b_rows or not {"Stimulus", "Descriptors"}.issubset(set(b_rows[0].keys())):
+            raise ValueError("Unexpected schema in Pyrfume goodscents/behavior.csv")
+
+        stimuli_file.write_bytes(stim_bytes)
+        behavior_file.write_bytes(beh_bytes)
+        _write_manifest(
+            output_dir,
+            {
+                "source_id": "pyrfume_goodscents",
+                "source_type": "open_science_csv",
+                "dataset_slug": "pyrfume/pyrfume-data (goodscents)",
+                "source_urls": {"stimuli": stimuli_url, "behavior": behavior_url},
+                "license": "MIT / Open Science (Nature Scientific Data 2024)",
+                "fetched_at_utc": fetched_at,
+                "mode": "live",
+                "row_counts": {"stimuli": len(s_rows), "behavior": len(b_rows)},
+                "files": [
+                    {"name": stimuli_file.name, "sha256": _sha256_bytes(stim_bytes), "bytes": len(stim_bytes)},
+                    {"name": behavior_file.name, "sha256": _sha256_bytes(beh_bytes), "bytes": len(beh_bytes)},
+                ],
+            },
+        )
+        logger.info("Ingested Pyrfume GoodScents: %d stimuli + %d behavior rows -> %s", len(s_rows), len(b_rows), output_dir)
+        return stimuli_file, behavior_file
+    except Exception as exc:  # noqa: BLE001
+        if offline_fallback and stimuli_file.exists() and behavior_file.exists():
+            logger.warning("Pyrfume download unavailable (%s); using cached files in %s", exc, output_dir)
+            return stimuli_file, behavior_file
+        raise
+
+
 def ingest_pubchem_molecules(
     *,
     concept_molecules: dict[str, tuple[int, str]] = CANONICAL_CONCEPT_MOLECULES,
     pug_base_url: str = PUBCHEM_PUG_REST_BASE,
     output_dir: Path = RAW_PUBCHEM_DIR,
+    pyrfume_dir: Path = RAW_PYRFUME_DIR,
     reference_path: Path = PUBCHEM_MOLECULES_REF_PATH,
     update_reference: bool = True,
     offline_fallback: bool = True,
     fetcher: Callable[[str], bytes] = _http_get_bytes,
 ) -> dict[str, Any]:
-    """Fetch batched molecular properties (MW, XLogP, TPSA) from PubChem PUG-REST (NIH/NCBI)."""
+    """Fetch batched molecular properties (MW, XLogP, TPSA, InChIKey) from PubChem + Pyrfume CAS/descriptors."""
     output_dir.mkdir(parents=True, exist_ok=True)
     out_file = output_dir / "pubchem_note_molecules.json"
     fetched_at = datetime.now(timezone.utc).isoformat()
+    pyrfume_lookup = _load_pyrfume_cid_lookup(pyrfume_dir)
 
     unique_cids = sorted({cid for cid, _ in concept_molecules.values()})
     cids_csv = ",".join(str(c) for c in unique_cids)
-    url = f"{pug_base_url}/{cids_csv}/property/Title,MolecularFormula,MolecularWeight,XLogP,TPSA/JSON"
+    url = f"{pug_base_url}/{cids_csv}/property/Title,MolecularFormula,MolecularWeight,XLogP,TPSA,InChIKey/JSON"
 
     try:
         raw_bytes = fetcher(url)
@@ -273,6 +393,7 @@ def ingest_pubchem_molecules(
 
         by_cid: dict[int, dict[str, Any]] = {int(p["CID"]): p for p in props if "CID" in p}
         molecules: list[dict[str, Any]] = []
+        pyrfume_matched = 0
         for canonical_id, (cid, mol_name) in concept_molecules.items():
             rec = by_cid.get(cid)
             if not rec:
@@ -282,12 +403,18 @@ def ingest_pubchem_molecules(
                 raise ValueError(f"Out-of-bounds MolecularWeight={mw} for {canonical_id} (CID {cid}).")
             xlogp = float(rec["XLogP"]) if rec.get("XLogP") is not None else None
             tpsa = float(rec["TPSA"]) if rec.get("TPSA") is not None else None
+            pyrf = pyrfume_lookup.get(cid, {})
+            if pyrf.get("pyrfume_descriptors"):
+                pyrfume_matched += 1
             molecules.append(
                 {
                     "canonical_id": canonical_id,
                     "pubchem_cid": cid,
                     "molecule_name": mol_name,
                     "pubchem_title": str(rec.get("Title") or mol_name),
+                    "inchikey": str(rec.get("InChIKey") or ""),
+                    "cas_number": str(pyrf.get("cas_number") or ""),
+                    "pyrfume_descriptors": str(pyrf.get("pyrfume_descriptors") or ""),
                     "molecular_formula": str(rec.get("MolecularFormula") or ""),
                     "molecular_weight": round(mw, 2),
                     "xlogp": round(xlogp, 2) if xlogp is not None else None,
@@ -296,12 +423,13 @@ def ingest_pubchem_molecules(
             )
 
         payload = {
-            "schema_version": "1.0",
-            "source": "PubChem PUG-REST (NIH / National Library of Medicine)",
+            "schema_version": "2.0",
+            "source": "PubChem PUG-REST (NIH / NLM) + Pyrfume Data Archive (GoodScents, Nature Sci Data 2024)",
             "source_url": url,
-            "license": "US Public Domain (NIH / NCBI)",
+            "license": "US Public Domain (NIH / NCBI) & MIT (Pyrfume)",
             "fetched_at_utc": fetched_at,
             "molecule_count": len(molecules),
+            "pyrfume_enriched_count": pyrfume_matched,
             "molecules": molecules,
         }
         payload_bytes = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
@@ -457,7 +585,7 @@ def ingest_all_external_sources(
     update_reference: bool = True,
 ) -> dict[str, Any]:
     """Run all or selected Brick 4 external REST API & Hugging Face connectors."""
-    selected = sources or ["frankfurter", "pubchem", "hf_10ml", "hf_scento"]
+    selected = sources or ["frankfurter", "pyrfume", "pubchem", "hf_10ml", "hf_scento"]
     summary: dict[str, Any] = {}
     for src in selected:
         if src == "frankfurter":
@@ -466,12 +594,18 @@ def ingest_all_external_sources(
                 offline_fallback=offline_fallback,
             )
             summary["frankfurter"] = {"updated_at": res.get("updated_at"), "currencies": sorted(res.get("rates_to_eur", {}).keys())}
+        elif src == "pyrfume":
+            sp, bp = ingest_pyrfume_goodscents(offline_fallback=offline_fallback)
+            summary["pyrfume"] = {"stimuli_path": str(sp), "behavior_path": str(bp)}
         elif src == "pubchem":
             res = ingest_pubchem_molecules(
                 update_reference=update_reference,
                 offline_fallback=offline_fallback,
             )
-            summary["pubchem"] = {"molecule_count": res.get("molecule_count", 0)}
+            summary["pubchem"] = {
+                "molecule_count": res.get("molecule_count", 0),
+                "pyrfume_enriched_count": res.get("pyrfume_enriched_count", 0),
+            }
         elif src == "hf_10ml":
             path = ingest_hf_10ml_dupe_prices(offline_fallback=offline_fallback)
             summary["hf_10ml"] = {"path": str(path)}
@@ -490,8 +624,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--sources",
         nargs="+",
-        choices=["frankfurter", "pubchem", "hf_10ml", "hf_scento"],
-        default=["frankfurter", "pubchem", "hf_10ml", "hf_scento"],
+        choices=["frankfurter", "pyrfume", "pubchem", "hf_10ml", "hf_scento"],
+        default=["frankfurter", "pyrfume", "pubchem", "hf_10ml", "hf_scento"],
     )
     parser.add_argument("--no-offline-fallback", action="store_true")
     parser.add_argument("--no-update-reference", action="store_true")

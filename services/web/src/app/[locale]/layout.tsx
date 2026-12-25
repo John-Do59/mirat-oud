@@ -7,7 +7,7 @@ import "../globals.css";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { LiquidGlassNavbar } from "@/components/branding/LiquidGlassNavbar";
-import { SITE_URL, buildHreflangAlternates, buildLocalizedUrl } from "@/lib/seo";
+import { SITE_URL, buildHreflangAlternates, buildLocalizedUrl, safeJsonLd } from "@/lib/seo";
 
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&display=swap";
@@ -158,7 +158,7 @@ export default async function LocaleLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteJsonLd) }}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

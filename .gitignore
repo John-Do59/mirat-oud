@@ -82,3 +82,7 @@ supabase/.branches/
 docs/social/linkedin-v2/
 docs/social/instagram-v2/
 docs/social/screenshots/
+
+# Local RNCP6 Certification Report PDF/HTML & Unreferenced Draft Image Exports
+docs/rapport-rncp6/
+docs/assets/Gemini_Generated_Image_*.jpeg

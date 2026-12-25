@@ -24,6 +24,7 @@ from ingest_external_apis import (  # noqa: E402
     ingest_hf_10ml_dupe_prices,
     ingest_hf_scento_metadata,
     ingest_pubchem_molecules,
+    ingest_pyrfume_goodscents,
 )
 from price_matcher import match_10ml_retail_prices  # noqa: E402
 from taxonomy import load_taxonomy  # noqa: E402
@@ -95,27 +96,49 @@ class TestPubChemRestConnector:
 
         out_dir = tmp_path / "pubchem"
         ref_path = tmp_path / "pubchem_ref.json"
+        pyrfume_dir = tmp_path / "pyrfume"
+        stim_csv = b"Stimulus,TGSC ID,CID,Concentration %,Solvent\n138-86-3,1001,22311,100.0,\n"
+        beh_csv = b"Stimulus,Descriptors\n138-86-3,citrus;lemon;orange;fresh\n"
+        sp, bp = ingest_pyrfume_goodscents(
+            output_dir=pyrfume_dir,
+            offline_fallback=False,
+            fetcher=lambda u: stim_csv if "stimuli" in u else beh_csv,
+        )
+        assert sp.exists() and bp.exists()
+        assert (pyrfume_dir / "manifest.json").exists()
+
         res = ingest_pubchem_molecules(
             concept_molecules=subset,
             output_dir=out_dir,
+            pyrfume_dir=pyrfume_dir,
             reference_path=ref_path,
             update_reference=True,
             offline_fallback=False,
             fetcher=lambda _url: mock_payload,
         )
         assert res["molecule_count"] == 2
+        assert res["pyrfume_enriched_count"] == 1
         by_id = {m["canonical_id"]: m for m in res["molecules"]}
         assert by_id["oud"]["molecular_weight"] > by_id["lemon"]["molecular_weight"]
+        assert by_id["lemon"]["cas_number"] == "138-86-3"
+        assert "citrus" in by_id["lemon"]["pyrfume_descriptors"]
         assert (out_dir / "manifest.json").exists()
 
-    def test_committed_pubchem_snapshot_matches_all_55_taxonomy_concepts(self) -> None:
+    def test_committed_pubchem_snapshot_matches_all_85_taxonomy_concepts(self) -> None:
         tax = load_taxonomy(NOTES_TAXONOMY_PATH)
-        assert len(tax.by_id) == 55
+        assert len(tax.by_id) == 85
         assert set(tax.by_id.keys()) == set(CANONICAL_CONCEPT_MOLECULES.keys())
         assert PUBCHEM_MOLECULES_REF_PATH.exists()
 
         mol_map = load_pubchem_molecules_map(PUBCHEM_MOLECULES_REF_PATH)
         assert set(mol_map.keys()) == set(tax.by_id.keys())
+
+        # Verify Pyrfume enrichment & standardized InChIKeys in committed snapshot
+        raw_snap = json.loads(PUBCHEM_MOLECULES_REF_PATH.read_text(encoding="utf-8"))
+        mols = raw_snap.get("molecules", [])
+        assert len(mols) == 85
+        assert all(bool(m.get("inchikey")) for m in mols)
+        assert sum(1 for m in mols if m.get("pyrfume_descriptors")) >= 65
 
         # Weighted physicochemical aggregation: heavy base (oud + sandalwood) > light citrus (lemon + bergamot)
         mw_heavy, xlp_heavy, _ = compute_weighted_physicochemical_props({"oud": 0.5, "sandalwood": 0.5}, mol_map)
@@ -183,8 +206,9 @@ class TestHuggingFaceOpenDataConnectors:
         assert manifest["license"] == "CC BY 4.0"
         assert manifest["row_counts"] == {"houses": 1, "materials": 1}
 
-    def test_new_55_concepts_and_typo_fixes_resolve_correctly(self) -> None:
+    def test_new_85_concepts_and_typo_fixes_resolve_correctly(self) -> None:
         tax = load_taxonomy(NOTES_TAXONOMY_PATH)
+        # v2 typo fixes & 55-concept checks
         assert tax.resolve("Sandalowood").canonical_id == "sandalwood"
         assert tax.resolve("Vetyver").canonical_id == "vetiver"
         assert tax.resolve("Vanila").canonical_id == "vanilla"
@@ -199,3 +223,20 @@ class TestHuggingFaceOpenDataConnectors:
         assert tax.resolve("Hay").canonical_id == "hay_dried_herbs"
         assert tax.resolve("Earthy Notes").canonical_id == "earthy_mineral"
         assert tax.resolve("cannabis").canonical_id == "cannabis_resinous"
+        # v3 splits (55 -> 85) & real catalog typo fixes
+        assert tax.resolve("Cardamon").canonical_id == "cardamom"
+        assert tax.resolve("Cinammon").canonical_id == "cinnamon"
+        assert tax.resolve("Gaiac Wood").canonical_id == "guaiac_wood"
+        assert tax.resolve("Hiacynth").canonical_id == "spring_florals"
+        assert tax.resolve("Ambrofix™").canonical_id == "ambergris"
+        assert tax.resolve("Tuberose").canonical_id == "tuberose"
+        assert tax.resolve("Lily-of-the-Valley").canonical_id == "lily_of_the_valley"
+        assert tax.resolve("Black Currant").canonical_id == "black_currant"
+        assert tax.resolve("Coconut").canonical_id == "coconut"
+        assert tax.resolve("Pineapple").canonical_id == "pineapple"
+        assert tax.resolve("Cashmeran").canonical_id == "cashmere_wood"
+        assert tax.resolve("Nutmeg").canonical_id == "nutmeg"
+        assert tax.resolve("Whipped Cream").canonical_id == "lactonic_milk"
+        assert tax.resolve("Dark Chocolate").canonical_id == "cacao_chocolate"
+        assert tax.resolve("Pelargonium").canonical_id == "geranium"
+        assert tax.resolve("Marshamallow").canonical_id == "caramel"

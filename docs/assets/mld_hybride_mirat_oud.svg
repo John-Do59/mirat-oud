@@ -1,0 +1,148 @@
+<svg viewBox="0 0 1000 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Modèle Logique de Données Hybride Supabase OLTP 4 tables et DuckDB Gold OLAP 8 tables">
+  <defs>
+    <marker id="mldGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803D"/>
+    </marker>
+    <marker id="mldGold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <rect x="4" y="4" width="992" height="422" rx="12" fill="#FDFBF7" stroke="#E5D9C3" stroke-width="1.5"/>
+  <text x="500" y="28" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#1E1A15">Modèle Logique Hybride (MLD v1.2) — Supabase OLTP (4 tables / 16 RLS) ↔ DuckDB Gold OLAP (8 tables / 4 vues)</text>
+
+  <!-- LEFT: OLTP SUPABASE -->
+  <rect x="16" y="42" width="452" height="370" rx="8" fill="#F0FDF4" stroke="#15803D" stroke-width="1.4"/>
+  <text x="242" y="60" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.8" font-weight="700" fill="#166534">DOMAINE OLTP — SUPABASE POSTGRESQL (eu-west-3 • Migrations 001..004)</text>
+
+  <!-- profiles -->
+  <rect x="28" y="72" width="200" height="94" rx="6" fill="#FFFFFF" stroke="#16A34A"/>
+  <rect x="28" y="72" width="200" height="21" rx="6" fill="#15803D"/>
+  <text x="128" y="86" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#FFFFFF">auth.users → public.profiles</text>
+  <text x="36" y="107" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">PK/FK id (uuid, ON DELETE CASCADE)</text>
+  <text x="36" y="121" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">UK username (2..32) • display_name</text>
+  <text x="36" y="135" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">favorite_family (CHECK 5) • notes[]</text>
+  <text x="36" y="149" font-family="Helvetica, Arial, sans-serif" font-size="8.1" font-weight="700" fill="#166534">consent_accepted_at / version (003)</text>
+
+  <!-- saved_perfumes -->
+  <rect x="246" y="72" width="210" height="94" rx="6" fill="#FFFFFF" stroke="#16A34A"/>
+  <rect x="246" y="72" width="210" height="21" rx="6" fill="#15803D"/>
+  <text x="351" y="86" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#FFFFFF">public.saved_perfumes</text>
+  <text x="254" y="107" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">PK id • FK user_id (CASCADE)</text>
+  <text x="254" y="121" font-family="Helvetica, Arial, sans-serif" font-size="8.1" font-weight="700" fill="#B45309">UK (user_id, perfume_id)</text>
+  <text x="254" y="135" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">collection_status (4) • rating (1..5)</text>
+  <text x="254" y="149" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#4B5563">IDX (user_id, created_at DESC)</text>
+
+  <!-- saved_dupes -->
+  <rect x="246" y="180" width="210" height="104" rx="6" fill="#FFFFFF" stroke="#16A34A"/>
+  <rect x="246" y="180" width="210" height="21" rx="6" fill="#15803D"/>
+  <text x="351" y="194" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#FFFFFF">public.saved_dupes (001 + 002)</text>
+  <text x="254" y="215" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">PK id • FK user_id (CASCADE)</text>
+  <text x="254" y="229" font-family="Helvetica, Arial, sans-serif" font-size="8.1" font-weight="700" fill="#B45309">ref_perfume_id &amp; dupe_perfume_id</text>
+  <text x="254" y="243" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">similarity_score (0..1) • shared_notes</text>
+  <text x="254" y="257" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">estimated_savings_eur • price_ratio</text>
+  <text x="254" y="271" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#4B5563">UK (user_id, ref_id, dupe_id)</text>
+
+  <!-- saved_predictions -->
+  <rect x="28" y="180" width="200" height="104" rx="6" fill="#FFFFFF" stroke="#16A34A"/>
+  <rect x="28" y="180" width="200" height="21" rx="6" fill="#15803D"/>
+  <text x="128" y="194" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#FFFFFF">public.saved_predictions (004)</text>
+  <text x="36" y="215" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">PK id • FK user_id (auth.users CASCADE)</text>
+  <text x="36" y="229" font-family="Helvetica, Arial, sans-serif" font-size="8.1" font-weight="700" fill="#166534">UK (user_id, formula_hash)</text>
+  <text x="36" y="243" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">formula_label (Studio ou layering:*)</text>
+  <text x="36" y="257" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#1F2937">longevity (1..5) • sillage (1..4) • season</text>
+  <text x="36" y="271" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#4B5563">top/mid/base_notes[] • accords (jsonb)</text>
+
+  <!-- Security summary OLTP -->
+  <rect x="28" y="298" width="428" height="102" rx="6" fill="#DCFCE7" stroke="#15803D"/>
+  <text x="242" y="317" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#14532D">Sécurité SQL, Triggers &amp; Conformité RGPD (Migrations 001 → 004)</text>
+  <text x="40" y="335" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#14532D">• 16 policies RLS : USING ((select auth.uid()) = user_id) • REVOKE ALL FROM anon</text>
+  <text x="40" y="351" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#14532D">• Schéma private : handle_new_user() + set_updated_at() (non exposés PostgREST)</text>
+  <text x="40" y="367" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#14532D">• RPC public.delete_my_account() SECURITY DEFINER (Art. 17 ON DELETE CASCADE)</text>
+  <text x="40" y="383" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#14532D">• 5 procédures périodiques de tri/purge (supabase/procedures/rgpd_retention_audit.sql)</text>
+
+  <line x1="228" y1="114" x2="244" y2="114" stroke="#15803D" stroke-width="1.4" marker-end="url(#mldGreen)"/>
+  <line x1="128" y1="166" x2="128" y2="178" stroke="#15803D" stroke-width="1.4" marker-end="url(#mldGreen)"/>
+  <path d="M 228 140 L 237 140 L 237 224 L 244 224" stroke="#15803D" stroke-width="1.4" fill="none" marker-end="url(#mldGreen)"/>
+
+  <!-- BARRIER -->
+  <line x1="490" y1="46" x2="490" y2="408" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <rect x="462" y="196" width="56" height="32" rx="5" fill="#FEF2F2" stroke="#DC2626"/>
+  <text x="490" y="210" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.8" font-weight="700" fill="#991B1B">0 % PII</text>
+  <text x="490" y="222" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.2" fill="#991B1B">Réf. logique</text>
+
+  <!-- RIGHT: OLAP DUCKDB GOLD -->
+  <rect x="514" y="42" width="470" height="370" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="1.4"/>
+  <text x="749" y="60" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.8" font-weight="700" fill="#78350F">DOMAINE OLAP — DUCKDB GOLD (mirat_oud.duckdb • 140,26 Mo • :ro • 0 PII)</text>
+
+  <!-- catalog_perfumes -->
+  <rect x="526" y="72" width="214" height="114" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <rect x="526" y="72" width="214" height="20" rx="6" fill="#B45309"/>
+  <text x="633" y="86" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.8" font-weight="700" fill="#FFFFFF">1. gold.catalog_perfumes (140 237)</text>
+  <text x="534" y="106" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#78350F">PK perfume_id • IDX brand/family/oriental</text>
+  <text x="534" y="120" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">name • brand • concentration • year</text>
+  <text x="534" y="134" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">is_oriental_house (7 887) • family (5)</text>
+  <text x="534" y="148" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">notes_json • canonical_note_ids (85c)</text>
+  <text x="534" y="162" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">longevity • sillage • seasons • day/night</text>
+  <text x="534" y="176" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#0F766E">price_per_100ml_eur (683 vérifiés)</text>
+
+  <!-- similarity_corpus -->
+  <rect x="756" y="72" width="216" height="54" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <rect x="756" y="72" width="216" height="19" rx="6" fill="#92400E"/>
+  <text x="864" y="85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#FFFFFF">2. gold.similarity_corpus (137 682)</text>
+  <text x="764" y="103" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#1F2937">PK perfume_id • 7 743 candidats orientaux</text>
+  <text x="764" y="117" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#1F2937">canonical_*_json (85c) • accords_json</text>
+
+  <!-- ml_performance_dataset -->
+  <rect x="756" y="132" width="216" height="54" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <rect x="756" y="132" width="216" height="19" rx="6" fill="#92400E"/>
+  <text x="864" y="145" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#FFFFFF">3. gold.ml_performance (78 286)</text>
+  <text x="764" y="163" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#1F2937">PK perfume_id • cibles valides (0 vote exclu)</text>
+  <text x="764" y="177" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#1F2937">longevity • sillage • 4 saisons • night_pct</text>
+
+  <!-- notes_catalog -->
+  <rect x="526" y="198" width="214" height="94" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <rect x="526" y="198" width="214" height="19" rx="6" fill="#92400E"/>
+  <text x="633" y="211" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.6" font-weight="700" fill="#FFFFFF">4. gold.notes_catalog (2 584)</text>
+  <text x="534" y="230" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">PK note_name • UK note_slug</text>
+  <text x="534" y="244" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">FK canonical_id (85 • couv. 99,10 %)</text>
+  <text x="534" y="258" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">label_fr • volatility [0..1] • orb_hex</text>
+  <text x="534" y="272" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">material_origin Scento (1 009 notes)</text>
+  <text x="534" y="286" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#78350F">1 643 notes distinctes mappées</text>
+
+  <!-- note_molecules -->
+  <rect x="756" y="198" width="216" height="94" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4"/>
+  <rect x="756" y="198" width="216" height="19" rx="6" fill="#0F766E"/>
+  <text x="864" y="211" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#FFFFFF">5. gold.note_molecules (85)</text>
+  <text x="764" y="230" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#115E59">PK canonical_id • pubchem_cid</text>
+  <text x="764" y="244" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">inchikey (85/85) • molecular_formula</text>
+  <text x="764" y="258" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">molecular_weight • xlogp • tpsa</text>
+  <text x="764" y="272" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">cas_number • pyrfume_descriptors</text>
+  <text x="764" y="286" font-family="Helvetica, Arial, sans-serif" font-size="7.9" font-weight="700" fill="#0F766E">PubChem NIH + 75/85 Pyrfume</text>
+
+  <!-- houses_metadata -->
+  <rect x="526" y="304" width="214" height="96" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <rect x="526" y="304" width="214" height="19" rx="6" fill="#92400E"/>
+  <text x="633" y="317" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.6" font-weight="700" fill="#FFFFFF">6. gold.houses_metadata (160)</text>
+  <text x="534" y="336" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#78350F">PK brand_normalized (IDX)</text>
+  <text x="534" y="350" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">country • founded_year • house_type</text>
+  <text x="534" y="364" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">description éditoriale (Scento CC BY 4.0)</text>
+  <text x="534" y="378" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#78350F">Exposé via /api/v1/houses/metadata</text>
+  <text x="534" y="392" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#4B5563">16 maisons du Golfe enrichies</text>
+
+  <!-- GT + 4 Views -->
+  <rect x="756" y="304" width="216" height="96" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <rect x="756" y="304" width="216" height="19" rx="6" fill="#92400E"/>
+  <text x="864" y="317" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#FFFFFF">7-8. Tables GT &amp; 4 Vues SQL</text>
+  <text x="764" y="336" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">• 7. dupe_curated_gt (180 paires)</text>
+  <text x="764" y="350" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#1F2937">• 8. dupe_eval_gt (9 562 paires)</text>
+  <text x="764" y="364" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#78350F">• v_best_value_dupes (33 paires EUR)</text>
+  <text x="764" y="378" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#78350F">• v_oriental_houses_summary (71)</text>
+  <text x="764" y="392" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#78350F">• v_family_season_profile (5) • v_top_dupes</text>
+
+  <!-- Links -->
+  <line x1="456" y1="118" x2="524" y2="112" stroke="#B45309" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#mldGold)"/>
+  <line x1="740" y1="98" x2="754" y2="98" stroke="#B45309" stroke-width="1.3" marker-end="url(#mldGold)"/>
+  <line x1="740" y1="158" x2="754" y2="158" stroke="#B45309" stroke-width="1.3" marker-end="url(#mldGold)"/>
+  <line x1="740" y1="244" x2="754" y2="244" stroke="#0F766E" stroke-width="1.3" marker-end="url(#mldGold)"/>
+</svg>
