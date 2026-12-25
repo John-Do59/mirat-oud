@@ -860,6 +860,13 @@ def train_and_benchmark_reranker(
         model_file = "reranker_model.joblib"
         joblib.dump(champ_model, out_dir / model_file, compress=3)
 
+    # Remove stale alternate champion model files from earlier runs (prevents orphan artifacts)
+    for alt_file in ("reranker_model.cbm", "reranker_model.txt", "reranker_model.joblib"):
+        if alt_file != model_file:
+            stale_path = out_dir / alt_file
+            if stale_path.exists():
+                stale_path.unlink()
+
     store_meta = {
         "model_version": "v4_two_stage_ltr",
         "trained_at_utc": datetime.now(timezone.utc).isoformat(),

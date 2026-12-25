@@ -13,8 +13,17 @@ Ce document présente l'intégralité de la démarche scientifique Machine Learn
 | **Moteur 2 — Prédiction Tenue, Sillage & Saisonnalité (v3.2)** | **3 modèles CatBoost** (**`529` features** dont **`85` concepts** + 3 descripteurs physico-chimiques **PubChem NIH + Pyrfume**) + **Exact TreeSHAP natif** | `longevity_catboost.cbm`, `sillage_catboost.cbm`, `seasonality_catboost.cbm` | Tenue **`R² = 0,5398`** (`Spearman = 0,7424`, `60,73 %` du Noise Ceiling) • Sillage **`R² = 0,4572`** (`Spearman = 0,6878`, `53,61 %`) • Saison Top-1 **`58,58 %`** / **Top-2 `87,37 %`** • Jour/Nuit **`82,42 %`** • SHAP additivity **`0.0`** | `< 15 ms` (avec TreeSHAP exact) |
 | **Moteur 3 — Simulateur de Layering Oriental (v1.2)** | **Modèle Statistique Non-Supervisé `Smoothed_NPMI`** (**`85` concepts** × `65` accords, `41 238` formules Gold) + **Simulation Contrefactuelle CatBoost + Exact TreeSHAP** | `models/layering_v1/affinity_matrix.json` *(JSON pur, 0 pickle, 0 scikit-learn)* + modèles CatBoost v3.2 | Split-Perfume Zero-Leakage (`9 000` paires) : **`ROC-AUC = 0,6971`** *(+3,24 pts vs v2)*, **`PR-AUC = 0,2981`** (**+78,8 %** vs hasard), **`Top-1 = 35,87 %`** (**2,15× hasard**), **`NDCG@5 = 0,6709`** | `2,07 µs/paire` (NPMI) • `< 20 ms` (Simulation + SHAP) • `< 90 ms` (Scan orientaux/attars) |
 
-### Arbitrage MLflow v2 (`55` concepts) → v3 (`85` concepts + Pyrfume)
-Voir le détail complet, les tests d'hypothèses (`H1–H5`) et les graphiques comparatifs dans le **Notebook `07_taxonomy_v3_pyrfume_data_audit_and_ml_arbitration.ipynb`** : le passage de `55` → `85` concepts (`99,10 %` couverture) fait progresser le **Layering (`+3,24 pts` ROC-AUC → `0,6971`)**, fait émerger **`CatBoost_PairLogit_FullHybrid`** comme nouveau champion Re-ranker (`2,2×` plus rapide à **`0,83 ms`**, `Hit@20 = 70,07 %`, `NDCG@10 = 0,5087`), améliore le **Sillage** et la **Saison Top-2 (`87,37 %`)**, et renforce la cohérence physico-chimique PubChem (`r = -0,3773 → -0,4019`, monotonie stricte **Fond `208,6` > Cœur `167,8` > Tête `157,1 g/mol`**).
+### Évolution complète : Modèles v1 (première version) → v2 (`55` concepts) → v3 `@champion` (`85` concepts)
+
+![Infographie Pipeline de Données Médaillon v3 et Évolution ML — Mir'at Oud](./assets/infographie_pipeline_data_ml.svg)
+
+| Moteur IA | **v1 — Première version (Baseline)** | **v2 — 4 Briques (`55` concepts)** | **v3 — `@champion` Actuel (`85` concepts + Pyrfume, MLflow `v4`)** | Pourquoi ce champion l'emporte |
+| :--- | :--- | :--- | :--- | :--- |
+| **Moteur 1 — Dupes Orientaux** | Stage-1 Cosinus notes brutes sans taxonomie (`Curated NDCG@10 = 0,2861`, `P@1 ≈ 17 %`) | Two-Stage v4.1 : `LightGBM_LambdaRank_FullHybrid` (`reranker_model.txt`, `P@1 = 41,61 %`, `Hit@10 = 67,15 %`, `Hit@20 = 67,88 %`, `NDCG@10 = 0,5068`, `1,83 ms`) | Two-Stage v4.2 : **`CatBoost_PairLogit_FullHybrid`** (`reranker_model.cbm`, `P@1 = 41,61 %` **`×2,11`**, **`Hit@5 = 64,23 %`**, **`Hit@10 = 67,88 %`**, **`Hit@20 = 70,07 %`**, **`NDCG@10 = 0,5087`**, Internal `0,3591`, **`0,83 ms`**) | Détrône LightGBM sur tous les indicateurs de rappel/ranking (`overlap = 0`) tout en étant **`2,2×` plus rapide** (natif C++, 0 pickle, 0 `sklearn`). |
+| **Moteur 2 — Performance & Saison** | Dummy (`R² = 0,000`) → Ridge (`R² = 0,4847`) → CatBoost v2 `486f` sans PubChem (`Saison Top-2 = 86,92 %`) | CatBoost v3.1 `499f` + PubChem `55` ($r = -0,3773$) : Tenue `R² = 0,5412`, Sillage `0,4568`, Saison Top-2 `86,89 %`, Jour/Nuit `82,37 %` | **CatBoost v3.2 `529f` + PubChem/Pyrfume `85`** ($r = -0,4019$, monotonie parfaite) : Tenue **`R² = 0,5398`** (`60,73 %` Noise Ceiling, `Spearman = 0,7424`), **Sillage `R² = 0,4572`**, **Saison Top-2 `87,37 %`**, **Jour/Nuit `82,42 %`**, TreeSHAP `0.0` | Capture plus de signal en sillage et saisonnalité avec une validation physico-chimique plus forte et une parité Training-Serving exacte (`max_diff = 0.0`). |
+| **Moteur 3 — Layering Oriental** | Hasard (`AUC = 0,500`, `Top-1 = 16,7 %`) → Baseline `Jaccard` (`AUC = 0,5529`, `Top-1 = 21,47 %`) | `Smoothed_NPMI` v1.1 (`55` concepts) : `ROC-AUC = 0,6647`, `PR-AUC = 0,2756` (`+65,3 %`), `Top-1 = 33,40 %` (`2,0×`), `NDCG@5 = 0,6501` | **`Smoothed_NPMI` v1.2 (`85` concepts)** : **`ROC-AUC = 0,6971` (`+3,24 pts`)**, **`PR-AUC = 0,2981` (`+78,8 %`)**, **`Top-1 = 35,87 %` (`2,15×` hasard)**, **`NDCG@5 = 0,6709`**, `2,07 µs/paire` + contrefactuel CatBoost `529f` | La séparation des 30 grands concepts (`≥ 2 000` occurrences) affine drastiquement les synergies réelles sans diluer le support statistique (`min = 673`). |
+
+Voir le détail complet, les tests d'hypothèses (`H1–H5`) et les graphiques comparatifs dans le **Notebook `07_taxonomy_v3_pyrfume_data_audit_and_ml_arbitration.ipynb`**.
 
 ---
 
@@ -53,16 +62,17 @@ La crédibilité professionnelle du projet repose sur des garde-fous stricts vé
      - *Cohérence métier & temporelle (7)* : même famille, même sous-famille, compatibilité genre, même concentration, écart de volatilité, écart d'années, `cand_released_after_ref` *(un dupe sort quasi-systématiquement après l'original !)*.
      - *Priors catalogue (2)* : `cand_log_popularity`, `cand_rating_score`.
    - **Benchmark de 7 modèles LTR** (LightGBM LambdaRank, CatBoost PairLogit, LogisticRegression, ablations sans priors).
-   - **Champion retenu : `LightGBM_LambdaRank_FullHybrid`** (exporté en Booster texte natif `reranker_model.txt`, zéro `scikit-learn`, zéro `pickle`, `1,83 ms`) :
+   - **Champion retenu (v4.2, `85` concepts — Notebook `07`) : `CatBoost_PairLogit_FullHybrid`** (exporté en binaire natif C++ `reranker_model.cbm`, zéro `scikit-learn`, zéro `pickle`, **`0,83 ms`**, soit **`2,2×` plus rapide** que LightGBM `1,83 ms`) :
 
-| Benchmark | Métrique | Stage-1 v3.1 | Stage-2 v4.1 (Champion) | Gain |
+| Benchmark | Métrique | Stage-1 v3.2 | Stage-2 v4.2 (Champion) | Gain |
 | :--- | :--- | :---: | :---: | :---: |
-| Test Interne Hold-Out (`509` refs) | `NDCG@10` | `0,2575` | **`0,3530`** | **+37,1 %** |
-| Test Interne Hold-Out (`509` refs) | `Precision@1` | `21,41 %` | **`32,22 %`** | **+50,5 %** |
-| Test Interne Hold-Out (`509` refs) | `HitRate@10` | `41,74 %` | **`51,08 %`** | **+9,3 pts** |
-| **Zero-Touch Curated (`137` refs)** | **`Precision@1`** | `20,44 %` | **`41,61 %`** | **`×2,04` (+21,2 pts)** |
-| **Zero-Touch Curated (`137` refs)** | **`HitRate@10`** | `57,66 %` | **`67,15 %`** | **+9,5 pts** |
-| **Zero-Touch Curated (`137` refs)** | **`Graded NDCG@10`** | `0,3336` | **`0,5068`** | **+51,9 %** |
+| Test Interne Hold-Out (`509` refs) | `NDCG@10` | `0,2623` | **`0,3591`** | **+36,9 %** |
+| Test Interne Hold-Out (`509` refs) | `Precision@1` | `22,40 %` | **`32,42 %`** | **+44,7 %** |
+| Test Interne Hold-Out (`509` refs) | `HitRate@10` | `42,44 %` | **`52,26 %`** | **+9,8 pts** |
+| **Zero-Touch Curated (`137` refs)** | **`Precision@1`** | `19,71 %` | **`41,61 %`** | **`×2,11` (+21,9 pts)** |
+| **Zero-Touch Curated (`137` refs)** | **`HitRate@10`** | `54,74 %` | **`67,88 %`** | **+13,1 pts** |
+| **Zero-Touch Curated (`137` refs)** | **`HitRate@20`** | `61,31 %` | **`70,07 %`** | **+8,8 pts** |
+| **Zero-Touch Curated (`137` refs)** | **`Graded NDCG@10`** | `0,3219` | **`0,5087`** | **+58,0 %** |
 | **Zero-Touch Curated (`137` refs)** | **`MRR@20`** | `0,3058` | **`0,5067`** | **+65,7 %** |
 
 ---

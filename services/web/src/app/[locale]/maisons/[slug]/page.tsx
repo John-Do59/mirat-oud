@@ -30,6 +30,7 @@ import {
   extractTopAccordsFr,
   formatLongevityFr,
   getFamilySlug,
+  safeJsonLd,
   slugifyBrand,
   unslugifyBrand,
 } from "@/lib/seo";
@@ -326,11 +327,11 @@ export default async function MaisonDetailPage({ params, searchParams }: MaisonP
     <div className="relative">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }}
       />
 
       <AmbientOrbs family={data.dominantFamily} />

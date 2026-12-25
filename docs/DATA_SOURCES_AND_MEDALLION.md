@@ -34,7 +34,17 @@ Le pipeline combine **4 briques complémentaires** couvrant **4 natures techniqu
 
 ---
 
-## 2. Flux d'Architecture Médaillon (`Raw → Bronze → Silver → Gold`)
+## 2. Flux d'Architecture Médaillon & Trajectoire d'Enrichissement (`v1 → v2 → v3`)
+
+![Infographie Pipeline de Données Médaillon v3 et Évolution ML — Mir'at Oud](./assets/infographie_pipeline_data_ml.svg)
+
+### Le « Pourquoi du Comment » : pourquoi 3 vagues d'enrichissement et pourquoi le palier `85` concepts ?
+
+| Vague Data | Sources & Taxonomie | Problème concret résolu (*Pourquoi*) | Transformation appliquée (*Comment*) | Impact mesuré |
+| :--- | :--- | :--- | :--- | :--- |
+| **v1 (Socle initial)** | 1 source Kaggle (`ledecanteur`, `140 228` fiches), notes brutes | Données brutes inexploitables en l'état : `26 777` tenues `0.0` (0 vote), `0` prix, `0` chimie, variantes fragmentées (`Vanilla`, `Bourbon Vanilla`, `Vanila`). | Typage Bronze Parquet, conversion `0.0 → NaN`, retrait des URLs images tierces (PI). | Socle propre mais rappel dupes limité (`NDCG@10 = 0,286`). |
+| **v2 (4 Briques — `55` concepts)** | + `olgagmiufana1` (gap-fill), eBay 2024 + HF `10ml`, `Frankfurter v2`, `PubChem NIH (55)`, HF `scento (160)`, `180` paires curatées | Manque d'accords/prix/métadonnées maisons et impossibilité de prouver physiquement la volatilité des notes. | Fusion `69 919` doublons, `55` concepts (`97,30 %`), filtres prix IQR (`680` prix), PubChem batch (`MW`, `XLogP`, `TPSA`). | `P@1` dupes `×2` (`41,61 %`), PubChem $r = -0,3773$, `33` paires EUR vérifiées. |
+| **v3 (« Juste Milieu » — `85` concepts + Pyrfume)** | + **Pyrfume GoodScents (*Nature 2024*)** (`4 626` stimuli/behavior) + **PubChem `85/85`** + double cron `5` sources | Passer brutalement à `500` molécules sans lien catalogue aurait créé une forte sparsité (bruit sur NPMI/CatBoost), mais `55` macro-buckets fusionnaient des notes très distinctes (ex. *Poivre noir*, *Poivre rose*, *Gingembre*, *Gaïac*, *Cacao*, *Miel*, *Praline*). | Audit quantitatif (Notebook `07`) : extraction des **30 concepts `≥ 2 000` occurrences** (`0` concept `< 500`), correction fautes réelles (*Cardamon*, *Cinammon*, *Gaiac Wood*, *Ambrofix™*), jointure `InChIKey` + `CAS` Pyrfume, exclusion volontaire des `0,90 %` fantaisie. | **Couverture `99,10 %`**, **$r = -0,4019$** & **monotonie Fond `208,6` > Cœur `167,8` > Tête `157,1 g/mol`**, **`683` prix**, **`1 009` origines Scento**, **Layering `+3,24 pts` AUC (`0,6971`)**, **Reranker `2,2×` plus rapide (`0,83 ms`)**. |
 
 ```mermaid
 flowchart TB
