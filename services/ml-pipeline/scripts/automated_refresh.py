@@ -254,14 +254,16 @@ def run_automated_refresh(
                     f"Gold warehouse not present at {duckdb_path} (expected on lightweight CI runner); preflight OK."
                 )
         elif external_apis_only:
-            # Refresh all 4 zero-key Brick 4 sources (Frankfurter ECB v2, PubChem NIH, HF 10ml, HF Scento)
+            # Refresh all 5 zero-key external sources (Frankfurter ECB v2, Pyrfume GoodScents, PubChem NIH, HF 10ml, HF Scento)
             ext_summary = external_runner()
             for src_key, payload in ext_summary.items():
                 src_status = str(payload.get("status", "ok")) if isinstance(payload, dict) else "ok"
                 external_sources_status[src_key] = src_status
                 sources_refreshed.append(src_key)
             notes.append(
-                "Refreshed 4 zero-key Brick 4 sources: " + ", ".join(sources_refreshed) + "."
+                f"Refreshed {len(sources_refreshed)} zero-key external sources: "
+                + ", ".join(sources_refreshed)
+                + "."
             )
             if duckdb_path.exists():
                 c_res = contracts_runner(duckdb_path)
@@ -283,7 +285,16 @@ def run_automated_refresh(
             medallion_runner(ingest, force_ingest)
             if ingest:
                 sources_refreshed.extend(
-                    ["kaggle_primary", "kaggle_olga", "kaggle_ecommerce", "frankfurter_fx", "pubchem_molecules", "hf_10ml_prices", "hf_scento"]
+                    [
+                        "kaggle_primary",
+                        "kaggle_olga",
+                        "kaggle_ecommerce",
+                        "frankfurter_fx",
+                        "pyrfume_goodscents",
+                        "pubchem_molecules",
+                        "hf_10ml_prices",
+                        "hf_scento",
+                    ]
                 )
 
             # 3. Strict 24-check Data Contracts Gate (rollback on any error)
@@ -380,7 +391,7 @@ def main() -> None:
     parser.add_argument(
         "--external-apis-only",
         action="store_true",
-        help="Refresh only the 4 zero-key Brick 4 sources (Frankfurter ECB v2, PubChem NIH, HF 10ml, HF Scento).",
+        help="Refresh only the 5 zero-key external sources (Frankfurter ECB v2, Pyrfume GoodScents, PubChem NIH 85 molecules, HF 10ml, HF Scento).",
     )
     parser.add_argument(
         "--force-ingest",

@@ -36,8 +36,8 @@ class TestCanonicalNotesTaxonomy:
         tax = load_taxonomy(NOTES_TAXONOMY_PATH)
         assert tax.resolve("Damask Rose").canonical_id == "rose"
         assert tax.resolve("Taif Rose").canonical_id == "rose"
-        assert tax.resolve("Tuberose").canonical_id == "white_florals"
-        assert tax.resolve("Rosemary").canonical_id == "aromatic_herbs"
+        assert tax.resolve("Tuberose").canonical_id == "tuberose"
+        assert tax.resolve("Rosemary").canonical_id == "rosemary_basil"
         assert tax.resolve("Palisander Rosewood").canonical_id == "woody_notes"
         assert tax.resolve("Vanilla Orchid").canonical_id != "vanilla"
 

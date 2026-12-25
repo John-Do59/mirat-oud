@@ -28,10 +28,11 @@ from config import (
 )
 from ingest_external_apis import (
     ingest_all_external_sources,
-    ingest_frankfurter_fx,
-    ingest_hf_10ml_prices,
-    ingest_hf_scento,
+    ingest_frankfurter_fx_rates,
+    ingest_hf_10ml_dupe_prices,
+    ingest_hf_scento_metadata,
     ingest_pubchem_molecules,
+    ingest_pyrfume_goodscents,
 )
 from ingest_raw import ingest_raw_dataset
 
@@ -47,7 +48,7 @@ SOURCE_REGISTRY: dict[str, tuple[str, Path]] = {
     "ecommerce": (KAGGLE_ECOMMERCE_SLUG, RAW_ECOMMERCE_DIR),
 }
 
-EXTERNAL_SOURCE_NAMES: tuple[str, ...] = ("frankfurter", "pubchem", "hf_10ml", "hf_scento")
+EXTERNAL_SOURCE_NAMES: tuple[str, ...] = ("frankfurter", "pyrfume", "pubchem", "hf_10ml", "hf_scento")
 CLI_SOURCE_CHOICES: tuple[str, ...] = (
     "all",
     "kaggle",
@@ -72,19 +73,23 @@ def ingest_selected_external_sources(
 
     results: dict[str, Any] = {}
     if "frankfurter" in selected:
-        results["frankfurter_fx"] = ingest_frankfurter_fx(
+        results["frankfurter_fx"] = ingest_frankfurter_fx_rates(
             offline_fallback=offline_fallback,
             update_reference=update_reference,
         )
+    if "pyrfume" in selected:
+        sp, bp = ingest_pyrfume_goodscents(offline_fallback=offline_fallback)
+        results["pyrfume_goodscents"] = {"stimuli_path": str(sp), "behavior_path": str(bp)}
     if "pubchem" in selected:
         results["pubchem_molecules"] = ingest_pubchem_molecules(
             offline_fallback=offline_fallback,
             update_reference=update_reference,
         )
     if "hf_10ml" in selected:
-        results["hf_10ml_prices"] = ingest_hf_10ml_prices(offline_fallback=offline_fallback)
+        results["hf_10ml_prices"] = str(ingest_hf_10ml_dupe_prices(offline_fallback=offline_fallback))
     if "hf_scento" in selected:
-        results["hf_scento"] = ingest_hf_scento(offline_fallback=offline_fallback)
+        hp, mp = ingest_hf_scento_metadata(offline_fallback=offline_fallback)
+        results["hf_scento"] = {"houses_path": str(hp), "materials_path": str(mp)}
     return results
 
 
