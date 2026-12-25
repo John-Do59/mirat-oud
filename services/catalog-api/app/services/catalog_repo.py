@@ -249,16 +249,31 @@ class DuckDBCatalogRepository:
             logger.warning("Notes canonical metadata not available in DuckDB: %s", exc)
 
         try:
-            mol_rows = self._con.execute(
-                """
-                SELECT
-                    canonical_id, label_fr, olfactory_family, default_tier,
-                    volatility_score, pubchem_cid, molecule_name,
-                    molecular_formula, molecular_weight, xlogp, tpsa, source
-                FROM gold.note_molecules
-                ORDER BY canonical_id;
-                """
-            ).fetchall()
+            mol_cols = {row[0].lower() for row in self._con.execute("DESCRIBE gold.note_molecules;").fetchall()}
+            has_pyrfume_cols = {"inchikey", "cas_number", "pyrfume_descriptors"}.issubset(mol_cols)
+            if has_pyrfume_cols:
+                mol_rows = self._con.execute(
+                    """
+                    SELECT
+                        canonical_id, label_fr, olfactory_family, default_tier,
+                        volatility_score, pubchem_cid, molecule_name,
+                        molecular_formula, molecular_weight, xlogp, tpsa, source,
+                        inchikey, cas_number, pyrfume_descriptors
+                    FROM gold.note_molecules
+                    ORDER BY canonical_id;
+                    """
+                ).fetchall()
+            else:
+                mol_rows = self._con.execute(
+                    """
+                    SELECT
+                        canonical_id, label_fr, olfactory_family, default_tier,
+                        volatility_score, pubchem_cid, molecule_name,
+                        molecular_formula, molecular_weight, xlogp, tpsa, source
+                    FROM gold.note_molecules
+                    ORDER BY canonical_id;
+                    """
+                ).fetchall()
             for r in mol_rows:
                 item = NoteMoleculeItem(
                     canonical_id=str(r[0]),
@@ -272,7 +287,10 @@ class DuckDBCatalogRepository:
                     molecular_weight=_clean_float(r[8]),
                     xlogp=_clean_float(r[9]),
                     tpsa=_clean_float(r[10]),
-                    source=str(r[11] or "PubChem PUG-REST (NIH / US Public Domain)"),
+                    source=str(r[11] or "PubChem PUG-REST (NIH) + Pyrfume (GoodScents)"),
+                    inchikey=str(r[12]) if len(r) > 12 and r[12] else None,
+                    cas_number=str(r[13]) if len(r) > 13 and r[13] else None,
+                    pyrfume_descriptors=str(r[14]) if len(r) > 14 and r[14] else None,
                 )
                 self._note_molecules_by_id[item.canonical_id] = item
         except Exception as exc:

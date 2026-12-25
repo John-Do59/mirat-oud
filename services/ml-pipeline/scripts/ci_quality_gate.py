@@ -79,7 +79,7 @@ def check_reference_datasets(res: GateResult) -> None:
     valid_vol = all(0.0 <= float(n.get("volatility_score", -1)) <= 1.0 for n in notes)
     res.check(
         "ref_notes_taxonomy_integrity",
-        len(notes) >= 50 and len(ids) == len(set(ids)) and valid_hex and valid_vol,
+        len(notes) >= 80 and len(ids) == len(set(ids)) and valid_hex and valid_vol,
         f"{len(notes)} unique canonical notes, valid hex colors & volatility bounds [0,1]",
     )
 
@@ -90,8 +90,8 @@ def check_reference_datasets(res: GateResult) -> None:
         mw_ok = all(50.0 <= float(m.get("molecular_weight", 0)) <= 1000.0 for m in mols)
         res.check(
             "ref_pubchem_molecules_integrity",
-            len(mols) >= 50 and set(ids).issubset(pc_ids) and mw_ok,
-            f"{len(mols)} verified PubChem aroma molecules aligned 1:1 with taxonomy concepts",
+            len(mols) >= 80 and set(ids).issubset(pc_ids) and mw_ok,
+            f"{len(mols)} verified PubChem + Pyrfume aroma molecules aligned 1:1 with taxonomy concepts",
         )
 
     df = pd.read_csv(dupes_path)

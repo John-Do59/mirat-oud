@@ -88,11 +88,14 @@ class NoteMoleculeItem(BaseModel):
     volatility_score: float = Field(..., ge=0.0, le=1.0)
     pubchem_cid: int
     molecule_name: str
+    inchikey: str | None = None
+    cas_number: str | None = None
+    pyrfume_descriptors: str | None = None
     molecular_formula: str | None = None
     molecular_weight: float | None = None
     xlogp: float | None = None
     tpsa: float | None = None
-    source: str = "PubChem PUG-REST (NIH / US Public Domain)"
+    source: str = "PubChem PUG-REST (NIH) + Pyrfume (GoodScents)"
 
 
 class HouseMetadata(BaseModel):

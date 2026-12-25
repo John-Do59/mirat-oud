@@ -66,12 +66,12 @@ async def list_notes(
 @router.get(
     "/notes/molecules",
     response_model=list[NoteMoleculeItem],
-    summary="List PubChem PUG-REST reference aroma molecules for the 55 canonical note concepts",
+    summary="List PubChem PUG-REST + Pyrfume reference aroma molecules for canonical note concepts",
 )
 async def list_note_molecules(
     q: str | None = Query(default=None, min_length=1, max_length=60),
     default_tier: Literal["top", "middle", "base"] | None = Query(default=None),
-    limit: int = Query(default=60, ge=1, le=100),
+    limit: int = Query(default=100, ge=1, le=150),
     repo: DuckDBCatalogRepository = Depends(get_catalog_repo),
     cache: RedisCache = Depends(get_cache),
 ) -> list[NoteMoleculeItem]:

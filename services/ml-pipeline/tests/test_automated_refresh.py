@@ -179,13 +179,14 @@ def test_restore_duckdb_backup_returns_false_when_missing(tmp_path: Path) -> Non
     assert restore_duckdb_backup(tmp_path / "missing.bak", tmp_path / "mirat_oud.duckdb") is False
 
 
-def test_external_apis_only_refresh_updates_all_4_zero_key_sources(tmp_path: Path) -> None:
+def test_external_apis_only_refresh_updates_all_5_zero_key_sources(tmp_path: Path) -> None:
     report_path = tmp_path / "refresh_run_report.json"
 
     def fake_external() -> dict[str, object]:
         return {
-            "frankfurter_fx": {"status": "live", "date": "2026-12-21"},
-            "pubchem_molecules": {"status": "live", "molecule_count": 55},
+            "frankfurter_fx": {"status": "live", "date": "2026-12-25"},
+            "pyrfume_goodscents": {"status": "live", "stimuli": 4626, "behavior": 4626},
+            "pubchem_molecules": {"status": "live", "molecule_count": 85, "pyrfume_enriched_count": 75},
             "hf_10ml_prices": {"status": "live", "rows": 267},
             "hf_scento": {"status": "live", "houses": 160, "materials": 420},
         }
@@ -204,11 +205,13 @@ def test_external_apis_only_refresh_updates_all_4_zero_key_sources(tmp_path: Pat
     assert report.ingest_executed is True
     assert set(report.sources_refreshed) == {
         "frankfurter_fx",
+        "pyrfume_goodscents",
         "pubchem_molecules",
         "hf_10ml_prices",
         "hf_scento",
     }
     assert report.external_sources_status["frankfurter_fx"] == "live"
+    assert report.external_sources_status["pyrfume_goodscents"] == "live"
     assert report_path.exists()
 
 
