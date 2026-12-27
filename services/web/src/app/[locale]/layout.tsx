@@ -7,6 +7,7 @@ import "../globals.css";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { LiquidGlassNavbar } from "@/components/branding/LiquidGlassNavbar";
+import { BackToTopButton } from "@/components/motion/BackToTopButton";
 import { SITE_URL, buildHreflangAlternates, buildLocalizedUrl, safeJsonLd } from "@/lib/seo";
 
 const GOOGLE_FONTS_HREF =
@@ -255,6 +256,7 @@ export default async function LocaleLayout({
               </div>
             </footer>
           </div>
+          <BackToTopButton />
         </NextIntlClientProvider>
       </body>
     </html>

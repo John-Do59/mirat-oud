@@ -15,6 +15,7 @@ import {
 import { localizeAccord } from "@/lib/editorial";
 import { buildLocalizedPath } from "@/lib/seo";
 import { BottleSilhouette } from "./BottleSilhouette";
+import { TiltSpotlightCard } from "@/components/motion/TiltSpotlightCard";
 
 interface PerfumeCardProps {
   perfume: PerfumeSummary;
@@ -28,10 +29,15 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
   const isEn = locale === "en";
 
   return (
-    <Link
-      href={buildLocalizedPath(`/parfum/${perfume.perfume_id}`, locale)}
-      className="glass-panel glass-panel-hover group flex flex-col justify-between rounded-3xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+    <TiltSpotlightCard
+      accentColor={`${theme.orbPrimary}38`}
+      maxTilt={4.5}
+      className="h-full rounded-3xl"
     >
+      <Link
+        href={buildLocalizedPath(`/parfum/${perfume.perfume_id}`, locale)}
+        className="glass-panel glass-panel-hover group flex h-full flex-col justify-between rounded-3xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 active:scale-[0.99] transition-transform duration-150"
+      >
       {/* Top editorial style line */}
       <div className="flex items-center justify-between gap-2">
         <span
@@ -76,7 +82,7 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
             family={perfume.olfactory_family}
             isOriental={perfume.is_oriental_house}
             size="sm"
-            className="transition-transform duration-300 group-hover:scale-105"
+            className="transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-110"
           />
         </div>
 
@@ -139,6 +145,7 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
           {perfume.sillage_score ? `${perfume.sillage_score.toFixed(1)}/4` : "—"}
         </span>
       </div>
-    </Link>
+      </Link>
+    </TiltSpotlightCard>
   );
 }

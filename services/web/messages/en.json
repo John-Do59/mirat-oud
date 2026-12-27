@@ -18,7 +18,11 @@
     "themeDarkTitle": "Dark mode — Obsidian & Gold",
     "themeLightTitle": "Light mode — Ivory & Alabaster",
     "themeDarkLabel": "Obsidian",
-    "themeLightLabel": "Ivory"
+    "themeLightLabel": "Ivory",
+    "discoverAria": "Open Discover menu (Families & Houses)",
+    "dropdownFamilies": "Olfactory Families",
+    "dropdownHouses": "Iconic Oriental Houses",
+    "dropdownAllCatalog": "Explore all 140,237 fragrances"
   },
   "footer": {
     "tagline": "140,237 fragrances • Middle Eastern Houses & Haute Parfumerie",
@@ -65,7 +69,8 @@
     "viewSheet": "Details →",
     "alternatives": "Alternatives →",
     "searching": "Searching catalog…",
-    "suggestionsAria": "Perfume suggestions"
+    "suggestionsAria": "Perfume suggestions",
+    "backToTop": "Back to top"
   },
   "shap": {
     "eyebrow": "Olfactory Intelligence • AI Analysis",
