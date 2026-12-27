@@ -17,12 +17,15 @@ import { Link } from "@/i18n/navigation";
 import { getFamilyDistribution, searchPerfumes } from "@/lib/api";
 import {
   FAMILY_SEO_LIST,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
   buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildHreflangAlternates,
   buildLocalizedUrl,
   extractTopAccordsFr,
   formatLongevityFr,
+  getFamilyOgImage,
   getFamilySeoBySlug,
   safeJsonLd,
   slugifyBrand,
@@ -131,6 +134,7 @@ export async function generateMetadata({
     data.page > 1
       ? `/familles/${data.familySeo.slug}?page=${data.page}`
       : `/familles/${data.familySeo.slug}`;
+  const ogImage = getFamilyOgImage(data.familySeo.id);
 
   return {
     title,
@@ -144,7 +148,10 @@ export async function generateMetadata({
       description,
       images: [
         {
-          url: data.theme.macroAsset,
+          url: ogImage,
+          width: OG_IMAGE_WIDTH,
+          height: OG_IMAGE_HEIGHT,
+          type: "image/jpeg",
           alt: `${headline} — Mir'at Oud`,
         },
       ],
@@ -153,7 +160,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title,
       description,
-      images: [data.theme.macroAsset],
+      images: [ogImage],
     },
   };
 }

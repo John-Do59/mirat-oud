@@ -8,6 +8,26 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://miratoud.c
 );
 
 /**
+ * Standard 1200x630 progressive JPEG Open Graph cards for universal preview compatibility
+ * across WhatsApp, iMessage, LinkedIn, Instagram/Facebook, and X/Twitter.
+ */
+export const DEFAULT_OG_IMAGE = "/brand/og-mirat-oud.jpg";
+export const OG_IMAGE_WIDTH = 1200;
+export const OG_IMAGE_HEIGHT = 630;
+
+const FAMILY_OG_IMAGES: Record<OlfactoryFamily, string> = {
+  amber_oriental: "/brand/og-family-amber-oriental.jpg",
+  woody_spicy: "/brand/og-family-woody-spicy.jpg",
+  floral_powdery: "/brand/og-family-floral-powdery.jpg",
+  fresh_citrus: "/brand/og-family-fresh-citrus.jpg",
+  gourmand: "/brand/og-family-gourmand.jpg",
+};
+
+export function getFamilyOgImage(family: OlfactoryFamily): string {
+  return FAMILY_OG_IMAGES[family] ?? DEFAULT_OG_IMAGE;
+}
+
+/**
  * Progressive SEO indexation cap (default 500 flagship perfumes; easily raised to
  * 5000-10000 via SITEMAP_MAX_PERFUMES env var once production VPS is live).
  */
