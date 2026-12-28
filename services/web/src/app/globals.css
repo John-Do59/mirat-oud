@@ -1175,10 +1175,10 @@ html {
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
     @keyframes mirat-editorial-parallax {
       from {
-        transform: translateY(-4%) scale(1.09);
+        transform: translateY(-3.5%) scale(1.16);
       }
       to {
-        transform: translateY(4%) scale(1.09);
+        transform: translateY(3.5%) scale(1.16);
       }
     }
 

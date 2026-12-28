@@ -666,7 +666,7 @@ export function HomeInteractive({
                 <TiltSpotlightCard maxTilt={3.8} className="h-full rounded-[26px]">
                   <div className="neo-visual-card group flex h-full flex-col justify-between">
                 {/* Top Editorial Visual with Soft Shadow Overlay */}
-                <div className="relative aspect-[16/10] w-full overflow-hidden">
+                <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={pillar.image}

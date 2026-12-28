@@ -36,7 +36,7 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
     >
       <Link
         href={buildLocalizedPath(`/parfum/${perfume.perfume_id}`, locale)}
-        className="glass-panel glass-panel-hover perfume-liquid-card group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 active:scale-[0.99] transition-transform duration-150"
+        className="glass-panel glass-panel-hover perfume-liquid-card group relative flex h-full flex-col overflow-hidden rounded-3xl p-4 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 active:scale-[0.99] transition-transform duration-150"
       >
         {/* Soft internal blurred chromatic liquid-glass aura behind the flacon */}
         <div
@@ -51,7 +51,7 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
         />
 
       {/* Top editorial style line */}
-      <div className="relative z-10 flex items-center justify-between gap-2">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5">
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide"
           style={{
@@ -88,8 +88,8 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
       </div>
 
       {/* Middle: Flacon Alcove + Haute Parfumerie Serif Identity */}
-      <div className="relative z-10 my-4 flex items-center gap-4">
-        <div className="glass-alcove relative flex h-28 w-22 shrink-0 items-center justify-center overflow-hidden rounded-2xl p-2">
+      <div className="relative z-10 mt-3.5 mb-4 flex flex-1 items-start gap-3.5">
+        <div className="glass-alcove relative flex h-28 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl p-2">
           <div
             aria-hidden="true"
             className="perfume-alcove-halo pointer-events-none absolute inset-2 rounded-full blur-[16px] transition-opacity duration-500"
@@ -146,7 +146,7 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
       </div>
 
       {/* Bottom metrics bar */}
-      <div className="tabular-nums flex items-center justify-between border-t border-white/[0.10] pt-3 text-xs font-medium text-slate-200">
+      <div className="relative z-10 mt-auto tabular-nums flex items-center justify-between border-t border-white/[0.10] pt-3 text-xs font-medium text-slate-200">
         <span className="inline-flex items-center gap-1" title={isEn ? "Community rating" : "Note communauté"}>
           <Star className="h-3.5 w-3.5 text-amber-400" />
           <span className="font-medium text-white">
