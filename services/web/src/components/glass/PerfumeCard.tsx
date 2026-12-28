@@ -32,11 +32,11 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
     <TiltSpotlightCard
       accentColor={`${theme.orbPrimary}38`}
       maxTilt={4.5}
-      className="h-full rounded-3xl"
+      className="h-full rounded-3xl active:scale-[0.99]"
     >
       <Link
         href={buildLocalizedPath(`/parfum/${perfume.perfume_id}`, locale)}
-        className="glass-panel glass-panel-hover perfume-liquid-card group relative flex h-full flex-col overflow-hidden rounded-3xl p-4 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 active:scale-[0.99] transition-transform duration-150"
+        className="glass-panel glass-panel-hover perfume-liquid-card group relative flex h-full flex-col overflow-hidden rounded-3xl p-4 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
       >
         {/* Soft internal chromatic liquid-glass aura behind the flacon (pure radial-gradient, zero square GPU clip artifacts) */}
         <div

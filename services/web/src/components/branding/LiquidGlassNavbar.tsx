@@ -75,6 +75,7 @@ export function LiquidGlassNavbar({ topHouses }: LiquidGlassNavbarProps = {}) {
   const railRef = useRef<HTMLUListElement | null>(null);
   const dropdownContainerRef = useRef<HTMLLIElement | null>(null);
   const hoverTimeoutRef = useRef<number | null>(null);
+  const openedViaHoverAtRef = useRef<number>(0);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [discoverOpen, setDiscoverOpen] = useState(false);
@@ -153,7 +154,22 @@ export function LiquidGlassNavbar({ topHouses }: LiquidGlassNavbarProps = {}) {
 
   function openDiscoverWithDelay() {
     if (hoverTimeoutRef.current) window.clearTimeout(hoverTimeoutRef.current);
-    setDiscoverOpen(true);
+    setDiscoverOpen((prev) => {
+      if (!prev) {
+        openedViaHoverAtRef.current = Date.now();
+      }
+      return true;
+    });
+  }
+
+  function handleToggleDiscover() {
+    if (hoverTimeoutRef.current) window.clearTimeout(hoverTimeoutRef.current);
+    if (discoverOpen && Date.now() - openedViaHoverAtRef.current < 450) {
+      openedViaHoverAtRef.current = 0;
+      return;
+    }
+    openedViaHoverAtRef.current = 0;
+    setDiscoverOpen((prev) => !prev);
   }
 
   function closeDiscoverWithDelay() {
@@ -259,7 +275,7 @@ export function LiquidGlassNavbar({ topHouses }: LiquidGlassNavbarProps = {}) {
                         </Link>
                         <button
                           type="button"
-                          onClick={() => setDiscoverOpen((prev) => !prev)}
+                          onClick={handleToggleDiscover}
                           aria-expanded={discoverOpen}
                           aria-haspopup="true"
                           aria-controls="nav-discover-dropdown"

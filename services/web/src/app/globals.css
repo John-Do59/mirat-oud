@@ -1241,9 +1241,13 @@ html {
 
 /* 3D Micro-Tilt & Dynamic Pointer-Tracking Chromatic Spotlight Card */
 .tilt-spotlight-card {
-  overflow: hidden;
   isolation: isolate;
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Prevent child hover lift from shifting out of sync with the outer tilt wrapper & spotlight */
+.tilt-spotlight-card .glass-panel-hover:hover {
+  transform: none;
 }
 
 .tilt-spotlight-glow {

@@ -51,7 +51,7 @@ export function TiltSpotlightCard({
       if (!disableTilt) {
         const rotateY = (relX - 0.5) * 2 * maxTilt;
         const rotateX = (0.5 - relY) * 2 * maxTilt;
-        el.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(0)`;
+        el.style.transform = `perspective(1000px) translateY(-3px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(0)`;
       }
     });
   }
@@ -65,7 +65,7 @@ export function TiltSpotlightCard({
     if (!el) return;
     el.style.setProperty("--spot-opacity", "0");
     if (!disableTilt) {
-      el.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0)";
+      el.style.transform = "";
     }
   }
 
