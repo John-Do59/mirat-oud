@@ -15,6 +15,7 @@ import {
 import { localizeAccord } from "@/lib/editorial";
 import { buildLocalizedPath } from "@/lib/seo";
 import { BottleSilhouette } from "./BottleSilhouette";
+import { TiltSpotlightCard } from "@/components/motion/TiltSpotlightCard";
 
 interface PerfumeCardProps {
   perfume: PerfumeSummary;
@@ -28,12 +29,31 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
   const isEn = locale === "en";
 
   return (
-    <Link
-      href={buildLocalizedPath(`/parfum/${perfume.perfume_id}`, locale)}
-      className="glass-panel glass-panel-hover group flex flex-col justify-between rounded-3xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+    <TiltSpotlightCard
+      accentColor={`${theme.orbPrimary}38`}
+      maxTilt={4.5}
+      className="h-full rounded-3xl active:scale-[0.99]"
     >
+      <Link
+        href={buildLocalizedPath(`/parfum/${perfume.perfume_id}`, locale)}
+        className="glass-panel glass-panel-hover perfume-liquid-card group relative flex h-full flex-col overflow-hidden rounded-3xl p-4 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+      >
+        {/* Soft internal chromatic liquid-glass aura behind the flacon (pure radial-gradient, zero square GPU clip artifacts) */}
+        <div
+          aria-hidden="true"
+          className="perfume-card-orb pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-500 ease-out"
+          style={{
+            background: `radial-gradient(220px circle at 18% 18%, ${theme.orbPrimary} 0%, transparent 72%)`,
+          }}
+        />
+        {/* Fine crystalline top-edge specular reflection */}
+        <div
+          aria-hidden="true"
+          className="perfume-card-specular pointer-events-none absolute inset-x-6 top-0 h-px"
+        />
+
       {/* Top editorial style line */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5">
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide"
           style={{
@@ -70,13 +90,20 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
       </div>
 
       {/* Middle: Flacon Alcove + Haute Parfumerie Serif Identity */}
-      <div className="my-4 flex items-center gap-4">
-        <div className="glass-alcove flex h-28 w-22 shrink-0 items-center justify-center rounded-2xl p-2">
+      <div className="relative z-10 mt-3.5 mb-4 flex flex-1 items-start gap-3.5">
+        <div className="glass-alcove relative flex h-28 w-20 shrink-0 items-center justify-center overflow-clip rounded-2xl p-2 isolate">
+          <div
+            aria-hidden="true"
+            className="perfume-alcove-halo pointer-events-none"
+            style={{
+              background: `radial-gradient(circle at 50% 48%, ${theme.orbPrimary} 0%, transparent 72%)`,
+            }}
+          />
           <BottleSilhouette
             family={perfume.olfactory_family}
             isOriental={perfume.is_oriental_house}
             size="sm"
-            className="transition-transform duration-300 group-hover:scale-105"
+            className="relative z-10 transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-110"
           />
         </div>
 
@@ -123,7 +150,7 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
       </div>
 
       {/* Bottom metrics bar */}
-      <div className="tabular-nums flex items-center justify-between border-t border-white/[0.10] pt-3 text-xs font-medium text-slate-200">
+      <div className="relative z-10 mt-auto tabular-nums flex items-center justify-between border-t border-white/[0.10] pt-3 text-xs font-medium text-slate-200">
         <span className="inline-flex items-center gap-1" title={isEn ? "Community rating" : "Note communauté"}>
           <Star className="h-3.5 w-3.5 text-amber-400" />
           <span className="font-medium text-white">
@@ -139,6 +166,7 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
           {perfume.sillage_score ? `${perfume.sillage_score.toFixed(1)}/4` : "—"}
         </span>
       </div>
-    </Link>
+      </Link>
+    </TiltSpotlightCard>
   );
 }

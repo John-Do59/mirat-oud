@@ -194,4 +194,37 @@ test.describe("Mir'at Oud — Critical User Journeys (E2E)", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("h1").first()).toContainText(/Amber & Oud Fragrances/i);
   });
+
+  test("2.5D Cinematic Fragrance Showcase and Liquid Glass navbar dropdown work smoothly", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // 1. Cinematic Showcase renders Khamrah by default and switches to Oud for Glory on click
+    const showcase = page.getByRole("region", { name: /Vitrine des Signatures|Oriental Signatures Showcase/i });
+    await expect(showcase).toBeVisible();
+    await expect(showcase.getByRole("heading", { name: /Khamrah/i })).toBeVisible();
+
+    const oudTab = showcase.getByRole("tab", { name: /Oud for Glory/i }).first();
+    await oudTab.click();
+    await expect(oudTab).toHaveAttribute("aria-selected", "true");
+    await expect(showcase.getByRole("heading", { name: /Oud for Glory/i })).toBeVisible();
+
+    // 2. Desktop navbar Discover dropdown opens via button click and closes on Escape
+    const discoverBtn = page.locator("header button[aria-controls='nav-discover-dropdown']");
+    if (await discoverBtn.isVisible()) {
+      await discoverBtn.click();
+      const panel = page.locator("#nav-discover-dropdown");
+      await expect(panel).toBeVisible();
+      await expect(panel.locator("a[href='/maisons/lattafa-perfumes']")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(panel).toBeHidden();
+    }
+
+    // 3. Zero horizontal overflow after showcase & dropdown interactions
+    const hasOverflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
+    });
+    expect(hasOverflow).toBeFalsy();
+  });
 });

@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 import type { AppLocale } from "@/i18n/routing";
 import type { NoteItem } from "@/lib/types";
 import { getNoteFacetLabel } from "@/lib/editorial";
+import { VERIFIED_STUDIO_ASSETS, resolveStudioIngredientPath } from "@/lib/ingredientAssets";
 
 interface NoteCapsuleProps {
   note: NoteItem;
@@ -211,70 +212,9 @@ const TIER_RING: Record<string, string> = {
 };
 
 /**
- * Maps any of the 2,582 catalog note slugs to our 14 curated haute parfumerie
- * transparent-background studio macro WebP cutouts (zero 404s, uniform luxury lighting).
- */
-function resolveStudioIngredientPath(slug: string): string | null {
-  const s = slug.toLowerCase();
-
-  if (/(oud|agarwood|akigalawood|ebony|palisander)/.test(s)) return "/ingredients/oud.webp";
-  if (/(amber|ambroxan|labdanum|benzoin|myrrh|balsam|resin|honey|beeswax)/.test(s)) {
-    return "/ingredients/amber.webp";
-  }
-  if (/(vanilla|coumarin|marshmallow|caramel|praline|sugar|cream|milk)/.test(s)) {
-    return "/ingredients/vanilla.webp";
-  }
-  if (/(saffron|pink-pepper|black-pepper|pepper|ginger|chili)/.test(s)) {
-    return "/ingredients/saffron.webp";
-  }
-  if (/(rose|peony|geranium|hibiscus|magnolia|camellia)/.test(s)) return "/ingredients/rose.webp";
-  if (/(bergamot|lemon|lime|citron|yuzu|grapefruit|mandarin|orange|citrus|petitgrain)/.test(s)) {
-    return "/ingredients/bergamot.webp";
-  }
-  if (/(cinnamon|nutmeg|clove|anise|caraway|cumin|spic)/.test(s)) return "/ingredients/cinnamon.webp";
-  if (/(cardamom|coriander|juniper|pistachio|fennel|sage|basil|mint|herbal|green)/.test(s)) {
-    return "/ingredients/cardamom.webp";
-  }
-  if (/(tonka|cacao|chocolate|coffee|hazelnut|almond|date|dried-fruit|chestnut)/.test(s)) {
-    return "/ingredients/tonka-bean.webp";
-  }
-  if (/(incense|olibanum|frankincense|elemi|opoponax|smoke|copal)/.test(s)) {
-    return "/ingredients/incense.webp";
-  }
-  if (/(sandalwood|cedar|guaiac|birch|cashmeran|wood|cypress|vetiver|pine|fir)/.test(s)) {
-    return "/ingredients/sandalwood.webp";
-  }
-  if (/(tobacco|leather|suede|patchouli|oakmoss|moss)/.test(s)) return "/ingredients/tobacco.webp";
-  if (/(jasmine|orange-blossom|neroli|tuberose|gardenia|lily|ylang|iris|violet|lavender|mahonial|floral|blossom)/.test(s)) {
-    return "/ingredients/jasmine.webp";
-  }
-  if (/(musk|cashmere|cotton|powdery|ambrette|iso-e|hedione|aldehyde)/.test(s)) {
-    return "/ingredients/musk.webp";
-  }
-
-  return null;
-}
-
-const VERIFIED_STUDIO_ASSETS = new Set([
-  "/ingredients/oud.webp",
-  "/ingredients/amber.webp",
-  "/ingredients/vanilla.webp",
-  "/ingredients/saffron.webp",
-  "/ingredients/rose.webp",
-  "/ingredients/bergamot.webp",
-  "/ingredients/cinnamon.webp",
-  "/ingredients/cardamom.webp",
-  "/ingredients/tonka-bean.webp",
-  "/ingredients/incense.webp",
-  "/ingredients/sandalwood.webp",
-  "/ingredients/tobacco.webp",
-  "/ingredients/jasmine.webp",
-  "/ingredients/musk.webp",
-]);
-
-/**
  * Frosted glass capsule containing a floating transparent-background studio macro ingredient visual.
- * Uses canonical French taxonomy metadata from the catalog API with zero-404 verified studio cutouts.
+ * Uses canonical French taxonomy metadata from the catalog API with zero-404 verified studio cutouts
+ * across all 29 detached botanical, spice, fruit, gourmand & woody ingredients.
  */
 export function NoteCapsule({ note, tier = "base", showWeight = true }: NoteCapsuleProps) {
   const locale = useLocale() as AppLocale;
@@ -286,7 +226,7 @@ export function NoteCapsule({ note, tier = "base", showWeight = true }: NoteCaps
   const resolvedSrc =
     note.asset_path && VERIFIED_STUDIO_ASSETS.has(note.asset_path)
       ? note.asset_path
-      : resolveStudioIngredientPath(note.slug);
+      : resolveStudioIngredientPath(note.slug, note.name);
   // Use native English DuckDB note name when locale === "en"
   const displayName =
     locale === "en"

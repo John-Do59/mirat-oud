@@ -7,6 +7,7 @@ import "../globals.css";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { LiquidGlassNavbar } from "@/components/branding/LiquidGlassNavbar";
+import { BackToTopButton } from "@/components/motion/BackToTopButton";
 import {
   DEFAULT_OG_IMAGE,
   OG_IMAGE_HEIGHT,
@@ -15,7 +16,9 @@ import {
   buildHreflangAlternates,
   buildLocalizedUrl,
   safeJsonLd,
+  slugifyBrand,
 } from "@/lib/seo";
+import { getOrientalHouses } from "@/lib/api";
 
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&display=swap";
@@ -132,11 +135,18 @@ export default async function LocaleLayout({
   const locale: AppLocale = rawLocale;
   setRequestLocale(locale);
 
-  const [messages, tMeta, tFooter] = await Promise.all([
+  const [messages, tMeta, tFooter, liveHouses] = await Promise.all([
     getMessages(),
     getTranslations({ locale, namespace: "metadata" }),
     getTranslations({ locale, namespace: "footer" }),
+    getOrientalHouses(6).catch(() => []),
   ]);
+
+  const topDropdownHouses = liveHouses.slice(0, 6).map((h) => ({
+    name: h.brand,
+    slug: slugifyBrand(h.brand),
+    refs: String(h.perfume_count),
+  }));
 
   const websiteJsonLd = {
     "@context": "https://schema.org",
@@ -177,7 +187,7 @@ export default async function LocaleLayout({
       <body className="antialiased selection:bg-amber-400/30 selection:text-amber-100">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <div className="relative flex min-h-screen flex-col">
-            <LiquidGlassNavbar />
+            <LiquidGlassNavbar topHouses={topDropdownHouses} />
             <main className="flex-1 pt-6">{children}</main>
             <footer className="site-footer mt-24 border-t border-white/[0.08] backdrop-blur-2xl">
               <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-6 py-8 text-xs text-slate-400">
@@ -264,6 +274,7 @@ export default async function LocaleLayout({
               </div>
             </footer>
           </div>
+          <BackToTopButton />
         </NextIntlClientProvider>
       </body>
     </html>
