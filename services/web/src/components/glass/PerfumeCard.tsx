@@ -38,11 +38,13 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
         href={buildLocalizedPath(`/parfum/${perfume.perfume_id}`, locale)}
         className="glass-panel glass-panel-hover perfume-liquid-card group relative flex h-full flex-col overflow-hidden rounded-3xl p-4 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 active:scale-[0.99] transition-transform duration-150"
       >
-        {/* Soft internal blurred chromatic liquid-glass aura behind the flacon */}
+        {/* Soft internal chromatic liquid-glass aura behind the flacon (pure radial-gradient, zero square GPU clip artifacts) */}
         <div
           aria-hidden="true"
-          className="perfume-card-orb pointer-events-none absolute -top-10 -left-10 h-36 w-36 rounded-full blur-[30px] transition-all duration-500 ease-out group-hover:scale-125"
-          style={{ backgroundColor: theme.orbPrimary }}
+          className="perfume-card-orb pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-500 ease-out"
+          style={{
+            background: `radial-gradient(220px circle at 18% 18%, ${theme.orbPrimary} 0%, transparent 72%)`,
+          }}
         />
         {/* Fine crystalline top-edge specular reflection */}
         <div
@@ -89,11 +91,13 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
 
       {/* Middle: Flacon Alcove + Haute Parfumerie Serif Identity */}
       <div className="relative z-10 mt-3.5 mb-4 flex flex-1 items-start gap-3.5">
-        <div className="glass-alcove relative flex h-28 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl p-2">
+        <div className="glass-alcove relative flex h-28 w-20 shrink-0 items-center justify-center overflow-clip rounded-2xl p-2 isolate">
           <div
             aria-hidden="true"
-            className="perfume-alcove-halo pointer-events-none absolute inset-2 rounded-full blur-[16px] transition-opacity duration-500"
-            style={{ backgroundColor: theme.orbPrimary }}
+            className="perfume-alcove-halo pointer-events-none"
+            style={{
+              background: `radial-gradient(circle at 50% 48%, ${theme.orbPrimary} 0%, transparent 72%)`,
+            }}
           />
           <BottleSilhouette
             family={perfume.olfactory_family}
