@@ -1365,3 +1365,59 @@ html {
 .showcase-snap-item {
   scroll-snap-align: center;
 }
+
+/* Crystalline Liquid Glass Perfume Cards — Frosted Backdrop + Internal Chromatic Halo */
+.perfume-liquid-card {
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+}
+
+.perfume-card-orb {
+  opacity: 0.22;
+}
+.group:hover .perfume-card-orb {
+  opacity: 0.44;
+}
+
+.perfume-alcove-halo {
+  opacity: 0.30;
+}
+.group:hover .perfume-alcove-halo {
+  opacity: 0.58;
+}
+
+.perfume-card-specular {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 248, 226, 0.42) 50%,
+    transparent 100%
+  );
+  opacity: 0.55;
+  transition: opacity 260ms ease-out;
+}
+.group:hover .perfume-card-specular {
+  opacity: 0.95;
+}
+
+/* Refined Light Mode (Haussmann Ivory) calibration so text keeps WCAG AA+ contrast */
+:root[data-theme="light"] .perfume-card-orb {
+  opacity: 0.12;
+}
+:root[data-theme="light"] .group:hover .perfume-card-orb {
+  opacity: 0.22;
+}
+:root[data-theme="light"] .perfume-alcove-halo {
+  opacity: 0.20;
+}
+:root[data-theme="light"] .group:hover .perfume-alcove-halo {
+  opacity: 0.36;
+}
+:root[data-theme="light"] .perfume-card-specular {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.95) 50%,
+    transparent 100%
+  );
+}

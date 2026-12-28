@@ -36,10 +36,22 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
     >
       <Link
         href={buildLocalizedPath(`/parfum/${perfume.perfume_id}`, locale)}
-        className="glass-panel glass-panel-hover group flex h-full flex-col justify-between rounded-3xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 active:scale-[0.99] transition-transform duration-150"
+        className="glass-panel glass-panel-hover perfume-liquid-card group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 active:scale-[0.99] transition-transform duration-150"
       >
+        {/* Soft internal blurred chromatic liquid-glass aura behind the flacon */}
+        <div
+          aria-hidden="true"
+          className="perfume-card-orb pointer-events-none absolute -top-10 -left-10 h-36 w-36 rounded-full blur-[30px] transition-all duration-500 ease-out group-hover:scale-125"
+          style={{ backgroundColor: theme.orbPrimary }}
+        />
+        {/* Fine crystalline top-edge specular reflection */}
+        <div
+          aria-hidden="true"
+          className="perfume-card-specular pointer-events-none absolute inset-x-6 top-0 h-px"
+        />
+
       {/* Top editorial style line */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="relative z-10 flex items-center justify-between gap-2">
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide"
           style={{
@@ -76,13 +88,18 @@ export function PerfumeCard({ perfume, locale = "fr" }: PerfumeCardProps) {
       </div>
 
       {/* Middle: Flacon Alcove + Haute Parfumerie Serif Identity */}
-      <div className="my-4 flex items-center gap-4">
-        <div className="glass-alcove flex h-28 w-22 shrink-0 items-center justify-center rounded-2xl p-2">
+      <div className="relative z-10 my-4 flex items-center gap-4">
+        <div className="glass-alcove relative flex h-28 w-22 shrink-0 items-center justify-center overflow-hidden rounded-2xl p-2">
+          <div
+            aria-hidden="true"
+            className="perfume-alcove-halo pointer-events-none absolute inset-2 rounded-full blur-[16px] transition-opacity duration-500"
+            style={{ backgroundColor: theme.orbPrimary }}
+          />
           <BottleSilhouette
             family={perfume.olfactory_family}
             isOriental={perfume.is_oriental_house}
             size="sm"
-            className="transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-110"
+            className="relative z-10 transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-110"
           />
         </div>
 
