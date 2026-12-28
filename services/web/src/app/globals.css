@@ -385,8 +385,8 @@ button {
   z-index: -1;
 }
 
-/* Keep children positioned without forcing a z-index stacking trap on sibling rows */
-.glass-panel > * {
+/* Keep flow children positioned without overriding explicitly absolute decorative layers */
+.glass-panel > :not(.absolute):not(.perfume-card-orb):not(.perfume-card-specular) {
   position: relative;
 }
 
@@ -1373,6 +1373,7 @@ html {
 }
 
 .perfume-card-orb {
+  position: absolute;
   opacity: 0.22;
 }
 .group:hover .perfume-card-orb {
@@ -1380,6 +1381,7 @@ html {
 }
 
 .perfume-alcove-halo {
+  position: absolute;
   opacity: 0.30;
 }
 .group:hover .perfume-alcove-halo {
@@ -1387,6 +1389,7 @@ html {
 }
 
 .perfume-card-specular {
+  position: absolute;
   background: linear-gradient(
     90deg,
     transparent 0%,
