@@ -154,22 +154,20 @@ export function LiquidGlassNavbar({ topHouses }: LiquidGlassNavbarProps = {}) {
 
   function openDiscoverWithDelay() {
     if (hoverTimeoutRef.current) window.clearTimeout(hoverTimeoutRef.current);
-    setDiscoverOpen((prev) => {
-      if (!prev) {
-        openedViaHoverAtRef.current = Date.now();
-      }
-      return true;
-    });
+    openedViaHoverAtRef.current = Date.now();
+    setDiscoverOpen(true);
   }
 
   function handleToggleDiscover() {
     if (hoverTimeoutRef.current) window.clearTimeout(hoverTimeoutRef.current);
-    if (discoverOpen && Date.now() - openedViaHoverAtRef.current < 450) {
-      openedViaHoverAtRef.current = 0;
-      return;
-    }
+    const openedJustNowByHover = Date.now() - openedViaHoverAtRef.current < 450;
     openedViaHoverAtRef.current = 0;
-    setDiscoverOpen((prev) => !prev);
+    setDiscoverOpen((prev) => {
+      if (prev && openedJustNowByHover) {
+        return true;
+      }
+      return !prev;
+    });
   }
 
   function closeDiscoverWithDelay() {
