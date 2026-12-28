@@ -23,12 +23,15 @@ import {
 } from "@/lib/api";
 import {
   FAMILY_SEO_LIST,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
   buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildHreflangAlternates,
   buildLocalizedUrl,
   extractTopAccordsFr,
   formatLongevityFr,
+  getFamilyOgImage,
   getFamilySlug,
   safeJsonLd,
   slugifyBrand,
@@ -200,6 +203,7 @@ export async function generateMetadata({ params, searchParams }: MaisonPageProps
 
   const basePath =
     data.page > 1 ? `/maisons/${data.slug}?page=${data.page}` : `/maisons/${data.slug}`;
+  const ogImage = getFamilyOgImage(data.dominantFamily);
 
   return {
     title,
@@ -213,7 +217,10 @@ export async function generateMetadata({ params, searchParams }: MaisonPageProps
       description,
       images: [
         {
-          url: `/bottles/${data.dominantFamily}.webp`,
+          url: ogImage,
+          width: OG_IMAGE_WIDTH,
+          height: OG_IMAGE_HEIGHT,
+          type: "image/jpeg",
           alt: isEn ? `${data.brandName} Perfumes — Mir'at Oud` : `Parfums ${data.brandName} — Mir'at Oud`,
         },
       ],
@@ -222,6 +229,7 @@ export async function generateMetadata({ params, searchParams }: MaisonPageProps
       card: "summary_large_image",
       title,
       description,
+      images: [ogImage],
     },
   };
 }

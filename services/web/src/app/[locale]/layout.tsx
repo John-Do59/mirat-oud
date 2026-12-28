@@ -7,7 +7,15 @@ import "../globals.css";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { LiquidGlassNavbar } from "@/components/branding/LiquidGlassNavbar";
-import { SITE_URL, buildHreflangAlternates, buildLocalizedUrl, safeJsonLd } from "@/lib/seo";
+import {
+  DEFAULT_OG_IMAGE,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
+  SITE_URL,
+  buildHreflangAlternates,
+  buildLocalizedUrl,
+  safeJsonLd,
+} from "@/lib/seo";
 
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&display=swap";
@@ -76,9 +84,10 @@ export async function generateMetadata({
       description: t("ogDescription"),
       images: [
         {
-          url: "/brand/hero-mirror-banner.webp",
-          width: 1344,
-          height: 756,
+          url: DEFAULT_OG_IMAGE,
+          width: OG_IMAGE_WIDTH,
+          height: OG_IMAGE_HEIGHT,
+          type: "image/jpeg",
           alt: t("ogTitle"),
         },
       ],
@@ -87,7 +96,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: t("ogTitle"),
       description: t("ogDescription"),
-      images: ["/brand/hero-mirror-banner.webp"],
+      images: [DEFAULT_OG_IMAGE],
     },
     robots: {
       index: true,
