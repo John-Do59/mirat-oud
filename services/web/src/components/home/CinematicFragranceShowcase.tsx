@@ -113,9 +113,9 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
         rotateDeg: -14,
       },
       {
-        src: "/ingredients/vanilla.webp",
-        labelFr: "Vanille Bourbon",
-        labelEn: "Bourbon Vanilla",
+        src: "/ingredients/praline.webp",
+        labelFr: "Praline",
+        labelEn: "Praline",
         top: "14%",
         left: "72%",
         sizePx: 82,
@@ -124,23 +124,23 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
         rotateDeg: 12,
       },
       {
-        src: "/ingredients/amber.webp",
-        labelFr: "Ambre Doré",
-        labelEn: "Golden Amber",
+        src: "/ingredients/dates.webp",
+        labelFr: "Dattes Confites",
+        labelEn: "Candied Dates",
         top: "74%",
         left: "74%",
-        sizePx: 74,
+        sizePx: 78,
         depth: "mid",
         floatVariant: "a",
         rotateDeg: 8,
       },
       {
-        src: "/ingredients/tonka-bean.webp",
-        labelFr: "Fève Tonka",
-        labelEn: "Tonka Bean",
+        src: "/ingredients/vanilla.webp",
+        labelFr: "Vanille Bourbon",
+        labelEn: "Bourbon Vanilla",
         top: "16%",
         left: "16%",
-        sizePx: 62,
+        sizePx: 66,
         depth: "back",
         floatVariant: "b",
         rotateDeg: -18,
@@ -159,9 +159,9 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
     familyLabelEn: "Amber & Agarwood",
     concentration: "Eau de Parfum",
     taglineFr:
-      "Safran incandescent, bois d'agar fumé et muscs noirs : la signature majestueuse des soirées orientales.",
+      "Safran incandescent, bois d'agar fumé, lavande et patchouli profond : la signature majestueuse des soirées orientales.",
     taglineEn:
-      "Glowing saffron, smoky agarwood, and dark musks: the regal signature of Arabian evenings.",
+      "Glowing saffron, smoky agarwood, lavender, and deep patchouli: the regal signature of Arabian evenings.",
     rating: "4.05",
     longevity: "3.8/5",
     sillage: "2.6/4",
@@ -201,26 +201,180 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
         rotateDeg: 15,
       },
       {
-        src: "/ingredients/incense.webp",
-        labelFr: "Encens",
-        labelEn: "Incense",
-        top: "72%",
+        src: "/ingredients/vetiver.webp",
+        labelFr: "Patchouli & Boisé",
+        labelEn: "Patchouli & Earthy Woods",
+        top: "73%",
         left: "73%",
-        sizePx: 76,
+        sizePx: 78,
         depth: "mid",
         floatVariant: "a",
         rotateDeg: -6,
       },
       {
-        src: "/ingredients/amber.webp",
-        labelFr: "Résine d'Ambre",
-        labelEn: "Amber Resin",
-        top: "18%",
+        src: "/ingredients/lavender.webp",
+        labelFr: "Lavande",
+        labelEn: "Lavender",
+        top: "17%",
         left: "16%",
-        sizePx: 62,
+        sizePx: 68,
         depth: "back",
         floatVariant: "b",
         rotateDeg: 12,
+      },
+    ],
+  },
+  {
+    id: "88175",
+    name: "Khamrah Qahwa",
+    shortName: "Khamrah Qahwa",
+    watermark: "QAHWA",
+    house: "Lattafa Perfumes",
+    houseSlug: "lattafa-perfumes",
+    family: "gourmand",
+    familyLabelFr: "Café Épicé & Vanille",
+    familyLabelEn: "Spiced Coffee & Vanilla",
+    concentration: "Eau de Parfum",
+    taglineFr:
+      "Café arabe torréfié, cardamome verte, cannelle, praline et benjoin — une intensité nocturne captivante.",
+    taglineEn:
+      "Roasted Arabian coffee, green cardamom, cinnamon, praline, and benzoin — captivating nocturnal intensity.",
+    rating: "4.34",
+    longevity: "4.0/5",
+    sillage: "2.9/4",
+    topNotesFr: "Cannelle • Cardamome • Gingembre",
+    topNotesEn: "Cinnamon • Cardamom • Ginger",
+    heartNotesFr: "Praline • Fruits Confits • Fleurs Blanches",
+    heartNotesEn: "Praline • Candied Fruits • White Flowers",
+    baseNotesFr: "Café Torréfié • Vanille • Fève Tonka • Benjoin",
+    baseNotesEn: "Roasted Coffee • Vanilla • Tonka Bean • Benzoin",
+    bottleAsset: "/bottles/gourmand.webp",
+    backdropAsset: "/brand/family-gourmand.webp",
+    accentHex: "#D97706",
+    radialGradient:
+      "radial-gradient(ellipse 75% 75% at 52% 48%, rgba(120, 53, 15, 0.72) 0%, rgba(42, 18, 9, 0.90) 48%, rgba(8, 6, 10, 0.98) 100%)",
+    glowColor: "rgba(217, 119, 6, 0.44)",
+    ingredients: [
+      {
+        src: "/ingredients/coffee.webp",
+        labelFr: "Café Torréfié",
+        labelEn: "Roasted Coffee",
+        top: "68%",
+        left: "12%",
+        sizePx: 92,
+        depth: "front",
+        floatVariant: "a",
+        rotateDeg: -10,
+      },
+      {
+        src: "/ingredients/cardamom.webp",
+        labelFr: "Cardamome",
+        labelEn: "Cardamom",
+        top: "14%",
+        left: "72%",
+        sizePx: 80,
+        depth: "mid",
+        floatVariant: "b",
+        rotateDeg: 14,
+      },
+      {
+        src: "/ingredients/praline.webp",
+        labelFr: "Praline",
+        labelEn: "Praline",
+        top: "74%",
+        left: "73%",
+        sizePx: 78,
+        depth: "mid",
+        floatVariant: "a",
+        rotateDeg: 8,
+      },
+      {
+        src: "/ingredients/cinnamon.webp",
+        labelFr: "Cannelle",
+        labelEn: "Cinnamon",
+        top: "18%",
+        left: "16%",
+        sizePx: 66,
+        depth: "back",
+        floatVariant: "b",
+        rotateDeg: -16,
+      },
+    ],
+  },
+  {
+    id: "94713",
+    name: "Liquid Brun",
+    shortName: "Liquid Brun",
+    watermark: "VANILLE OR",
+    house: "French Avenue",
+    houseSlug: "french-avenue",
+    family: "amber_oriental",
+    familyLabelFr: "Vanille Bourbon & Épices",
+    familyLabelEn: "Bourbon Vanilla & Spice",
+    concentration: "Eau de Parfum",
+    taglineFr:
+      "Fleur d'oranger lumineuse, cannelle dorée, vanille Bourbon, praline et bois de gaïac — l'alternative culte d'Althaïr.",
+    taglineEn:
+      "Luminous orange blossom, golden cinnamon, Bourbon vanilla, praline, and guaiac wood — the iconic Althaïr match.",
+    rating: "4.43",
+    longevity: "3.9/5",
+    sillage: "2.7/4",
+    topNotesFr: "Cannelle • Fleur d'Oranger • Cardamome • Bergamote",
+    topNotesEn: "Cinnamon • Orange Blossom • Cardamom • Bergamot",
+    heartNotesFr: "Vanille Bourbon • Élémi",
+    heartNotesEn: "Bourbon Vanilla • Elemi",
+    baseNotesFr: "Praline • Ambroxan • Musc • Bois de Gaïac",
+    baseNotesEn: "Praline • Ambroxan • Musk • Guaiac Wood",
+    bottleAsset: "/bottles/amber_oriental.webp",
+    backdropAsset: "/brand/family-amber-oriental.webp",
+    accentHex: "#F59E0B",
+    radialGradient:
+      "radial-gradient(ellipse 75% 75% at 52% 48%, rgba(180, 108, 28, 0.58) 0%, rgba(48, 24, 12, 0.90) 48%, rgba(9, 7, 10, 0.98) 100%)",
+    glowColor: "rgba(245, 158, 11, 0.44)",
+    ingredients: [
+      {
+        src: "/ingredients/vanilla.webp",
+        labelFr: "Vanille Bourbon",
+        labelEn: "Bourbon Vanilla",
+        top: "68%",
+        left: "12%",
+        sizePx: 92,
+        depth: "front",
+        floatVariant: "a",
+        rotateDeg: -12,
+      },
+      {
+        src: "/ingredients/orange-blossom.webp",
+        labelFr: "Fleur d'Oranger",
+        labelEn: "Orange Blossom",
+        top: "14%",
+        left: "72%",
+        sizePx: 84,
+        depth: "mid",
+        floatVariant: "b",
+        rotateDeg: 10,
+      },
+      {
+        src: "/ingredients/praline.webp",
+        labelFr: "Praline",
+        labelEn: "Praline",
+        top: "74%",
+        left: "73%",
+        sizePx: 76,
+        depth: "mid",
+        floatVariant: "a",
+        rotateDeg: -8,
+      },
+      {
+        src: "/ingredients/cinnamon.webp",
+        labelFr: "Cannelle",
+        labelEn: "Cinnamon",
+        top: "17%",
+        left: "16%",
+        sizePx: 66,
+        depth: "back",
+        floatVariant: "b",
+        rotateDeg: 14,
       },
     ],
   },
@@ -236,18 +390,18 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
     familyLabelEn: "Woody Spicy Night",
     concentration: "Eau de Parfum",
     taglineFr:
-      "Pomme croquante, cannelle nocturne, fève tonka et ambre velouté — un best-seller taillé pour la nuit.",
+      "Pomme croquante, cannelle nocturne, fleur d'oranger, fève tonka et ambre velouté — taillé pour la nuit.",
     taglineEn:
-      "Crisp apple, nocturnal cinnamon, tonka bean, and velvety amber — a magnetic night-out bestseller.",
+      "Crisp apple, nocturnal cinnamon, orange blossom, tonka bean, and velvety amber — built for the night.",
     rating: "4.33",
     longevity: "3.8/5",
     sillage: "2.7/4",
-    topNotesFr: "Pomme • Cannelle • Bergamote",
-    topNotesEn: "Apple • Cinnamon • Bergamot",
+    topNotesFr: "Pomme • Cannelle • Lavande • Bergamote",
+    topNotesEn: "Apple • Cinnamon • Lavender • Bergamot",
     heartNotesFr: "Fleur d'Oranger • Muguet",
     heartNotesEn: "Orange Blossom • Lily-of-the-Valley",
-    baseNotesFr: "Vanille • Fève Tonka • Ambre",
-    baseNotesEn: "Vanilla • Tonka Bean • Amber",
+    baseNotesFr: "Vanille • Fève Tonka • Ambre • Patchouli",
+    baseNotesEn: "Vanilla • Tonka Bean • Amber • Patchouli",
     bottleAsset: "/bottles/woody_spicy.webp",
     backdropAsset: "/brand/family-woody-spicy.webp",
     accentHex: "#FB923C",
@@ -256,48 +410,48 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
     glowColor: "rgba(251, 146, 60, 0.40)",
     ingredients: [
       {
-        src: "/ingredients/bergamot.webp",
-        labelFr: "Bergamote",
-        labelEn: "Bergamot",
-        top: "15%",
-        left: "14%",
-        sizePx: 74,
+        src: "/ingredients/apple.webp",
+        labelFr: "Pomme Croquante",
+        labelEn: "Crisp Apple",
+        top: "68%",
+        left: "12%",
+        sizePx: 92,
+        depth: "front",
+        floatVariant: "a",
+        rotateDeg: -10,
+      },
+      {
+        src: "/ingredients/orange-blossom.webp",
+        labelFr: "Fleur d'Oranger",
+        labelEn: "Orange Blossom",
+        top: "14%",
+        left: "72%",
+        sizePx: 82,
         depth: "mid",
         floatVariant: "b",
-        rotateDeg: -12,
+        rotateDeg: 14,
       },
       {
         src: "/ingredients/cinnamon.webp",
         labelFr: "Cannelle",
         labelEn: "Cinnamon",
-        top: "68%",
-        left: "70%",
-        sizePx: 88,
-        depth: "front",
-        floatVariant: "a",
-        rotateDeg: 18,
-      },
-      {
-        src: "/ingredients/tonka-bean.webp",
-        labelFr: "Fève Tonka",
-        labelEn: "Tonka Bean",
-        top: "70%",
-        left: "14%",
-        sizePx: 72,
+        top: "74%",
+        left: "72%",
+        sizePx: 78,
         depth: "mid",
-        floatVariant: "b",
-        rotateDeg: -8,
+        floatVariant: "a",
+        rotateDeg: 12,
       },
       {
-        src: "/ingredients/cardamom.webp",
-        labelFr: "Épices Sèches",
-        labelEn: "Dry Spices",
+        src: "/ingredients/lavender.webp",
+        labelFr: "Lavande",
+        labelEn: "Lavender",
         top: "16%",
-        left: "74%",
-        sizePx: 60,
+        left: "16%",
+        sizePx: 66,
         depth: "back",
-        floatVariant: "a",
-        rotateDeg: 10,
+        floatVariant: "b",
+        rotateDeg: -14,
       },
     ],
   },
@@ -313,9 +467,9 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
     familyLabelEn: "Floral Powdery & Vanilla",
     concentration: "Eau de Parfum",
     taglineFr:
-      "Orchidée soyeuse, héliotrope poudré, musc coton et bois de santal crémeux — une caresse lumineuse.",
+      "Orchidée soyeuse, accord tropical lacté, héliotrope poudré, vanille et bois de santal crémeux.",
     taglineEn:
-      "Silky orchid, powdery heliotrope, cotton musk, and creamy sandalwood — a luminous velvet caress.",
+      "Silky orchid, creamy tropical gourmand, powdery heliotrope, vanilla, and smooth sandalwood.",
     rating: "3.94",
     longevity: "3.0/5",
     sillage: "2.0/4",
@@ -333,10 +487,10 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
     glowColor: "rgba(244, 114, 182, 0.36)",
     ingredients: [
       {
-        src: "/ingredients/rose.webp",
-        labelFr: "Pétales de Rose",
-        labelEn: "Rose Petals",
-        top: "66%",
+        src: "/ingredients/coconut.webp",
+        labelFr: "Accord Lacté & Coco",
+        labelEn: "Creamy Coconut",
+        top: "68%",
         left: "11%",
         sizePx: 90,
         depth: "front",
@@ -344,23 +498,23 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
         rotateDeg: -10,
       },
       {
-        src: "/ingredients/jasmine.webp",
-        labelFr: "Fleurs Blanches",
-        labelEn: "White Flowers",
+        src: "/ingredients/rose.webp",
+        labelFr: "Fleurs Veloutées",
+        labelEn: "Velvety Florals",
         top: "14%",
         left: "72%",
-        sizePx: 80,
+        sizePx: 82,
         depth: "mid",
         floatVariant: "b",
         rotateDeg: 14,
       },
       {
-        src: "/ingredients/musk.webp",
-        labelFr: "Musc Coton",
-        labelEn: "Cotton Musk",
+        src: "/ingredients/vanilla.webp",
+        labelFr: "Vanille",
+        labelEn: "Vanilla",
         top: "74%",
         left: "72%",
-        sizePx: 72,
+        sizePx: 74,
         depth: "mid",
         floatVariant: "a",
         rotateDeg: -6,
@@ -390,18 +544,18 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
     familyLabelEn: "Fresh Citrus & Smoky",
     concentration: "EDP Intense",
     taglineFr:
-      "Bergamote cristalline, ananas fumé, bouleau sec et ambre gris — la référence internationale au sillage redoutable.",
+      "Citron vif, ananas fumé, bergamote, bouleau sec et ambre gris — la référence internationale au sillage redoutable.",
     taglineEn:
-      "Crisp bergamot, smoky pineapple, dry birch, and ambergris — the global benchmark with unmistakable projection.",
+      "Zesty lemon, smoky pineapple, bergamot, dry birch, and ambergris — the global benchmark with unmistakable projection.",
     rating: "4.07",
     longevity: "3.8/5",
     sillage: "2.7/4",
-    topNotesFr: "Citron • Ananas • Bergamote • Cassis",
-    topNotesEn: "Lemon • Pineapple • Bergamot • Black Currant",
+    topNotesFr: "Citron • Ananas • Bergamote • Cassis • Pomme",
+    topNotesEn: "Lemon • Pineapple • Bergamot • Black Currant • Apple",
     heartNotesFr: "Bouleau Fumé • Jasmin • Rose",
     heartNotesEn: "Smoky Birch • Jasmine • Rose",
-    baseNotesFr: "Musc • Ambre Gris • Patchouli",
-    baseNotesEn: "Musk • Ambergris • Patchouli",
+    baseNotesFr: "Musc • Ambre Gris • Patchouli • Vanille",
+    baseNotesEn: "Musk • Ambergris • Patchouli • Vanilla",
     bottleAsset: "/bottles/fresh_citrus.webp",
     backdropAsset: "/brand/family-fresh-citrus.webp",
     accentHex: "#38BDF8",
@@ -410,45 +564,45 @@ const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
     glowColor: "rgba(56, 189, 248, 0.36)",
     ingredients: [
       {
-        src: "/ingredients/bergamot.webp",
-        labelFr: "Bergamote",
-        labelEn: "Bergamot",
-        top: "66%",
+        src: "/ingredients/pineapple.webp",
+        labelFr: "Ananas Fumé",
+        labelEn: "Smoky Pineapple",
+        top: "67%",
         left: "11%",
-        sizePx: 90,
+        sizePx: 92,
         depth: "front",
         floatVariant: "a",
         rotateDeg: -12,
       },
       {
-        src: "/ingredients/jasmine.webp",
-        labelFr: "Jasmin",
-        labelEn: "Jasmine",
+        src: "/ingredients/lemon.webp",
+        labelFr: "Citron d'Amalfi",
+        labelEn: "Amalfi Lemon",
         top: "14%",
         left: "72%",
-        sizePx: 78,
+        sizePx: 82,
         depth: "mid",
         floatVariant: "b",
         rotateDeg: 10,
       },
       {
-        src: "/ingredients/musk.webp",
-        labelFr: "Ambre Gris & Musc",
-        labelEn: "Ambergris & Musk",
+        src: "/ingredients/cedar.webp",
+        labelFr: "Bois Fumé",
+        labelEn: "Smoky Woods",
         top: "74%",
-        left: "72%",
-        sizePx: 72,
+        left: "73%",
+        sizePx: 74,
         depth: "mid",
         floatVariant: "a",
         rotateDeg: 6,
       },
       {
-        src: "/ingredients/rose.webp",
-        labelFr: "Rose",
-        labelEn: "Rose",
+        src: "/ingredients/bergamot.webp",
+        labelFr: "Bergamote",
+        labelEn: "Bergamot",
         top: "18%",
         left: "16%",
-        sizePx: 60,
+        sizePx: 62,
         depth: "back",
         floatVariant: "b",
         rotateDeg: -14,
@@ -545,7 +699,7 @@ export function CinematicFragranceShowcase({
 
   return (
     <section
-      aria-label={isEn ? "Interactive Oriental Signatures Showcase" : "Vitrine Interactive des Signatures Orientales"}
+      aria-label={isEn ? "Oriental Signatures Showcase" : "Vitrine des Signatures Orientales"}
       className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14"
     >
       <div
@@ -615,7 +769,7 @@ export function CinematicFragranceShowcase({
           <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-black/45 px-3.5 py-1.5 backdrop-blur-xl">
             <Sparkles aria-hidden={true} className="h-3.5 w-3.5 text-amber-300" />
             <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-200">
-              {isEn ? "Interactive 2.5D Olfactory Atelier" : "Atelier Olfactif Interactif 2.5D"}
+              {isEn ? "Oriental Signatures" : "Signatures Orientales"}
             </span>
           </div>
 
@@ -890,11 +1044,11 @@ export function CinematicFragranceShowcase({
                 </button>
               </div>
 
-              {/* 5 Interactive Miniature Signature Buttons */}
+              {/* 7 Interactive Miniature Signature Buttons */}
               <div
                 role="tablist"
                 aria-label={isEn ? "Featured Oriental fragrances" : "Fragrances orientales phares"}
-                className="flex-1 space-y-2"
+                className="flex-1 space-y-1.5"
               >
                 {SHOWCASE_SIGNATURES.map((sig, idx) => {
                   const isCurrent = idx === activeIndex;
@@ -905,22 +1059,22 @@ export function CinematicFragranceShowcase({
                       role="tab"
                       aria-selected={isCurrent}
                       onClick={() => selectIndex(idx)}
-                      className={`group flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 ${
+                      className={`group flex w-full items-center gap-2.5 rounded-2xl border px-2.5 py-1.5 text-left cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 ${
                         isCurrent
                           ? "border-amber-300/55 bg-white/[0.12] shadow-[0_12px_28px_-10px_rgba(0,0,0,0.8)] backdrop-blur-xl"
                           : "border-white/10 bg-black/35 hover:border-white/25 hover:bg-white/[0.07] backdrop-blur-md"
                       }`}
                     >
-                      <div className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-black/50 p-1">
+                      <div className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-black/50 p-0.5">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={sig.bottleAsset}
                           alt=""
                           aria-hidden="true"
-                          width={32}
-                          height={40}
+                          width={28}
+                          height={34}
                           loading="lazy"
-                          className={`h-9 w-auto object-contain transition-transform duration-300 ${
+                          className={`h-8 w-auto object-contain transition-transform duration-300 ${
                             isCurrent ? "scale-110" : "opacity-80 group-hover:scale-105"
                           }`}
                         />

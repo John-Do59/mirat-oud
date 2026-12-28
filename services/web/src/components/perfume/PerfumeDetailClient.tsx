@@ -56,6 +56,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { BottleSilhouette } from "@/components/glass/BottleSilhouette";
+import { PerfumeFloatingStage } from "@/components/perfume/PerfumeFloatingStage";
 import { NoteCapsule } from "@/components/glass/NoteCapsule";
 import { DupeMatchRing } from "@/components/glass/DupeMatchRing";
 import { SeasonalityBars } from "@/components/glass/SeasonalityBars";
@@ -410,43 +411,16 @@ export function PerfumeDetailClient({
         {/* HERO HAUTE PARFUMERIE — Editorial Storytelling × Neo-Glassmorphism */}
         <GlassCard padding="lg" className="relative overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Recessed Flacon Alcove with Shadow Overlay */}
-            <div className="lg:col-span-4 glass-alcove flex flex-col items-center justify-center rounded-3xl p-7 relative overflow-hidden">
-              <div className="w-full flex items-center justify-between gap-2 mb-2">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold"
-                  style={{
-                    backgroundColor: theme.badgeBg,
-                    border: `1px solid ${theme.badgeBorder}`,
-                    color: theme.badgeText,
-                  }}
-                >
-                  {getFamilyLabel(theme, locale)}
-                </span>
-                {perfume.is_oriental_house && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-500/20 px-2.5 py-1 text-[10px] font-semibold text-amber-100">
-                    <Crown className="h-3 w-3" />
-                    {isEn ? "Oriental House" : "Maison Orientale"}
-                  </span>
-                )}
-              </div>
-
-              <div className="py-5">
-                <BottleSilhouette
-                  family={perfume.olfactory_family}
-                  isOriental={perfume.is_oriental_house}
-                  size="lg"
-                />
-              </div>
-
-              <div className="text-center space-y-1">
-                <p lang="ar" dir="rtl" className="font-arabic text-arabic-gold text-2xl">
-                  {theme.arabicAccent}
-                </p>
-                <p className="text-[11px] tracking-wide text-slate-400">
-                  {getFamilyTag(theme, locale)}
-                </p>
-              </div>
+            {/* Interactive Floating Flacon & Real Orbiting Ingredients Stage */}
+            <div className="lg:col-span-4">
+              <PerfumeFloatingStage
+                perfumeName={perfume.name}
+                brandName={perfume.brand}
+                family={perfume.olfactory_family}
+                isOriental={perfume.is_oriental_house}
+                pyramid={perfume.pyramid}
+                locale={locale}
+              />
             </div>
 
             {/* Identity + Sommelier Portrait + Metrics + Actions */}

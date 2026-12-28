@@ -187,8 +187,8 @@ test.describe("Mir'at Oud — Critical User Journeys (E2E)", () => {
   }) => {
     await page.goto("/");
 
-    // 1. 2.5D Cinematic Showcase renders Khamrah by default and switches to Oud for Glory on click
-    const showcase = page.getByRole("region", { name: /Vitrine Interactive|Interactive 2\.5D/i });
+    // 1. Cinematic Showcase renders Khamrah by default and switches to Oud for Glory on click
+    const showcase = page.getByRole("region", { name: /Vitrine des Signatures|Oriental Signatures Showcase/i });
     await expect(showcase).toBeVisible();
     await expect(showcase.getByRole("heading", { name: /Khamrah/i })).toBeVisible();
 
