@@ -2,7 +2,7 @@
 
 import React, { useId, useState } from "react";
 import type { OlfactoryFamily } from "@/lib/types";
-import { getOlfactoryTheme } from "@/lib/olfactory";
+import { getBottleAssetPath, getOlfactoryTheme } from "@/lib/olfactory";
 
 interface BottleSilhouetteProps {
   family?: OlfactoryFamily | null;
@@ -57,7 +57,7 @@ export function BottleSilhouette({
       {!imgFailed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={`/bottles/${theme.id}.webp`}
+          src={getBottleAssetPath(theme.id)}
           alt={`Flacon ${theme.labelFr}`}
           width={px.w}
           height={px.h}

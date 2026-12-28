@@ -21,6 +21,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { OLFACTORY_FAMILY_LIST, getFamilyLabel } from "@/lib/olfactory";
 import { getFamilySlug } from "@/lib/seo";
+import { DEFAULT_DROPDOWN_HOUSES, type DropdownHouseItem } from "@/lib/showcaseSignatures";
 import { BrandTitle } from "./BrandTitle";
 import { ThemeToggle } from "./ThemeToggle";
 import { LocaleSwitcher } from "./LocaleSwitcher";
@@ -48,14 +49,9 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/garde-robe", labelKey: "wardrobe", icon: Heart },
 ];
 
-const FEATURED_DROPDOWN_HOUSES = [
-  { name: "Lattafa Perfumes", slug: "lattafa-perfumes", refs: "388" },
-  { name: "Armaf", slug: "armaf", refs: "402" },
-  { name: "Afnan", slug: "afnan", refs: "137" },
-  { name: "Rasasi", slug: "rasasi", refs: "525" },
-  { name: "Paris Corner", slug: "paris-corner", refs: "200" },
-  { name: "French Avenue", slug: "french-avenue", refs: "90+" },
-];
+interface LiquidGlassNavbarProps {
+  topHouses?: DropdownHouseItem[];
+}
 
 function isNavItemActive(item: NavItem, pathname: string): boolean {
   if (item.href === "/") {
@@ -69,7 +65,8 @@ function isNavItemActive(item: NavItem, pathname: string): boolean {
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
-export function LiquidGlassNavbar() {
+export function LiquidGlassNavbar({ topHouses }: LiquidGlassNavbarProps = {}) {
+  const dropdownHouses = topHouses && topHouses.length > 0 ? topHouses : DEFAULT_DROPDOWN_HOUSES;
   const pathname = usePathname();
   const locale = useLocale() as AppLocale;
   const isEn = locale === "en";
@@ -347,7 +344,7 @@ export function LiquidGlassNavbar() {
                                     {t("dropdownHouses")}
                                   </p>
                                   <div className="grid grid-cols-1 gap-0.5">
-                                    {FEATURED_DROPDOWN_HOUSES.map((house) => (
+                                    {dropdownHouses.map((house) => (
                                       <Link
                                         key={house.slug}
                                         href={`/maisons/${house.slug}`}

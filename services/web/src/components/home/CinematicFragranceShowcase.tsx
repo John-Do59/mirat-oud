@@ -1,615 +1,17 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from "framer-motion";
-import {
-  ArrowRight,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Sparkles,
-  Star,
-  Wind,
-} from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, ChevronDown, ChevronUp, Clock, Sparkles, Star, Wind } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import type { OlfactoryFamily } from "@/lib/types";
-
-interface OrbitIngredient {
-  src: string;
-  labelFr: string;
-  labelEn: string;
-  /** Percentage positions on the central 2.5D stage */
-  top: string;
-  left: string;
-  sizePx: number;
-  depth: "front" | "mid" | "back";
-  floatVariant: "a" | "b";
-  rotateDeg: number;
-}
-
-export interface ShowcaseSignature {
-  id: string;
-  name: string;
-  shortName: string;
-  watermark: string;
-  house: string;
-  houseSlug: string;
-  family: OlfactoryFamily;
-  familyLabelFr: string;
-  familyLabelEn: string;
-  concentration: string;
-  taglineFr: string;
-  taglineEn: string;
-  rating: string;
-  longevity: string;
-  sillage: string;
-  topNotesFr: string;
-  topNotesEn: string;
-  heartNotesFr: string;
-  heartNotesEn: string;
-  baseNotesFr: string;
-  baseNotesEn: string;
-  /**
-   * Asset paths — B2B sponsor-ready: swap `bottleAsset` with an official partner
-   * packshot PNG/WebP without changing a single line of UI logic.
-   */
-  bottleAsset: string;
-  backdropAsset: string;
-  accentHex: string;
-  radialGradient: string;
-  glowColor: string;
-  ingredients: OrbitIngredient[];
-}
-
-const SHOWCASE_SIGNATURES: ShowcaseSignature[] = [
-  {
-    id: "75805",
-    name: "Khamrah",
-    shortName: "Khamrah",
-    watermark: "KHAMRAH",
-    house: "Lattafa Perfumes",
-    houseSlug: "lattafa-perfumes",
-    family: "gourmand",
-    familyLabelFr: "Gourmand & Épices",
-    familyLabelEn: "Gourmand & Spices",
-    concentration: "Eau de Parfum",
-    taglineFr:
-      "Cannelle chaleureuse, dattes confites, praline fondante et vanille ambrée — l'icône absolue de Dubaï.",
-    taglineEn:
-      "Warm cinnamon, candied dates, melted praline, and ambered vanilla — Dubai's modern gourmand icon.",
-    rating: "4.21",
-    longevity: "3.9/5",
-    sillage: "2.7/4",
-    topNotesFr: "Cannelle • Muscade • Bergamote",
-    topNotesEn: "Cinnamon • Nutmeg • Bergamot",
-    heartNotesFr: "Dattes • Praline • Tubéreuse",
-    heartNotesEn: "Dates • Praline • Tuberose",
-    baseNotesFr: "Vanille • Fève Tonka • Bois Ambré",
-    baseNotesEn: "Vanilla • Tonka Bean • Amberwood",
-    bottleAsset: "/bottles/gourmand.webp",
-    backdropAsset: "/brand/family-gourmand.webp",
-    accentHex: "#F59E0B",
-    radialGradient:
-      "radial-gradient(ellipse 75% 75% at 52% 48%, rgba(168, 42, 24, 0.72) 0%, rgba(74, 16, 14, 0.88) 46%, rgba(10, 7, 11, 0.98) 100%)",
-    glowColor: "rgba(245, 158, 11, 0.42)",
-    ingredients: [
-      {
-        src: "/ingredients/cinnamon.webp",
-        labelFr: "Cannelle",
-        labelEn: "Cinnamon",
-        top: "68%",
-        left: "12%",
-        sizePx: 92,
-        depth: "front",
-        floatVariant: "a",
-        rotateDeg: -14,
-      },
-      {
-        src: "/ingredients/praline.webp",
-        labelFr: "Praline",
-        labelEn: "Praline",
-        top: "14%",
-        left: "72%",
-        sizePx: 82,
-        depth: "mid",
-        floatVariant: "b",
-        rotateDeg: 12,
-      },
-      {
-        src: "/ingredients/dates.webp",
-        labelFr: "Dattes Confites",
-        labelEn: "Candied Dates",
-        top: "74%",
-        left: "74%",
-        sizePx: 78,
-        depth: "mid",
-        floatVariant: "a",
-        rotateDeg: 8,
-      },
-      {
-        src: "/ingredients/vanilla.webp",
-        labelFr: "Vanille Bourbon",
-        labelEn: "Bourbon Vanilla",
-        top: "16%",
-        left: "16%",
-        sizePx: 66,
-        depth: "back",
-        floatVariant: "b",
-        rotateDeg: -18,
-      },
-    ],
-  },
-  {
-    id: "64948",
-    name: "Bade'e Al Oud — Oud for Glory",
-    shortName: "Oud for Glory",
-    watermark: "OUD ROYAL",
-    house: "Lattafa Perfumes",
-    houseSlug: "lattafa-perfumes",
-    family: "amber_oriental",
-    familyLabelFr: "Ambré & Bois d'Oud",
-    familyLabelEn: "Amber & Agarwood",
-    concentration: "Eau de Parfum",
-    taglineFr:
-      "Safran incandescent, bois d'agar fumé, lavande et patchouli profond : la signature majestueuse des soirées orientales.",
-    taglineEn:
-      "Glowing saffron, smoky agarwood, lavender, and deep patchouli: the regal signature of Arabian evenings.",
-    rating: "4.05",
-    longevity: "3.8/5",
-    sillage: "2.6/4",
-    topNotesFr: "Safran • Noix de Muscade • Lavande",
-    topNotesEn: "Saffron • Nutmeg • Lavender",
-    heartNotesFr: "Bois d'Oud • Patchouli",
-    heartNotesEn: "Agarwood (Oud) • Patchouli",
-    baseNotesFr: "Bois d'Oud • Patchouli • Musc",
-    baseNotesEn: "Agarwood (Oud) • Patchouli • Musk",
-    bottleAsset: "/bottles/amber_oriental.webp",
-    backdropAsset: "/brand/family-amber-oriental.webp",
-    accentHex: "#FBBF24",
-    radialGradient:
-      "radial-gradient(ellipse 75% 75% at 52% 48%, rgba(154, 96, 18, 0.56) 0%, rgba(36, 22, 10, 0.90) 48%, rgba(7, 6, 10, 0.98) 100%)",
-    glowColor: "rgba(251, 191, 36, 0.44)",
-    ingredients: [
-      {
-        src: "/ingredients/oud.webp",
-        labelFr: "Bois d'Oud",
-        labelEn: "Agarwood (Oud)",
-        top: "66%",
-        left: "10%",
-        sizePx: 94,
-        depth: "front",
-        floatVariant: "a",
-        rotateDeg: -10,
-      },
-      {
-        src: "/ingredients/saffron.webp",
-        labelFr: "Safran",
-        labelEn: "Saffron",
-        top: "14%",
-        left: "70%",
-        sizePx: 84,
-        depth: "mid",
-        floatVariant: "b",
-        rotateDeg: 15,
-      },
-      {
-        src: "/ingredients/vetiver.webp",
-        labelFr: "Patchouli & Boisé",
-        labelEn: "Patchouli & Earthy Woods",
-        top: "73%",
-        left: "73%",
-        sizePx: 78,
-        depth: "mid",
-        floatVariant: "a",
-        rotateDeg: -6,
-      },
-      {
-        src: "/ingredients/lavender.webp",
-        labelFr: "Lavande",
-        labelEn: "Lavender",
-        top: "17%",
-        left: "16%",
-        sizePx: 68,
-        depth: "back",
-        floatVariant: "b",
-        rotateDeg: 12,
-      },
-    ],
-  },
-  {
-    id: "88175",
-    name: "Khamrah Qahwa",
-    shortName: "Khamrah Qahwa",
-    watermark: "QAHWA",
-    house: "Lattafa Perfumes",
-    houseSlug: "lattafa-perfumes",
-    family: "gourmand",
-    familyLabelFr: "Café Épicé & Vanille",
-    familyLabelEn: "Spiced Coffee & Vanilla",
-    concentration: "Eau de Parfum",
-    taglineFr:
-      "Café arabe torréfié, cardamome verte, cannelle, praline et benjoin — une intensité nocturne captivante.",
-    taglineEn:
-      "Roasted Arabian coffee, green cardamom, cinnamon, praline, and benzoin — captivating nocturnal intensity.",
-    rating: "4.34",
-    longevity: "4.0/5",
-    sillage: "2.9/4",
-    topNotesFr: "Cannelle • Cardamome • Gingembre",
-    topNotesEn: "Cinnamon • Cardamom • Ginger",
-    heartNotesFr: "Praline • Fruits Confits • Fleurs Blanches",
-    heartNotesEn: "Praline • Candied Fruits • White Flowers",
-    baseNotesFr: "Café Torréfié • Vanille • Fève Tonka • Benjoin",
-    baseNotesEn: "Roasted Coffee • Vanilla • Tonka Bean • Benzoin",
-    bottleAsset: "/bottles/gourmand.webp",
-    backdropAsset: "/brand/family-gourmand.webp",
-    accentHex: "#D97706",
-    radialGradient:
-      "radial-gradient(ellipse 75% 75% at 52% 48%, rgba(120, 53, 15, 0.72) 0%, rgba(42, 18, 9, 0.90) 48%, rgba(8, 6, 10, 0.98) 100%)",
-    glowColor: "rgba(217, 119, 6, 0.44)",
-    ingredients: [
-      {
-        src: "/ingredients/coffee.webp",
-        labelFr: "Café Torréfié",
-        labelEn: "Roasted Coffee",
-        top: "68%",
-        left: "12%",
-        sizePx: 92,
-        depth: "front",
-        floatVariant: "a",
-        rotateDeg: -10,
-      },
-      {
-        src: "/ingredients/cardamom.webp",
-        labelFr: "Cardamome",
-        labelEn: "Cardamom",
-        top: "14%",
-        left: "72%",
-        sizePx: 80,
-        depth: "mid",
-        floatVariant: "b",
-        rotateDeg: 14,
-      },
-      {
-        src: "/ingredients/praline.webp",
-        labelFr: "Praline",
-        labelEn: "Praline",
-        top: "74%",
-        left: "73%",
-        sizePx: 78,
-        depth: "mid",
-        floatVariant: "a",
-        rotateDeg: 8,
-      },
-      {
-        src: "/ingredients/cinnamon.webp",
-        labelFr: "Cannelle",
-        labelEn: "Cinnamon",
-        top: "18%",
-        left: "16%",
-        sizePx: 66,
-        depth: "back",
-        floatVariant: "b",
-        rotateDeg: -16,
-      },
-    ],
-  },
-  {
-    id: "94713",
-    name: "Liquid Brun",
-    shortName: "Liquid Brun",
-    watermark: "VANILLE OR",
-    house: "French Avenue",
-    houseSlug: "french-avenue",
-    family: "amber_oriental",
-    familyLabelFr: "Vanille Bourbon & Épices",
-    familyLabelEn: "Bourbon Vanilla & Spice",
-    concentration: "Eau de Parfum",
-    taglineFr:
-      "Fleur d'oranger lumineuse, cannelle dorée, vanille Bourbon, praline et bois de gaïac — l'alternative culte d'Althaïr.",
-    taglineEn:
-      "Luminous orange blossom, golden cinnamon, Bourbon vanilla, praline, and guaiac wood — the iconic Althaïr match.",
-    rating: "4.43",
-    longevity: "3.9/5",
-    sillage: "2.7/4",
-    topNotesFr: "Cannelle • Fleur d'Oranger • Cardamome • Bergamote",
-    topNotesEn: "Cinnamon • Orange Blossom • Cardamom • Bergamot",
-    heartNotesFr: "Vanille Bourbon • Élémi",
-    heartNotesEn: "Bourbon Vanilla • Elemi",
-    baseNotesFr: "Praline • Ambroxan • Musc • Bois de Gaïac",
-    baseNotesEn: "Praline • Ambroxan • Musk • Guaiac Wood",
-    bottleAsset: "/bottles/amber_oriental.webp",
-    backdropAsset: "/brand/family-amber-oriental.webp",
-    accentHex: "#F59E0B",
-    radialGradient:
-      "radial-gradient(ellipse 75% 75% at 52% 48%, rgba(180, 108, 28, 0.58) 0%, rgba(48, 24, 12, 0.90) 48%, rgba(9, 7, 10, 0.98) 100%)",
-    glowColor: "rgba(245, 158, 11, 0.44)",
-    ingredients: [
-      {
-        src: "/ingredients/vanilla.webp",
-        labelFr: "Vanille Bourbon",
-        labelEn: "Bourbon Vanilla",
-        top: "68%",
-        left: "12%",
-        sizePx: 92,
-        depth: "front",
-        floatVariant: "a",
-        rotateDeg: -12,
-      },
-      {
-        src: "/ingredients/orange-blossom.webp",
-        labelFr: "Fleur d'Oranger",
-        labelEn: "Orange Blossom",
-        top: "14%",
-        left: "72%",
-        sizePx: 84,
-        depth: "mid",
-        floatVariant: "b",
-        rotateDeg: 10,
-      },
-      {
-        src: "/ingredients/praline.webp",
-        labelFr: "Praline",
-        labelEn: "Praline",
-        top: "74%",
-        left: "73%",
-        sizePx: 76,
-        depth: "mid",
-        floatVariant: "a",
-        rotateDeg: -8,
-      },
-      {
-        src: "/ingredients/cinnamon.webp",
-        labelFr: "Cannelle",
-        labelEn: "Cinnamon",
-        top: "17%",
-        left: "16%",
-        sizePx: 66,
-        depth: "back",
-        floatVariant: "b",
-        rotateDeg: 14,
-      },
-    ],
-  },
-  {
-    id: "65414",
-    name: "9pm",
-    shortName: "Afnan 9pm",
-    watermark: "NIGHT OUT",
-    house: "Afnan",
-    houseSlug: "afnan",
-    family: "woody_spicy",
-    familyLabelFr: "Boisé Épicé & Nuit",
-    familyLabelEn: "Woody Spicy Night",
-    concentration: "Eau de Parfum",
-    taglineFr:
-      "Pomme croquante, cannelle nocturne, fleur d'oranger, fève tonka et ambre velouté — taillé pour la nuit.",
-    taglineEn:
-      "Crisp apple, nocturnal cinnamon, orange blossom, tonka bean, and velvety amber — built for the night.",
-    rating: "4.33",
-    longevity: "3.8/5",
-    sillage: "2.7/4",
-    topNotesFr: "Pomme • Cannelle • Lavande • Bergamote",
-    topNotesEn: "Apple • Cinnamon • Lavender • Bergamot",
-    heartNotesFr: "Fleur d'Oranger • Muguet",
-    heartNotesEn: "Orange Blossom • Lily-of-the-Valley",
-    baseNotesFr: "Vanille • Fève Tonka • Ambre • Patchouli",
-    baseNotesEn: "Vanilla • Tonka Bean • Amber • Patchouli",
-    bottleAsset: "/bottles/woody_spicy.webp",
-    backdropAsset: "/brand/family-woody-spicy.webp",
-    accentHex: "#FB923C",
-    radialGradient:
-      "radial-gradient(ellipse 75% 75% at 52% 48%, rgba(136, 56, 22, 0.58) 0%, rgba(28, 17, 22, 0.90) 48%, rgba(8, 7, 13, 0.98) 100%)",
-    glowColor: "rgba(251, 146, 60, 0.40)",
-    ingredients: [
-      {
-        src: "/ingredients/apple.webp",
-        labelFr: "Pomme Croquante",
-        labelEn: "Crisp Apple",
-        top: "68%",
-        left: "12%",
-        sizePx: 92,
-        depth: "front",
-        floatVariant: "a",
-        rotateDeg: -10,
-      },
-      {
-        src: "/ingredients/orange-blossom.webp",
-        labelFr: "Fleur d'Oranger",
-        labelEn: "Orange Blossom",
-        top: "14%",
-        left: "72%",
-        sizePx: 82,
-        depth: "mid",
-        floatVariant: "b",
-        rotateDeg: 14,
-      },
-      {
-        src: "/ingredients/cinnamon.webp",
-        labelFr: "Cannelle",
-        labelEn: "Cinnamon",
-        top: "74%",
-        left: "72%",
-        sizePx: 78,
-        depth: "mid",
-        floatVariant: "a",
-        rotateDeg: 12,
-      },
-      {
-        src: "/ingredients/lavender.webp",
-        labelFr: "Lavande",
-        labelEn: "Lavender",
-        top: "16%",
-        left: "16%",
-        sizePx: 66,
-        depth: "back",
-        floatVariant: "b",
-        rotateDeg: -14,
-      },
-    ],
-  },
-  {
-    id: "76880",
-    name: "Yara",
-    shortName: "Lattafa Yara",
-    watermark: "VELOURS",
-    house: "Lattafa Perfumes",
-    houseSlug: "lattafa-perfumes",
-    family: "floral_powdery",
-    familyLabelFr: "Floral Poudré & Vanille",
-    familyLabelEn: "Floral Powdery & Vanilla",
-    concentration: "Eau de Parfum",
-    taglineFr:
-      "Orchidée soyeuse, accord tropical lacté, héliotrope poudré, vanille et bois de santal crémeux.",
-    taglineEn:
-      "Silky orchid, creamy tropical gourmand, powdery heliotrope, vanilla, and smooth sandalwood.",
-    rating: "3.94",
-    longevity: "3.0/5",
-    sillage: "2.0/4",
-    topNotesFr: "Orchidée • Héliotrope • Mandarine",
-    topNotesEn: "Orchid • Heliotrope • Tangerine",
-    heartNotesFr: "Accord Gourmand • Fruits Tropicaux",
-    heartNotesEn: "Gourmand Accord • Tropical Fruits",
-    baseNotesFr: "Vanille • Musc Blanc • Bois de Santal",
-    baseNotesEn: "Vanilla • White Musk • Sandalwood",
-    bottleAsset: "/bottles/floral_powdery.webp",
-    backdropAsset: "/brand/family-floral-powdery.webp",
-    accentHex: "#F472B6",
-    radialGradient:
-      "radial-gradient(ellipse 75% 75% at 52% 48%, rgba(146, 28, 86, 0.56) 0%, rgba(44, 14, 34, 0.90) 48%, rgba(10, 7, 13, 0.98) 100%)",
-    glowColor: "rgba(244, 114, 182, 0.36)",
-    ingredients: [
-      {
-        src: "/ingredients/coconut.webp",
-        labelFr: "Accord Lacté & Coco",
-        labelEn: "Creamy Coconut",
-        top: "68%",
-        left: "11%",
-        sizePx: 90,
-        depth: "front",
-        floatVariant: "a",
-        rotateDeg: -10,
-      },
-      {
-        src: "/ingredients/rose.webp",
-        labelFr: "Fleurs Veloutées",
-        labelEn: "Velvety Florals",
-        top: "14%",
-        left: "72%",
-        sizePx: 82,
-        depth: "mid",
-        floatVariant: "b",
-        rotateDeg: 14,
-      },
-      {
-        src: "/ingredients/vanilla.webp",
-        labelFr: "Vanille",
-        labelEn: "Vanilla",
-        top: "74%",
-        left: "72%",
-        sizePx: 74,
-        depth: "mid",
-        floatVariant: "a",
-        rotateDeg: -6,
-      },
-      {
-        src: "/ingredients/sandalwood.webp",
-        labelFr: "Bois de Santal",
-        labelEn: "Sandalwood",
-        top: "17%",
-        left: "16%",
-        sizePx: 62,
-        depth: "back",
-        floatVariant: "b",
-        rotateDeg: 8,
-      },
-    ],
-  },
-  {
-    id: "34696",
-    name: "Club de Nuit Intense Man",
-    shortName: "Club de Nuit",
-    watermark: "INTENSE",
-    house: "Armaf",
-    houseSlug: "armaf",
-    family: "fresh_citrus",
-    familyLabelFr: "Frais Hespéridé & Boisé",
-    familyLabelEn: "Fresh Citrus & Smoky",
-    concentration: "EDP Intense",
-    taglineFr:
-      "Citron vif, ananas fumé, bergamote, bouleau sec et ambre gris — la référence internationale au sillage redoutable.",
-    taglineEn:
-      "Zesty lemon, smoky pineapple, bergamot, dry birch, and ambergris — the global benchmark with unmistakable projection.",
-    rating: "4.07",
-    longevity: "3.8/5",
-    sillage: "2.7/4",
-    topNotesFr: "Citron • Ananas • Bergamote • Cassis • Pomme",
-    topNotesEn: "Lemon • Pineapple • Bergamot • Black Currant • Apple",
-    heartNotesFr: "Bouleau Fumé • Jasmin • Rose",
-    heartNotesEn: "Smoky Birch • Jasmine • Rose",
-    baseNotesFr: "Musc • Ambre Gris • Patchouli • Vanille",
-    baseNotesEn: "Musk • Ambergris • Patchouli • Vanilla",
-    bottleAsset: "/bottles/fresh_citrus.webp",
-    backdropAsset: "/brand/family-fresh-citrus.webp",
-    accentHex: "#38BDF8",
-    radialGradient:
-      "radial-gradient(ellipse 75% 75% at 52% 48%, rgba(14, 96, 138, 0.56) 0%, rgba(12, 26, 44, 0.90) 48%, rgba(7, 9, 15, 0.98) 100%)",
-    glowColor: "rgba(56, 189, 248, 0.36)",
-    ingredients: [
-      {
-        src: "/ingredients/pineapple.webp",
-        labelFr: "Ananas Fumé",
-        labelEn: "Smoky Pineapple",
-        top: "67%",
-        left: "11%",
-        sizePx: 92,
-        depth: "front",
-        floatVariant: "a",
-        rotateDeg: -12,
-      },
-      {
-        src: "/ingredients/lemon.webp",
-        labelFr: "Citron d'Amalfi",
-        labelEn: "Amalfi Lemon",
-        top: "14%",
-        left: "72%",
-        sizePx: 82,
-        depth: "mid",
-        floatVariant: "b",
-        rotateDeg: 10,
-      },
-      {
-        src: "/ingredients/cedar.webp",
-        labelFr: "Bois Fumé",
-        labelEn: "Smoky Woods",
-        top: "74%",
-        left: "73%",
-        sizePx: 74,
-        depth: "mid",
-        floatVariant: "a",
-        rotateDeg: 6,
-      },
-      {
-        src: "/ingredients/bergamot.webp",
-        labelFr: "Bergamote",
-        labelEn: "Bergamot",
-        top: "18%",
-        left: "16%",
-        sizePx: 62,
-        depth: "back",
-        floatVariant: "b",
-        rotateDeg: -14,
-      },
-    ],
-  },
-];
+import { SHOWCASE_SIGNATURES } from "@/lib/showcaseSignatures";
+import { useStageParallax } from "@/components/motion/useStageParallax";
+import {
+  OrbitingIngredientsLayer,
+  type OrbitIngredientVisual,
+} from "@/components/motion/OrbitingIngredientsLayer";
 
 interface CinematicFragranceShowcaseProps {
   locale: AppLocale;
@@ -623,54 +25,33 @@ export function CinematicFragranceShowcase({
   onActiveFamilyChange,
 }: CinematicFragranceShowcaseProps) {
   const isEn = locale === "en";
-  const prefersReducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
   const touchStartXRef = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const active = SHOWCASE_SIGNATURES[activeIndex];
+  const parallax = useStageParallax(stageRef, "hero");
+  const { prefersReducedMotion } = parallax;
 
-  // Pointer-driven 2.5D parallax motion values (zero React re-renders!)
-  const pointerX = useMotionValue(0);
-  const pointerY = useMotionValue(0);
-  const smoothX = useSpring(pointerX, { stiffness: 110, damping: 20, mass: 0.6 });
-  const smoothY = useSpring(pointerY, { stiffness: 110, damping: 20, mass: 0.6 });
-
-  const bottleX = useTransform(smoothX, [-1, 1], [-14, 14]);
-  const bottleY = useTransform(smoothY, [-1, 1], [-10, 10]);
-  const bottleRotateY = useTransform(smoothX, [-1, 1], [-7, 7]);
-  const bottleRotateX = useTransform(smoothY, [-1, 1], [5, -5]);
-
-  const frontIngX = useTransform(smoothX, [-1, 1], [-34, 34]);
-  const frontIngY = useTransform(smoothY, [-1, 1], [-24, 24]);
-
-  const midIngX = useTransform(smoothX, [-1, 1], [-20, 20]);
-  const midIngY = useTransform(smoothY, [-1, 1], [-14, 14]);
-
-  const backIngX = useTransform(smoothX, [-1, 1], [14, -14]);
-  const backIngY = useTransform(smoothY, [-1, 1], [10, -10]);
-
-  const watermarkX = useTransform(smoothX, [-1, 1], [12, -12]);
+  const activeIngredients: OrbitIngredientVisual[] = useMemo(
+    () =>
+      active.ingredients.map((ing) => ({
+        src: ing.src,
+        label: isEn ? ing.labelEn : ing.labelFr,
+        top: ing.top,
+        left: ing.left,
+        sizePx: ing.sizePx,
+        depth: ing.depth,
+        floatVariant: ing.floatVariant,
+        rotateDeg: ing.rotateDeg,
+      })),
+    [active, isEn]
+  );
 
   function selectIndex(idx: number) {
     const normalized = (idx + SHOWCASE_SIGNATURES.length) % SHOWCASE_SIGNATURES.length;
     setActiveIndex(normalized);
     onActiveFamilyChange?.(SHOWCASE_SIGNATURES[normalized].family);
-  }
-
-  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (prefersReducedMotion || event.pointerType === "touch") return;
-    const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect || !rect.width || !rect.height) return;
-    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
-    pointerX.set(Math.max(-1, Math.min(1, nx)));
-    pointerY.set(Math.max(-1, Math.min(1, ny)));
-  }
-
-  function handlePointerLeave() {
-    pointerX.set(0);
-    pointerY.set(0);
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -706,13 +87,13 @@ export function CinematicFragranceShowcase({
         ref={stageRef}
         tabIndex={0}
         onKeyDown={handleKeyDown}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
+        onPointerMove={parallax.handlePointerMove}
+        onPointerLeave={parallax.handlePointerLeave}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         className="neo-visual-card relative overflow-hidden rounded-[28px] sm:rounded-[36px] border border-amber-300/25 bg-[#07060a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/75"
       >
-        {/* 1. Morphing Atmospheric Backdrop (Chiaroscuro Macro + Chromatic Radial Wash) */}
+        {/* 1. Morphing Atmospheric Backdrop */}
         <AnimatePresence mode="sync">
           <motion.div
             key={`bg-${active.id}`}
@@ -738,10 +119,10 @@ export function CinematicFragranceShowcase({
           </motion.div>
         </AnimatePresence>
 
-        {/* Giant Editorial Watermark Typography Behind the Bottle */}
+        {/* Giant Editorial Watermark Behind the Bottle */}
         <motion.div
           aria-hidden="true"
-          style={prefersReducedMotion ? undefined : { x: watermarkX }}
+          style={prefersReducedMotion ? undefined : { x: parallax.watermarkX }}
           className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center overflow-hidden select-none"
         >
           <AnimatePresence mode="wait">
@@ -758,7 +139,6 @@ export function CinematicFragranceShowcase({
           </AnimatePresence>
         </motion.div>
 
-        {/* Subtle Luxury Vignette Frame */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060509]/90 via-transparent to-[#060509]/45"
@@ -785,7 +165,7 @@ export function CinematicFragranceShowcase({
 
         {/* Main 3-Column Cinematic Grid */}
         <div className="relative z-20 grid grid-cols-1 lg:grid-cols-12 items-center gap-6 px-6 pb-7 pt-4 sm:px-9 sm:pb-9 lg:min-h-[540px]">
-          {/* LEFT COLUMN: Editorial Fragrance Identity + AI Scores + CTA + Pyramid */}
+          {/* LEFT: Editorial Fragrance Identity + Scores + CTA + Pyramid */}
           <div className="lg:col-span-4 order-2 lg:order-1 flex flex-col justify-between space-y-5">
             <AnimatePresence mode="wait">
               <motion.div
@@ -817,7 +197,6 @@ export function CinematicFragranceShowcase({
                   {isEn ? active.taglineEn : active.taglineFr}
                 </p>
 
-                {/* Verified Metrics Strip */}
                 <div className="flex flex-wrap items-center gap-2.5 pt-1 tabular-nums text-xs">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/14 bg-black/45 px-3 py-1.5 text-slate-100 backdrop-blur-md">
                     <Star aria-hidden={true} className="h-3.5 w-3.5 text-amber-400" />
@@ -835,7 +214,6 @@ export function CinematicFragranceShowcase({
                   </span>
                 </div>
 
-                {/* Primary Illuminated CTA */}
                 <div className="pt-1 flex flex-wrap items-center gap-3">
                   <Link
                     href={`/parfum/${active.id}`}
@@ -846,7 +224,6 @@ export function CinematicFragranceShowcase({
                   </Link>
                 </div>
 
-                {/* Compact Pyramid Strip (Bottom-left inspired by captures) */}
                 <div className="mt-4 rounded-2xl border border-white/12 bg-black/45 p-3.5 backdrop-blur-xl space-y-1.5 text-[11px]">
                   <p className="text-slate-300">
                     <span className="font-semibold uppercase tracking-[0.14em] text-amber-300/95 mr-1.5">
@@ -871,9 +248,8 @@ export function CinematicFragranceShowcase({
             </AnimatePresence>
           </div>
 
-          {/* CENTER COLUMN: 2.5D Levitating Flacon + 3-Depth Orbiting RGBA Ingredients */}
+          {/* CENTER: Levitating Flacon + Shared Orbiting RGBA Ingredients Layer */}
           <div className="lg:col-span-5 order-1 lg:order-2 relative flex items-center justify-center min-h-[340px] sm:min-h-[430px] lg:min-h-[480px] select-none">
-            {/* Orbiting Raw Ingredients (Back / Mid / Front Depth-of-Field Planes) */}
             <AnimatePresence mode="wait">
               <motion.div
                 key={`ing-${active.id}`}
@@ -883,92 +259,31 @@ export function CinematicFragranceShowcase({
                 transition={{ duration: prefersReducedMotion ? 0 : 0.35 }}
                 className="pointer-events-none absolute inset-0"
               >
-                {active.ingredients.map((ing, idx) => {
-                  const planeX =
-                    ing.depth === "front" ? frontIngX : ing.depth === "mid" ? midIngX : backIngX;
-                  const planeY =
-                    ing.depth === "front" ? frontIngY : ing.depth === "mid" ? midIngY : backIngY;
-                  const zIndex = ing.depth === "front" ? 30 : ing.depth === "mid" ? 15 : 5;
-                  const depthStyle: React.CSSProperties = {
-                    top: ing.top,
-                    left: ing.left,
-                    zIndex,
-                    filter:
-                      ing.depth === "front"
-                        ? "blur(0.7px) drop-shadow(0 18px 24px rgba(0,0,0,0.7))"
-                        : ing.depth === "back"
-                          ? "blur(2.2px) drop-shadow(0 12px 18px rgba(0,0,0,0.6))"
-                          : "drop-shadow(0 16px 22px rgba(0,0,0,0.68))",
-                    opacity: ing.depth === "back" ? 0.72 : 0.96,
-                  };
-
-                  return (
-                    <motion.div
-                      key={`${active.id}-${ing.src}-${idx}`}
-                      style={
-                        prefersReducedMotion
-                          ? depthStyle
-                          : { ...depthStyle, x: planeX, y: planeY }
-                      }
-                      initial={
-                        prefersReducedMotion
-                          ? { opacity: 1 }
-                          : { opacity: 0, scale: 0.45, rotate: ing.rotateDeg - 18 }
-                      }
-                      animate={{
-                        opacity: ing.depth === "back" ? 0.72 : 0.96,
-                        scale: 1,
-                        rotate: ing.rotateDeg,
-                      }}
-                      exit={
-                        prefersReducedMotion
-                          ? { opacity: 0 }
-                          : { opacity: 0, scale: 0.5, rotate: ing.rotateDeg + 15 }
-                      }
-                      transition={{
-                        duration: 0.6,
-                        delay: prefersReducedMotion ? 0 : 0.06 * idx,
-                        ease: STAGE_EASE,
-                      }}
-                      className="absolute -translate-x-1/2 -translate-y-1/2"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={ing.src}
-                        alt={isEn ? ing.labelEn : ing.labelFr}
-                        width={ing.sizePx}
-                        height={ing.sizePx}
-                        loading="lazy"
-                        style={{ width: ing.sizePx, height: ing.sizePx }}
-                        className={`object-contain ${
-                          ing.floatVariant === "a"
-                            ? "animate-float-ingredient-a"
-                            : "animate-float-ingredient-b"
-                        }`}
-                      />
-                    </motion.div>
-                  );
-                })}
+                <OrbitingIngredientsLayer
+                  items={activeIngredients}
+                  parallax={parallax}
+                  keyPrefix={active.id}
+                  loading="lazy"
+                  animatedExit
+                />
               </motion.div>
             </AnimatePresence>
 
-            {/* Studio Rim Aura + Ground Reflection Pedestal */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute bottom-6 h-8 w-52 rounded-full blur-xl opacity-75 transition-colors duration-700"
               style={{ backgroundColor: active.glowColor }}
             />
 
-            {/* Central Levitating Luxury Flacon */}
             <motion.div
               style={
                 prefersReducedMotion
                   ? undefined
                   : {
-                      x: bottleX,
-                      y: bottleY,
-                      rotateX: bottleRotateX,
-                      rotateY: bottleRotateY,
+                      x: parallax.bottleX,
+                      y: parallax.bottleY,
+                      rotateX: parallax.bottleRotateX,
+                      rotateY: parallax.bottleRotateY,
                       transformPerspective: 1000,
                     }
               }
@@ -1004,11 +319,9 @@ export function CinematicFragranceShowcase({
             </motion.div>
           </div>
 
-          {/* RIGHT COLUMN: Vertical Signature Rail + Graduated Dial (Desktop) / Horizontal Snap Strip (Mobile) */}
+          {/* RIGHT: Vertical Signature Rail + Graduated Dial (Desktop) / Horizontal Snap Strip (Mobile) */}
           <div className="lg:col-span-3 order-3 flex flex-col gap-3">
-            {/* Desktop Vertical Selector Rail */}
             <div className="hidden lg:flex items-center gap-3">
-              {/* Vertical Graduated Dial Indicator */}
               <div className="flex flex-col items-center justify-between self-stretch py-3">
                 <button
                   type="button"
@@ -1044,7 +357,6 @@ export function CinematicFragranceShowcase({
                 </button>
               </div>
 
-              {/* 7 Interactive Miniature Signature Buttons */}
               <div
                 role="tablist"
                 aria-label={isEn ? "Featured Oriental fragrances" : "Fragrances orientales phares"}
@@ -1103,7 +415,6 @@ export function CinematicFragranceShowcase({
               </div>
             </div>
 
-            {/* Mobile/Tablet Native Swipeable Horizontal Snap Strip */}
             <div
               role="tablist"
               aria-label={isEn ? "Featured Oriental fragrances" : "Fragrances orientales phares"}
