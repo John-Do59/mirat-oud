@@ -13,7 +13,7 @@ RUN uv venv /opt/venv \
     && find /opt/venv -type d \( -name "tests" -o -name "test" -o -name "__pycache__" \) -prune -exec rm -rf {} + \
     && find /opt/venv -type f \( -name "*.pyc" -o -name "*.pyo" \) -delete
 
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
