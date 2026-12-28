@@ -385,8 +385,8 @@ button {
   z-index: -1;
 }
 
-/* Keep children positioned without forcing a z-index stacking trap on sibling rows */
-.glass-panel > * {
+/* Keep flow children positioned without overriding explicitly absolute decorative layers */
+.glass-panel > :not(.absolute):not(.perfume-card-orb):not(.perfume-card-specular) {
   position: relative;
 }
 
@@ -1108,4 +1108,327 @@ select option {
 /* Keep solid golden CTA buttons vivid & high-contrast in BOTH modes */
 :root[data-theme="light"] .from-amber-400.text-slate-950 {
   color: #261a12;
+}
+
+/* ============================================================================
+ * Luxury Motion System — Smooth Scroll, Scroll-Driven Animations, 2.5D Parallax,
+ * 3D Tilt Spotlight Cards, Liquid Glass Dropdown & Back-to-Top (WCAG + GPU)
+ * ========================================================================== */
+
+html {
+  /* WCAG 2.4.11 Focus Not Obscured: keep focused controls & anchors clear of sticky nav */
+  scroll-padding-top: 88px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Sticky Navbar Scrolled Condensation Elevation (zero layout shift) */
+.liquid-navbar {
+  transition:
+    background-color 260ms ease-out,
+    box-shadow 260ms ease-out,
+    border-color 260ms ease-out;
+}
+.liquid-navbar.is-scrolled {
+  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.72);
+}
+:root[data-theme="light"] .liquid-navbar.is-scrolled {
+  box-shadow: 0 12px 30px -12px rgba(58, 38, 20, 0.22);
+}
+
+/* Native CSS Scroll-Driven Reading Progress Hairline (GPU compositor) */
+.scroll-progress-bar {
+  background: linear-gradient(
+    90deg,
+    rgba(196, 141, 36, 0.45) 0%,
+    #f3d586 55%,
+    #fde68a 100%
+  );
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes mirat-scroll-progress {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .scroll-progress-bar {
+      animation: mirat-scroll-progress auto linear both;
+      animation-timeline: scroll(block root);
+    }
+  }
+}
+
+/* Native CSS Scroll-Driven Subtle Editorial Image Parallax (Progressive Enhancement) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes mirat-editorial-parallax {
+      from {
+        transform: translateY(-3.5%) scale(1.16);
+      }
+      to {
+        transform: translateY(3.5%) scale(1.16);
+      }
+    }
+
+    .css-scroll-parallax {
+      animation: mirat-editorial-parallax linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% exit 100%;
+      will-change: transform;
+    }
+  }
+}
+
+/* Continuous Gentle 2.5D Levitation for Showcase Bottle & Orbiting Raw Ingredients */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mirat-float-bottle {
+    0%,
+    100% {
+      transform: translate3d(0, 0px, 0) rotate(-0.8deg);
+    }
+    50% {
+      transform: translate3d(0, -11px, 0) rotate(1.1deg);
+    }
+  }
+
+  @keyframes mirat-float-ingredient-a {
+    0%,
+    100% {
+      transform: translate3d(0, 0px, 0) rotate(-3deg);
+    }
+    50% {
+      transform: translate3d(4px, -12px, 0) rotate(4deg);
+    }
+  }
+
+  @keyframes mirat-float-ingredient-b {
+    0%,
+    100% {
+      transform: translate3d(0, 0px, 0) rotate(3deg);
+    }
+    50% {
+      transform: translate3d(-5px, 10px, 0) rotate(-4deg);
+    }
+  }
+
+  .animate-float-bottle {
+    animation: mirat-float-bottle 6.2s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .animate-float-ingredient-a {
+    animation: mirat-float-ingredient-a 7.4s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .animate-float-ingredient-b {
+    animation: mirat-float-ingredient-b 8.6s ease-in-out infinite;
+    will-change: transform;
+  }
+}
+
+/* 3D Micro-Tilt & Dynamic Pointer-Tracking Chromatic Spotlight Card */
+.tilt-spotlight-card {
+  isolation: isolate;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Prevent child hover lift from shifting out of sync with the outer tilt wrapper & spotlight */
+.tilt-spotlight-card .glass-panel-hover:hover {
+  transform: none;
+}
+
+.tilt-spotlight-glow {
+  opacity: var(--spot-opacity, 0);
+  background: radial-gradient(
+    360px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    var(--spot-color, rgba(245, 190, 66, 0.22)),
+    transparent 65%
+  );
+  transition: opacity 260ms ease-out;
+  z-index: 2;
+  mix-blend-mode: screen;
+}
+
+:root[data-theme="light"] .tilt-spotlight-glow {
+  mix-blend-mode: normal;
+  background: radial-gradient(
+    360px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(196, 144, 40, 0.14),
+    transparent 65%
+  );
+}
+
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .tilt-spotlight-card {
+    transform: none !important;
+  }
+  .tilt-spotlight-glow {
+    display: none;
+  }
+}
+
+/* Unified Tactile Hover & Press Feedback on Interactive CTAs */
+.luxury-btn-feedback {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease-out,
+    border-color 200ms ease-out,
+    background-color 200ms ease-out,
+    color 200ms ease-out;
+}
+.luxury-btn-feedback:hover {
+  transform: translateY(-1.5px);
+}
+.luxury-btn-feedback:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .luxury-btn-feedback:hover,
+  .luxury-btn-feedback:active {
+    transform: none;
+  }
+}
+
+/* Liquid Glass Navbar Mega-Dropdown Panel */
+.liquid-dropdown-panel {
+  background: linear-gradient(
+    165deg,
+    rgba(16, 14, 24, 0.96) 0%,
+    rgba(10, 9, 16, 0.98) 100%
+  );
+  border: 1px solid rgba(235, 194, 96, 0.28);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 28px 64px -16px rgba(0, 0, 0, 0.85);
+}
+
+:root[data-theme="light"] .liquid-dropdown-panel {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 253, 248, 0.98) 0%,
+    rgba(246, 237, 222, 0.97) 100%
+  );
+  border-color: rgba(172, 128, 46, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 24px 56px -14px rgba(48, 32, 16, 0.26);
+}
+
+/* Floating Back-to-Top Glass Pill with Scroll Progress Ring */
+.back-to-top-btn {
+  background: rgba(12, 10, 18, 0.84);
+  border: 1px solid rgba(235, 194, 96, 0.28);
+  color: #ecd07c;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    transform 160ms ease-out,
+    border-color 200ms ease-out,
+    box-shadow 200ms ease-out;
+}
+.back-to-top-btn:hover {
+  border-color: rgba(235, 194, 96, 0.65);
+  box-shadow:
+    0 16px 34px -8px rgba(245, 158, 11, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-2px);
+}
+:root[data-theme="light"] .back-to-top-btn {
+  background: rgba(255, 253, 248, 0.92);
+  border-color: rgba(166, 118, 30, 0.38);
+  color: #6b4408;
+  box-shadow: 0 12px 28px -10px rgba(58, 38, 20, 0.24);
+}
+
+/* Mobile Horizontal Snap Scroller (Natural Swipe Physics) */
+.showcase-snap-rail {
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.showcase-snap-rail::-webkit-scrollbar {
+  display: none;
+}
+.showcase-snap-item {
+  scroll-snap-align: center;
+}
+
+/* Crystalline Liquid Glass Perfume Cards — Frosted Backdrop + Internal Chromatic Halo */
+.perfume-liquid-card {
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+}
+
+.perfume-card-orb {
+  position: absolute;
+  opacity: 0.22;
+}
+.group:hover .perfume-card-orb {
+  opacity: 0.44;
+}
+
+.perfume-alcove-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0.32;
+  transition: opacity 320ms ease-out;
+}
+.group:hover .perfume-alcove-halo {
+  opacity: 0.62;
+}
+
+.perfume-card-specular {
+  position: absolute;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 248, 226, 0.42) 50%,
+    transparent 100%
+  );
+  opacity: 0.55;
+  transition: opacity 260ms ease-out;
+}
+.group:hover .perfume-card-specular {
+  opacity: 0.95;
+}
+
+/* Refined Light Mode (Haussmann Ivory) calibration so text keeps WCAG AA+ contrast */
+:root[data-theme="light"] .perfume-card-orb {
+  opacity: 0.12;
+}
+:root[data-theme="light"] .group:hover .perfume-card-orb {
+  opacity: 0.22;
+}
+:root[data-theme="light"] .perfume-alcove-halo {
+  opacity: 0.20;
+}
+:root[data-theme="light"] .group:hover .perfume-alcove-halo {
+  opacity: 0.36;
+}
+:root[data-theme="light"] .perfume-card-specular {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.95) 50%,
+    transparent 100%
+  );
 }

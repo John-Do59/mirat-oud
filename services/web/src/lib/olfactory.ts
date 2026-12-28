@@ -238,6 +238,41 @@ export function getOlfactoryTheme(family?: string | null): OlfactoryTheme {
   return OLFACTORY_THEMES.amber_oriental;
 }
 
+/** Single source of truth for our 5 IP-compliant transparent luxury bottle WebP cutouts. */
+export function getBottleAssetPath(family?: OlfactoryFamily | null): string {
+  const resolved = family && family in OLFACTORY_THEMES ? family : "amber_oriental";
+  return `/bottles/${resolved}.webp`;
+}
+
+/** Shared chromatic radial lighting palettes for 2.5D floating bottle chambers. */
+export const FAMILY_STAGE_PALETTES: Record<OlfactoryFamily, { radial: string; glow: string }> = {
+  amber_oriental: {
+    radial:
+      "radial-gradient(ellipse 80% 80% at 50% 48%, rgba(168, 102, 20, 0.48) 0%, rgba(36, 20, 10, 0.88) 54%, rgba(7, 6, 10, 0.98) 100%)",
+    glow: "rgba(251, 191, 36, 0.42)",
+  },
+  gourmand: {
+    radial:
+      "radial-gradient(ellipse 80% 80% at 50% 48%, rgba(162, 46, 24, 0.56) 0%, rgba(56, 16, 14, 0.88) 52%, rgba(9, 6, 10, 0.98) 100%)",
+    glow: "rgba(245, 158, 11, 0.42)",
+  },
+  woody_spicy: {
+    radial:
+      "radial-gradient(ellipse 80% 80% at 50% 48%, rgba(134, 54, 22, 0.50) 0%, rgba(30, 17, 18, 0.88) 54%, rgba(8, 7, 12, 0.98) 100%)",
+    glow: "rgba(251, 146, 60, 0.38)",
+  },
+  floral_powdery: {
+    radial:
+      "radial-gradient(ellipse 80% 80% at 50% 48%, rgba(146, 28, 86, 0.48) 0%, rgba(42, 14, 34, 0.88) 54%, rgba(10, 7, 13, 0.98) 100%)",
+    glow: "rgba(244, 114, 182, 0.36)",
+  },
+  fresh_citrus: {
+    radial:
+      "radial-gradient(ellipse 80% 80% at 50% 48%, rgba(14, 98, 142, 0.48) 0%, rgba(12, 26, 44, 0.88) 54%, rgba(7, 9, 15, 0.98) 100%)",
+    glow: "rgba(56, 189, 248, 0.36)",
+  },
+};
+
 export function getAccordColor(accordName: string): string {
   const key = accordName.toLowerCase();
   if (key.includes("oud") || key.includes("amber") || key.includes("balsamic")) return "#F59E0B";

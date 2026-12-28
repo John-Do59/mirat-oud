@@ -18,7 +18,11 @@
     "themeDarkTitle": "Mode sombre — Obsidienne & Or",
     "themeLightTitle": "Mode clair — Ivoire & Albâtre",
     "themeDarkLabel": "Obsidienne",
-    "themeLightLabel": "Ivoire"
+    "themeLightLabel": "Ivoire",
+    "discoverAria": "Ouvrir le menu Découvrir (Familles & Maisons)",
+    "dropdownFamilies": "Familles Olfactives",
+    "dropdownHouses": "Maisons Orientales Phares",
+    "dropdownAllCatalog": "Explorer les 140 237 fragrances"
   },
   "footer": {
     "tagline": "140 237 fragrances • Maisons Orientales & Haute Parfumerie",
@@ -65,7 +69,8 @@
     "viewSheet": "Fiche →",
     "alternatives": "Alternatives →",
     "searching": "Recherche olfactive…",
-    "suggestionsAria": "Suggestions de parfums"
+    "suggestionsAria": "Suggestions de parfums",
+    "backToTop": "Remonter en haut de la page"
   },
   "shap": {
     "eyebrow": "Intelligence Olfactive • Analyse IA",
