@@ -8,7 +8,16 @@ import { routing, type AppLocale } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { LiquidGlassNavbar } from "@/components/branding/LiquidGlassNavbar";
 import { BackToTopButton } from "@/components/motion/BackToTopButton";
-import { SITE_URL, buildHreflangAlternates, buildLocalizedUrl, safeJsonLd, slugifyBrand } from "@/lib/seo";
+import {
+  DEFAULT_OG_IMAGE,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
+  SITE_URL,
+  buildHreflangAlternates,
+  buildLocalizedUrl,
+  safeJsonLd,
+  slugifyBrand,
+} from "@/lib/seo";
 import { getOrientalHouses } from "@/lib/api";
 
 const GOOGLE_FONTS_HREF =
@@ -78,9 +87,10 @@ export async function generateMetadata({
       description: t("ogDescription"),
       images: [
         {
-          url: "/brand/hero-mirror-banner.webp",
-          width: 1344,
-          height: 756,
+          url: DEFAULT_OG_IMAGE,
+          width: OG_IMAGE_WIDTH,
+          height: OG_IMAGE_HEIGHT,
+          type: "image/jpeg",
           alt: t("ogTitle"),
         },
       ],
@@ -89,7 +99,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: t("ogTitle"),
       description: t("ogDescription"),
-      images: ["/brand/hero-mirror-banner.webp"],
+      images: [DEFAULT_OG_IMAGE],
     },
     robots: {
       index: true,

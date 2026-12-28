@@ -127,9 +127,22 @@ test.describe("Mir'at Oud — Critical User Journeys (E2E)", () => {
     const robotsRes = await request.get("/robots.txt");
     expect(robotsRes.status()).toBe(200);
     const robotsText = await robotsRes.text();
+    expect(robotsText).toContain("/sitemap.xml");
     expect(robotsText).toContain("/sitemap/0.xml");
     expect(robotsText).toContain("Disallow: /garde-robe");
     expect(robotsText).toContain("Disallow: /en/garde-robe");
+
+    const sitemapIndexRes = await request.get("/sitemap.xml");
+    expect(sitemapIndexRes.status()).toBe(200);
+    const sitemapIndexXml = await sitemapIndexRes.text();
+    expect(sitemapIndexXml).toContain("<sitemapindex");
+    expect(sitemapIndexXml).toContain("/sitemap/0.xml");
+
+    const faviconRes = await request.get("/favicon.ico");
+    expect(faviconRes.status()).toBe(200);
+
+    const ogImageRes = await request.get("/brand/og-mirat-oud.jpg");
+    expect(ogImageRes.status()).toBe(200);
 
     const sitemapRes = await request.get("/sitemap/0.xml");
     expect(sitemapRes.status()).toBe(200);

@@ -15,10 +15,13 @@ import { PerfumeDetailClient } from "@/components/perfume/PerfumeDetailClient";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { getFamilyLabel, getFamilyTag, getOlfactoryTheme } from "@/lib/olfactory";
 import {
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
   SITE_URL,
   buildBreadcrumbJsonLd,
   buildHreflangAlternates,
   buildLocalizedUrl,
+  getFamilyOgImage,
   getFamilySlug,
   safeJsonLd,
   slugifyBrand,
@@ -47,6 +50,7 @@ export async function generateMetadata({ params }: PerfumePageProps): Promise<Me
       ? `Olfactory pyramid, main accords, closest Oriental alternatives (dupes), longevity, sillage, and ideal season for ${perfume.name} by ${perfume.brand}.`
       : `Pyramide olfactive, accords dominants, meilleures alternatives orientales (dupes), tenue, sillage et saison idéale pour ${perfume.name} de ${perfume.brand}.`;
   const path = `/parfum/${perfume.perfume_id}`;
+  const ogImage = getFamilyOgImage(perfume.olfactory_family);
 
   return {
     title,
@@ -60,7 +64,10 @@ export async function generateMetadata({ params }: PerfumePageProps): Promise<Me
       url: buildLocalizedUrl(path, locale),
       images: [
         {
-          url: `/bottles/${perfume.olfactory_family}.webp`,
+          url: ogImage,
+          width: OG_IMAGE_WIDTH,
+          height: OG_IMAGE_HEIGHT,
+          type: "image/jpeg",
           alt: `${perfume.name} — ${perfume.brand}`,
         },
       ],
@@ -69,6 +76,7 @@ export async function generateMetadata({ params }: PerfumePageProps): Promise<Me
       card: "summary_large_image",
       title,
       description,
+      images: [ogImage],
     },
   };
 }
