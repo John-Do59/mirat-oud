@@ -92,30 +92,29 @@ flowchart LR
 
 | Axe | Indicateur mesuré |
 | :--- | :--- |
-| **Données (Médaillon 3 Briques)** | **`140 237`** parfums • **`7 887`** orientaux (`71` maisons) • **`2 584`** notes • **`45`** concepts canoniques (`93,68 %` couverture) • **`180`** paires curatées • **`464`** prix vérifiés |
-| **Moteur Dupe IA v4 (Two-Stage LTR)** | Benchmark curaté *zero-touch* (`137` refs, **`overlap = 0`**) : **`P@1 = 38,69 %`** (**`+89,3 %`** vs Stage-1) • **`HitRate@10 = 68,61 %`** • **`Graded NDCG@10 = 0,5014`** (**`+51,5 %`**) • latence Stage-2 **`1,13 ms`** |
-| **Prédicteur CatBoost v3 + SHAP** | **#1 sur 6 familles** (`486` features) : Tenue **`R² = 0,5396`** (`Spearman = 0,7417`, **`60,7 %`** du Noise Ceiling) • Sillage **`R² = 0,4571`** • Saison Top-2 **`86,92 %`** • Jour/Nuit **`82,40 %`** • TreeSHAP exact (**`additivity = 0.0`**) |
-| **Qualité, Tests & CI/CD** | **`69/69`** tests `pytest` PASS • **`20/20`** Data Contracts PASS • **`14/14`** CI Quality Gates PASS • **`4`** jobs GitHub Actions CI + CD GHCR + Dependabot |
+| **Données (Médaillon 4 Briques + Pyrfume)** | **`140 237`** parfums • **`7 887`** orientaux (`71` maisons) • **`2 584`** notes • **`85`** concepts canoniques (`99,10 %` couverture) • **`85`** molécules PubChem+Pyrfume (`r = -0,4019`) • **`180`** paires curatées • **`683`** prix vérifiés |
+| **Moteur Dupe IA v4.2 (`CatBoost_PairLogit`)** | Benchmark curaté *zero-touch* (`137` refs, **`overlap = 0`**) : **`P@1 = 41,61 %`** (**`×2,11`** vs Stage-1) • **`HitRate@10 = 67,88 %`** • **`HitRate@20 = 70,07 %`** • **`Graded NDCG@10 = 0,5087`** • latence Stage-2 **`0,83 ms`** • Exact TreeSHAP (`1,69e-14`) |
+| **Prédicteur CatBoost v3.2 + Layering NPMI** | **#1 sur 6 familles** (`529` features) : Tenue **`R² = 0,5398`** (`Spearman = 0,7424`, **`60,73 %`** du Noise Ceiling) • Sillage **`R² = 0,4572`** • Saison Top-2 **`87,37 %`** • Jour/Nuit **`82,42 %`** • TreeSHAP exact (**`additivity = 0.0`**) • Layering `Smoothed_NPMI` **`ROC-AUC = 0,6971`** |
+| **Qualité, Tests & CI/CD** | **`93/93`** tests `pytest` PASS • **`16/16`** Playwright E2E FR/EN • **`24/24`** Data Contracts PASS • **`15/15`** CI Quality Gates PASS • **`6`** jobs GitHub Actions CI + CD SSH Auto + Trivy + Dependabot |
 
 ---
 
 ## Portail de Documentation Technique
 
-Toute la documentation détaillée (architecture, modélisation MCD/MLD, sources de données, méthodologie ML & 5 notebooks, Docker, MLOps, CI/CD, RGPD et dossier RNCP 6) est disponible dans [`docs/`](./docs/) :
+Toute la documentation technique détaillée (architecture, modélisation MCD/MLD, sources de données, méthodologie ML & 7 notebooks, Docker, MLOps, CI/CD et conformité RGPD) est disponible dans [`docs/`](./docs/) :
 
 | Domaine | Document | Contenu détaillé |
 | :--- | :--- | :--- |
 | **Cadrage Produit** | [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) | Problématique métier, personas, périmètre fonctionnel, charte Liquid Glass |
-| **Architecture Globale** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Schéma multiservices complet, flux réseau, ports & responsabilités |
-| **Bases de Données (MCD / MLD)** | [docs/DATA_MODELING_MCD_MLD.md](docs/DATA_MODELING_MCD_MLD.md) | **MCD global**, **MLD Supabase OLTP** (tables, contraintes, triggers, RLS), **MLD DuckDB Gold OLAP** (6 tables + 4 vues) & migrations |
-| **Sources & Pipeline Médaillon** | [docs/DATA_SOURCES_AND_MEDALLION.md](docs/DATA_SOURCES_AND_MEDALLION.md) | Combo 3 Briques, manifestes SHA-256, règles Bronze → Silver → Gold, taxonomie 45 notes & garde-fous prix |
-| **Machine Learning & Notebooks** | [docs/ML_METHODOLOGY_AND_NOTEBOOKS.md](docs/ML_METHODOLOGY_AND_NOTEBOOKS.md) | Protocole zéro-fuite, benchmarks (12 configs Stage-1, 7 modèles LTR, 6 familles perf), Noise Ceiling, SHAP & guide des **5 notebooks** |
-| **Docker & Optimisation** | [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md) | Builds multi-stage ultra-légers (`uv` / `node:22-alpine`), non-root, profils Compose (`default`, `ml`, `monitoring`) |
-| **MLOps & Monitoring** | [docs/MLOPS_MONITORING.md](docs/MLOPS_MONITORING.md) | Prometheus `/metrics`, alertes SLA, Grafana 8 panneaux, Data Contracts, Data Drift **PSI/KS**, **MLflow Registry `@champion`** |
-| **CI/CD GitHub Actions** | [docs/CICD_PIPELINE.md](docs/CICD_PIPELINE.md) | Workflows CI (`ci.yml`), CD GHCR (`cd-release.yml`), Dependabot & `ci_quality_gate.py` |
-| **Conformité RGPD** | [docs/RGPD_COMPLIANCE.md](docs/RGPD_COMPLIANCE.md) | Registre de traitement, bases légales, Art. 7/13/15/17/20, politique de confidentialité |
-| **Déploiement Prod OVH + Traefik** | [docs/DEPLOYMENT_OVH_TRAEFIK.md](docs/DEPLOYMENT_OVH_TRAEFIK.md) | Durcissement VPS OVH (SSH Ed25519, Fail2ban, UFW Cloudflare), Traefik v3 ACME DNS-01 & GHCR |
-| **Certification RNCP 6** | [docs/RNCP6_COMPETENCES_MATRIX.md](docs/RNCP6_COMPETENCES_MATRIX.md) | Matrice officielle des **21/21 compétences `RNCP37827`** + [Plan Rapport 40p](docs/RNCP6_RAPPORT_STRUCTURE_40P.md) + [Soutenance 90 min](docs/RNCP6_SOUTENANCE_90MIN_SLIDES.md) |
+| **Architecture Globale** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Schéma multiservices complet, flux réseau, ports, quotas RAM & justifications |
+| **Bases de Données (MCD / MLD)** | [docs/DATA_MODELING_MCD_MLD.md](docs/DATA_MODELING_MCD_MLD.md) | **MCD global**, **MLD Supabase OLTP** (4 tables, 16 policies RLS), **MLD DuckDB Gold OLAP** (8 tables + 4 vues) & migrations |
+| **Sources & Pipeline Médaillon** | [docs/DATA_SOURCES_AND_MEDALLION.md](docs/DATA_SOURCES_AND_MEDALLION.md) | 4 Briques + Pyrfume, manifestes SHA-256, règles Bronze → Silver → Gold, taxonomie 85 concepts (`99,10 %`) & prix IQR |
+| **Machine Learning & Notebooks** | [docs/ML_METHODOLOGY_AND_NOTEBOOKS.md](docs/ML_METHODOLOGY_AND_NOTEBOOKS.md) | Protocole zéro-fuite, 5-Fold CV, baselines linéaires (`Ridge`/`LogReg`), TreeSHAP 3 moteurs, Noise Ceiling & guide des **7 notebooks** |
+| **Docker & Optimisation** | [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md) | Builds multi-stage ultra-légers (`uv` Debian glibc / `node:22-alpine`), non-root, profils Compose (`default`, `ml`, `monitoring`) |
+| **MLOps & Monitoring** | [docs/MLOPS_MONITORING.md](docs/MLOPS_MONITORING.md) | Prometheus `/metrics` (30j), 4 alertes SLA, Grafana 8 panneaux, Data Contracts, Data Drift **PSI/KS**, **MLflow Registry `@champion`** |
+| **CI/CD GitHub Actions** | [docs/CICD_PIPELINE.md](docs/CICD_PIPELINE.md) | Workflows CI (`ci.yml`), CD SSH Auto (`cd-release.yml`), double cron `data-refresh.yml`, Dependabot & `ci_quality_gate.py` |
+| **Conformité RGPD** | [docs/RGPD_COMPLIANCE.md](docs/RGPD_COMPLIANCE.md) | Registre de traitement Art. 30, bases légales, Art. 7/13/15/17/20, procédures de rétention & politique de confidentialité |
+| **Déploiement Prod OVH + Traefik** | [docs/DEPLOYMENT_OVH_TRAEFIK.md](docs/DEPLOYMENT_OVH_TRAEFIK.md) | Durcissement VPS OVH (SSH Ed25519, Fail2ban, UFW Cloudflare), Traefik v3.8 ACME DNS-01 & GHCR |
 
 ---
 
@@ -128,7 +127,7 @@ mirat-oud/
 │   │   ├── ci.yml                     # CI 4 jobs (ML/Quality Gate, FastAPI matrix, Next.js, Docker Buildx)
 │   │   └── cd-release.yml             # CD publication images multi-stage sur GHCR
 │   └── dependabot.yml                 # Veille CVE hebdomadaire (pip, npm, docker, actions)
-├── docs/                              # Documentation technique, MCD/MLD, assets & dossier RNCP 37827
+├── docs/                              # Documentation technique, MCD/MLD & infographies SVG
 ├── infra/
 │   ├── traefik/dynamic/middlewares.yml # Traefik v3 Middlewares OWASP, Rate Limiting, Compression & 301
 │   ├── vps/                           # Scripts durcissement VPS OVH (SSH, Fail2ban, UFW Cloudflare)
