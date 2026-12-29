@@ -1,0 +1,118 @@
+<svg viewBox="0 0 1000 505" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Infographie Pédagogique ML Mir'at Oud : Entraînement, Validation Croisée 5-Fold, Re-ranker 2 Étages et Explicabilité TreeSHAP">
+  <defs>
+    <marker id="mlGoldArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9B6F26"/>
+    </marker>
+    <marker id="mlGreenArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <linearGradient id="mlHdr" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#181512"/>
+      <stop offset="100%" stop-color="#2C241B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer card -->
+  <rect x="4" y="4" width="992" height="497" rx="14" fill="#FDFBF7" stroke="#DFCDAE" stroke-width="1.6"/>
+  <rect x="4" y="4" width="992" height="48" rx="14" fill="url(#mlHdr)"/>
+  <rect x="4" y="34" width="992" height="18" fill="url(#mlHdr)"/>
+  <text x="500" y="25" text-anchor="middle" font-family="Georgia, serif" font-size="14.5" font-weight="700" fill="#F0D59B">PÉDAGOGIE ML — ENTRAÎNEMENT, VALIDATION CROISÉE 5-FOLD, RE-RANKER &amp; TREESHAP (3 MOTEURS)</text>
+  <text x="500" y="43" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.2" fill="#D5CCB9">Comment nos modèles apprennent sans fuite, pourquoi ils battent les modèles linéaires simples et comment TreeSHAP explique chaque prédiction</text>
+
+  <!-- BAND 1: HOW MODELS ARE TRAINED + 5-FOLD CV CHECK -->
+  <rect x="18" y="64" width="964" height="134" rx="10" fill="#FFFFFF" stroke="#C8A252" stroke-width="1.4"/>
+  <rect x="18" y="64" width="964" height="24" rx="10" fill="#FEF3C7"/>
+  <text x="32" y="80" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#78350F">1. PROTOCOLE D'ENTRAÎNEMENT ZERO-LEAKAGE &amp; CONTRÔLE VALIDATION CROISÉE 5-FOLD (POURQUOI HOLD-OUT EN PROD + CV EN AUDIT ?)</text>
+
+  <!-- Left box: Hold-out visual bar -->
+  <rect x="30" y="96" width="446" height="92" rx="7" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="42" y="113" font-family="Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#0F172A">Entraînement Production : Hold-Out Stratifié / GroupSplit + Early Stopping</text>
+  <!-- Split bar -->
+  <rect x="42" y="121" width="280" height="22" rx="4" fill="#181512"/>
+  <text x="182" y="135" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#F0D59B">TRAIN (75–80 %) — Apprentissage</text>
+  <rect x="324" y="121" width="68" height="22" rx="4" fill="#B45309"/>
+  <text x="358" y="135" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#FFFFFF">VAL 10–15%</text>
+  <rect x="394" y="121" width="70" height="22" rx="4" fill="#059669"/>
+  <text x="429" y="135" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#FFFFFF">TEST 10%</text>
+  <text x="42" y="159" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#334155">• VAL sert uniquement à l'Early Stopping (arrête les arbres avant sur-apprentissage).</text>
+  <text x="42" y="172" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#334155">• TEST (+ 137 refs curatées Zero-Touch, overlap = 0) ne sert qu'au score final.</text>
+  <text x="42" y="184" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#065F46">• Pourquoi en prod ? Volume large (58k lignes), 5× plus sobre en CPU (Green IT).</text>
+
+  <!-- Right box: 5-Fold CV Stability Check -->
+  <rect x="492" y="96" width="478" height="92" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/>
+  <text x="504" y="113" font-family="Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#065F46">Audit de Stabilité : Validation Croisée 5-Fold exécutée (Notebooks 03 &amp; 05)</text>
+  <text x="504" y="130" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#1F2937">Moteur 2 — 5-Fold StratifiedKFold (10 000 parfums × 529f) :</text>
+  <text x="504" y="143" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#065F46">• CatBoost : R² = 0,4689 ± 0,0084 (RMSE 0,390 ± 0,006)  &gt;  Ridge linéaire : 0,3995 ± 0,0068</text>
+  <text x="504" y="159" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#1F2937">Moteur 1 — 5-Fold GroupKFold (5 078 refs, 0 overlap curaté) :</text>
+  <text x="504" y="172" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#065F46">• GBDT LTR : NDCG 0,353–0,359 ± 0,008  &gt;  LogReg linéaire : 0,341 ± 0,011  &gt;  Stage-1 : 0,255</text>
+  <text x="504" y="184" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#047857">✓ Dispersion inter-plis &lt; 0,01 → Zéro hasard de découpage, Hold-Out prod validé !</text>
+
+  <!-- BAND 2: RE-RANKER 2-STAGE EXPLAINED SIMPLY -->
+  <rect x="18" y="210" width="964" height="122" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+  <rect x="18" y="210" width="964" height="24" rx="10" fill="#E2E8F0"/>
+  <text x="32" y="226" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#1E293B">2. C'EST QUOI UN « RE-RANKER » ? — L'ANALOGIE EN 2 ÉTAGES (DU CATALOGUE COMPLET AU DUPE #1 EN 3,8 ms)</text>
+
+  <!-- Step A -->
+  <rect x="30" y="244" width="166" height="76" rx="7" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="113" y="262" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#0F172A">Catalogue Oriental</text>
+  <text x="113" y="278" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#92400E">7 743 candidats</text>
+  <text x="113" y="294" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#475569">71 maisons orientales</text>
+  <text x="113" y="307" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#64748B">(Trop lent à scorer 1 par 1)</text>
+
+  <!-- Step B -->
+  <rect x="224" y="244" width="224" height="76" rx="7" fill="#FFFBEB" stroke="#B45309" stroke-width="1.4"/>
+  <text x="336" y="261" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.3" font-weight="700" fill="#78350F">Étage 1 — Le Tamis Rapide (&lt; 3 ms)</text>
+  <text x="336" y="276" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#451A03">Similarité Cosinus Creuse CSR (3 331 dims)</text>
+  <text x="336" y="291" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#92400E">Filtre 7 743 → Top-60 candidats</text>
+  <text x="336" y="307" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#78350F">Rappel Top-60 : 70,8 % • P@1 : 19,7 %</text>
+
+  <!-- Step C -->
+  <rect x="476" y="244" width="262" height="76" rx="7" fill="#181512" stroke="#C8A252" stroke-width="1.6"/>
+  <text x="607" y="261" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.3" font-weight="700" fill="#F0D59B">Étage 2 — Le Jury Expert Re-ranker (0,83 ms)</text>
+  <text x="607" y="276" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#E5DEC9">CatBoost PairLogitPairwise (reranker_model.cbm)</text>
+  <text x="607" y="291" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#C8A252">Compare les 60 candidats sur 24 critères hybrides</text>
+  <text x="607" y="307" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#D5CCB9">(Pyramide, TF-IDF nettoyé, Date sortie, Popularité)</text>
+
+  <!-- Step D -->
+  <rect x="766" y="244" width="204" height="76" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+  <text x="868" y="261" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.3" font-weight="700" fill="#065F46">Classement Final Re-ordonné</text>
+  <text x="868" y="278" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.8" font-weight="700" fill="#047857">P@1 : 41,61 % (×2,11 !)</text>
+  <text x="868" y="294" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#065F46">Hit@10 : 67,9 % • Hit@20 : 70,1 %</text>
+  <text x="868" y="308" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#047857">Bat LogReg (+4,4 pts P@1) &amp; LightGBM</text>
+
+  <line x1="196" y1="282" x2="222" y2="282" stroke="#9B6F26" stroke-width="1.8" marker-end="url(#mlGoldArr)"/>
+  <line x1="448" y1="282" x2="474" y2="282" stroke="#9B6F26" stroke-width="1.8" marker-end="url(#mlGoldArr)"/>
+  <line x1="738" y1="282" x2="764" y2="282" stroke="#059669" stroke-width="1.8" marker-end="url(#mlGreenArr)"/>
+
+  <!-- BAND 3: EXPLAINABILITY ACROSS ALL 3 ENGINES -->
+  <rect x="18" y="344" width="964" height="145" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.4"/>
+  <rect x="18" y="344" width="964" height="24" rx="10" fill="#ECFDF5"/>
+  <text x="32" y="360" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#065F46">3. ZÉRO BOÎTE NOIRE — EXPLICABILITÉ MATHÉMATIQUE SUR CHACUN DE NOS 3 MOTEURS IA (TREESHAP &amp; NPMI)</text>
+
+  <!-- Card Engine 1 -->
+  <rect x="30" y="376" width="302" height="102" rx="7" fill="#FFFBEB" stroke="#C8A252"/>
+  <text x="42" y="393" font-family="Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#78350F">Moteur 1 — Dupes (CatBoost PairLogit)</text>
+  <text x="42" y="408" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#065F46">Méthode : Exact TreeSHAP natif C++</text>
+  <text x="42" y="422" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">• Erreur d'additivité : 1,69 × 10⁻¹⁴ (8 220 paires)</text>
+  <text x="42" y="436" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">• Top drivers : popularité, TF-IDF, Jaccard 85c</text>
+  <text x="42" y="451" font-family="Helvetica, Arial, sans-serif" font-size="7.9" font-weight="700" fill="#92400E">Ex. Oud for Greatness → Oud for Glory (+7,83) :</text>
+  <text x="42" y="464" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#451A03">Pop +2,53 • Canon 100 % +1,27 • TF-IDF +0,85</text>
+
+  <!-- Card Engine 2 -->
+  <rect x="349" y="376" width="302" height="102" rx="7" fill="#FFFBEB" stroke="#C8A252"/>
+  <text x="361" y="393" font-family="Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#78350F">Moteur 2 — Performance (CatBoost 529f)</text>
+  <text x="361" y="408" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#065F46">Méthode : Exact TreeSHAP natif C++ (live UI)</text>
+  <text x="361" y="422" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">• Erreur d'additivité : 0,0 exact (Tenue &amp; Sillage)</text>
+  <text x="361" y="436" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">• Top drivers : maison, volatilité, concentration, Oud</text>
+  <text x="361" y="451" font-family="Helvetica, Arial, sans-serif" font-size="7.9" font-weight="700" fill="#92400E">Restitution utilisateur bilingue FR / EN :</text>
+  <text x="361" y="464" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#451A03">« +0,38 Bois d'Oud » / « −0,24 Accord Agrumes »</text>
+
+  <!-- Card Engine 3 -->
+  <rect x="668" y="376" width="302" height="102" rx="7" fill="#FFFBEB" stroke="#C8A252"/>
+  <text x="680" y="393" font-family="Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#78350F">Moteur 3 — Layering (NPMI + CatBoost)</text>
+  <text x="680" y="408" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#065F46">Méthode : Décomposition analytique + SHAP</text>
+  <text x="680" y="422" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">• Harmonie 100 % lisible (40 % NPMI + 22 % Ponts)</text>
+  <text x="680" y="436" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">• Synergies &amp; conflits exacts par paire de notes</text>
+  <text x="680" y="451" font-family="Helvetica, Arial, sans-serif" font-size="7.9" font-weight="700" fill="#92400E">Simulation contrefactuelle de la fusion (529f) :</text>
+  <text x="680" y="464" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#451A03">TreeSHAP exact sur la tenue &amp; le sillage du duo</text>
+</svg>
