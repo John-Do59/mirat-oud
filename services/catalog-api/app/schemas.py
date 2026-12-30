@@ -46,6 +46,21 @@ class AccordItem(BaseModel):
 
 PriceConfidence = Literal["high", "medium", "none"]
 CuratedMatchGrade = Literal["exact_clone", "close_twist", "inspired_by"]
+AutoFidelityTier = Literal["very_close", "close_interpretation", "creative_twist"]
+
+
+class PyramidTierDiff(BaseModel):
+    match_pct: int | None = Field(default=None, ge=0, le=100)
+    shared: list[str] = Field(default_factory=list)
+    extra: list[str] = Field(default_factory=list)
+    missing: list[str] = Field(default_factory=list)
+
+
+class PyramidComparison(BaseModel):
+    has_tiered_comparison: bool = False
+    top: PyramidTierDiff = Field(default_factory=PyramidTierDiff)
+    heart: PyramidTierDiff = Field(default_factory=PyramidTierDiff)
+    base: PyramidTierDiff = Field(default_factory=PyramidTierDiff)
 
 
 class PriceEstimate(BaseModel):
@@ -163,6 +178,17 @@ class PerfumeSummary(BaseModel):
     pricing: PriceEstimate | None = None
 
 
+class TrendingPerfumeItem(PerfumeSummary):
+    weekly_views: int = Field(default=0, ge=0)
+    rank: int = Field(..., ge=1)
+
+
+class TrendingPerfumesResponse(BaseModel):
+    period: str
+    source: Literal["live_redis", "live_memory", "featured_fallback"]
+    items: list[TrendingPerfumeItem] = Field(default_factory=list)
+
+
 class PerfumeDetail(BaseModel):
     perfume_id: str
     slug: str
@@ -243,7 +269,11 @@ class EnrichedDupeItem(BaseModel):
     similarity_score: float = Field(..., ge=0.0, le=1.0)
     rerank_score: float | None = None
     shared_notes: list[str] = Field(default_factory=list)
+    extra_notes: list[str] = Field(default_factory=list)
+    missing_notes: list[str] = Field(default_factory=list)
     shared_accords: list[str] = Field(default_factory=list)
+    auto_fidelity_tier: AutoFidelityTier | None = None
+    pyramid_comparison: PyramidComparison | None = None
     rating_score: float | None = None
     longevity_score: float | None = None
     sillage_score: float | None = None

@@ -22,7 +22,8 @@
 - **Scan CVE bloquant avant publication GHCR** : `aquasecurity/trivy-action@v0.36.0` bloque tout push sur `ghcr.io` si une vulnérabilité `CRITICAL` corrigeable est détectée.
 - **Isolation réseau stricte** : ports internes liés sur `127.0.0.1` uniquement, `/metrics` jamais routé publiquement, et **pare-feu UFW sur le VPS** n'autorisant `80/443` qu'aux plages IPv4/IPv6 Cloudflare (`infra/vps/setup-ufw-cloudflare.sh`).
 - **Durcissement OS (`infra/vps/bootstrap-vps.sh`)** : clé SSH Ed25519 obligatoire (`PermitRootLogin no`, `PasswordAuthentication no`), **Fail2ban** (`backend = systemd`, `banaction = ufw`, mode agressif sur `sshd`), `unattended-upgrades`, et `acme.json` + `.env.prod` en `chmod 600` (strictement exclus de Git).
-- **Volumes `:ro` & résilience** : `gold/mirat_oud.duckdb` (`138,42 Mo`) et `models/` montés en lecture seule, `HEALTHCHECK` + `service_healthy`, limites RAM et logs JSON rotatifs (`max-size: 10m`, `max-file: 5`).
+- **Volumes `:ro` & résilience** : `gold/mirat_oud.duckdb` (`140,26 Mo`) et `models/` montés en lecture seule, `HEALTHCHECK` + `service_healthy`, limites RAM (`256M`–`2048M`) et logs JSON rotatifs (`max-size: 10m`, `max-file: 5`).
+- **Pourquoi `python:3.12-slim-bookworm` (Debian glibc) en Python ML vs `node:22-alpine` (musl) sur le web ?** Les wheels `manylinux` de `CatBoost`, `LightGBM`, `DuckDB`, `NumPy` et `SciPy` exigent `glibc` + `libgomp1` ; Alpine (`musl`) forcerait une compilation C++ lente et fragile, alors qu'Alpine est idéal pour Next.js `standalone`.
 
 ---
 

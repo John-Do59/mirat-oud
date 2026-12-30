@@ -1432,3 +1432,177 @@ html {
     transparent 100%
   );
 }
+
+/* =========================================================================
+   Modern Responsive Comparison Table (Container Query + Sticky Headers)
+   ========================================================================= */
+.mirat-table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  border-radius: 1rem;
+  border: 1px solid rgba(242, 218, 164, 0.14);
+  background: rgba(11, 10, 16, 0.52);
+}
+
+.mirat-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.8125rem;
+}
+
+.mirat-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(246, 218, 148, 0.9);
+  background: rgba(18, 16, 26, 0.94);
+  border-bottom: 1px solid rgba(242, 218, 164, 0.16);
+  white-space: nowrap;
+}
+
+.mirat-table tbody th,
+.mirat-table tbody td {
+  padding: 0.85rem 0.9rem;
+  vertical-align: middle;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.mirat-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: rgba(14, 13, 21, 0.92);
+  font-weight: 500;
+}
+
+.mirat-table tbody tr:last-child th,
+.mirat-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.mirat-table tbody tr:hover th,
+.mirat-table tbody tr:hover td {
+  background: rgba(245, 194, 86, 0.06);
+}
+
+@container (width < 660px) {
+  .mirat-table,
+  .mirat-table thead,
+  .mirat-table tbody,
+  .mirat-table tr,
+  .mirat-table th,
+  .mirat-table td {
+    display: block;
+  }
+
+  .mirat-table thead {
+    display: none;
+  }
+
+  .mirat-table tbody tr {
+    margin: 0.75rem;
+    border-radius: 0.9rem;
+    border: 1px solid rgba(242, 218, 164, 0.16);
+    background: rgba(16, 15, 24, 0.72);
+    overflow: hidden;
+  }
+
+  .mirat-table tbody th {
+    position: static;
+    border-bottom: 1px solid rgba(242, 218, 164, 0.14);
+    background: rgba(245, 194, 86, 0.08);
+  }
+
+  .mirat-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .mirat-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(203, 213, 225, 0.75);
+    flex-shrink: 0;
+  }
+}
+
+:root[data-theme="light"] .mirat-table-wrapper {
+  background: rgba(255, 253, 248, 0.88);
+  border-color: rgba(166, 118, 30, 0.22);
+}
+:root[data-theme="light"] .mirat-table thead th {
+  background: rgba(248, 242, 230, 0.96);
+  color: #6b4408;
+  border-bottom-color: rgba(166, 118, 30, 0.2);
+}
+:root[data-theme="light"] .mirat-table tbody th {
+  background: rgba(255, 253, 248, 0.96);
+  border-bottom-color: rgba(120, 90, 48, 0.12);
+}
+:root[data-theme="light"] .mirat-table tbody td {
+  border-bottom-color: rgba(120, 90, 48, 0.12);
+}
+:root[data-theme="light"] .mirat-table tbody tr:hover th,
+:root[data-theme="light"] .mirat-table tbody tr:hover td {
+  background: rgba(217, 165, 52, 0.08);
+}
+@container (width < 660px) {
+  :root[data-theme="light"] .mirat-table tbody tr {
+    background: rgba(255, 253, 248, 0.94);
+    border-color: rgba(166, 118, 30, 0.24);
+  }
+  :root[data-theme="light"] .mirat-table tbody td::before {
+    color: #6b4408;
+  }
+}
+
+/* =========================================================================
+   Native Accessible <details>/<summary> Disclosures & FAQ Accordion
+   ========================================================================= */
+.mirat-disclosure summary {
+  list-style: none;
+  cursor: pointer;
+}
+.mirat-disclosure summary::-webkit-details-marker {
+  display: none;
+}
+.mirat-disclosure .mirat-chevron {
+  transition: transform 200ms ease;
+}
+.mirat-disclosure[open] > summary .mirat-chevron {
+  transform: rotate(180deg);
+}
+.mirat-disclosure::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.mirat-disclosure:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mirat-disclosure::details-content {
+    transition: block-size 260ms ease, content-visibility 260ms ease;
+    transition-behavior: allow-discrete;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mirat-disclosure .mirat-chevron {
+    transition: none;
+  }
+}

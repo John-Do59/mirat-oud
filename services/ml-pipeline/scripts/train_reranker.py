@@ -832,8 +832,10 @@ def train_and_benchmark_reranker(
 
     champ_type, champ_model, champ_feats, champ_priors = trained_models[champion_name]
 
-    # Feature importances of Champion
+    # Feature importances & exact TreeSHAP of Champion (zero-touch curated pool)
     feat_importances: list[dict[str, Any]] = []
+    reranker_shap_summary: list[dict[str, Any]] = []
+    reranker_shap_max_err: float | None = None
     if champ_type == "catboost":
         imp_vals = champ_model.get_feature_importance(
             Pool(X_va_full if champ_priors else X_va_olf, label=y_va, group_id=gid_va),
@@ -841,6 +843,24 @@ def train_and_benchmark_reranker(
         )
         for f, v in sorted(zip(champ_feats, imp_vals), key=lambda x: -float(x[1])):
             feat_importances.append({"feature": f, "importance": round(float(v), 4)})
+
+        # Exact CatBoost TreeSHAP on the zero-touch external curated pairs
+        ex_pool = Pool(X_ex_full if champ_priors else X_ex_olf, group_id=gid_ex)
+        shap_mat = champ_model.get_feature_importance(ex_pool, type="ShapValues")
+        ex_preds = champ_model.predict(ex_pool)
+        reranker_shap_max_err = float(
+            np.max(np.abs(shap_mat[:, :-1].sum(axis=1) + shap_mat[:, -1] - ex_preds))
+        )
+        mean_abs_sv = np.mean(np.abs(shap_mat[:, :-1]), axis=0)
+        mean_signed_sv = np.mean(shap_mat[:, :-1], axis=0)
+        for idx_f in np.argsort(mean_abs_sv)[::-1][:15]:
+            reranker_shap_summary.append(
+                {
+                    "feature": champ_feats[int(idx_f)],
+                    "mean_abs_shap": round(float(mean_abs_sv[int(idx_f)]), 5),
+                    "mean_signed_shap": round(float(mean_signed_sv[int(idx_f)]), 5),
+                }
+            )
     elif champ_type == "lightgbm":
         imp_vals = champ_model.feature_importances_
         total_imp = float(np.sum(imp_vals)) or 1.0
@@ -927,6 +947,14 @@ def train_and_benchmark_reranker(
         },
         "leaderboard": leaderboard,
         "feature_importances": feat_importances,
+        "shap_explainability": {
+            "method": "CatBoost Exact TreeSHAP (ShapValues)",
+            "evaluated_pairs": int(len(X_ex_full)),
+            "shap_additivity_max_error": round(reranker_shap_max_err, 12)
+            if reranker_shap_max_err is not None
+            else None,
+            "top_15_shap_features": reranker_shap_summary,
+        },
         "artifacts": {
             "model_file": model_file,
             "reranker_store_mb": round(store_path.stat().st_size / 1e6, 2),

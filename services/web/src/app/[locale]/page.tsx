@@ -6,6 +6,7 @@ import {
   getFamilyDistribution,
   getFeaturedPerfumes,
   getOrientalHouses,
+  getTrendingPerfumes,
 } from "@/lib/api";
 import { HomeInteractive } from "@/components/home/HomeInteractive";
 
@@ -20,10 +21,11 @@ export default async function HomePage({
   const locale: AppLocale = hasLocale(routing.locales, rawLocale) ? rawLocale : "fr";
   setRequestLocale(locale);
 
-  const [featuredOriental, familyStats, orientalHouses] = await Promise.all([
+  const [featuredOriental, familyStats, orientalHouses, trendingData] = await Promise.all([
     getFeaturedPerfumes({ oriental_only: true, limit: 8 }).catch(() => []),
     getFamilyDistribution().catch(() => []),
     getOrientalHouses(12).catch(() => []),
+    getTrendingPerfumes({ limit: 4 }).catch(() => null),
   ]);
 
   return (
@@ -31,6 +33,7 @@ export default async function HomePage({
       featuredOriental={featuredOriental}
       familyStats={familyStats}
       orientalHouses={orientalHouses}
+      trendingData={trendingData}
     />
   );
 }

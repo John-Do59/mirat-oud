@@ -27,7 +27,7 @@ export async function generateMetadata({
 
 interface PredictorPageProps {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ tab?: string; base?: string }>;
+  searchParams: Promise<{ tab?: string; base?: string; top?: string }>;
 }
 
 export default async function PredictorPage({ params, searchParams }: PredictorPageProps) {
@@ -43,15 +43,23 @@ export default async function PredictorPage({ params, searchParams }: PredictorP
 
   const initialTab = sp.tab === "layering" ? "layering" : "formula";
   const initialBaseId = sp.base ? String(sp.base) : null;
+  const initialTopId = sp.top ? String(sp.top) : null;
 
   if (!user) {
     const nextQs = new URLSearchParams();
     if (initialTab === "layering") nextQs.set("tab", "layering");
     if (initialBaseId) nextQs.set("base", initialBaseId);
+    if (initialTopId) nextQs.set("top", initialTopId);
     const baseRoute = buildLocalizedPath("/predicteur", locale);
     const nextPath = nextQs.toString() ? `${baseRoute}?${nextQs.toString()}` : baseRoute;
     redirect(`${buildLocalizedPath("/connexion", locale)}?next=${encodeURIComponent(nextPath)}`);
   }
 
-  return <PredictorClient initialTab={initialTab} initialBaseId={initialBaseId} />;
+  return (
+    <PredictorClient
+      initialTab={initialTab}
+      initialBaseId={initialBaseId}
+      initialTopId={initialTopId}
+    />
+  );
 }

@@ -12,6 +12,7 @@ import type {
   PerformancePredictResponse,
   PerfumeDetail,
   PerfumeSummary,
+  TrendingPerfumesResponse,
 } from "./types";
 
 function getCatalogBaseUrl(): string {
@@ -89,6 +90,26 @@ export async function getFeaturedPerfumes(
     `${getCatalogBaseUrl()}/api/v1/perfumes/featured?${qs.toString()}`,
     { next: { revalidate: 300 } } as RequestInit
   );
+}
+
+export async function getTrendingPerfumes(
+  options: { limit?: number; oriental_only?: boolean } = {}
+): Promise<TrendingPerfumesResponse | null> {
+  try {
+    const qs = new URLSearchParams();
+    qs.set("limit", String(options.limit ?? 4));
+    if (options.oriental_only) qs.set("oriental_only", "true");
+    const data = await fetchJson<TrendingPerfumesResponse>(
+      `${getCatalogBaseUrl()}/api/v1/perfumes/trending?${qs.toString()}`,
+      { cache: "no-store" }
+    );
+    if (!data || !Array.isArray(data.items)) {
+      return null;
+    }
+    return data;
+  } catch {
+    return null;
+  }
 }
 
 export async function getFamilyDistribution(): Promise<FamilyDistributionItem[]> {

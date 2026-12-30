@@ -78,11 +78,10 @@ pnpm-debug.log*
 supabase/.temp/
 supabase/.branches/
 
-# Generated Social Media Packs (LinkedIn & Instagram Brand-Safe V2 exports)
-docs/social/linkedin-v2/
-docs/social/instagram-v2/
-docs/social/screenshots/
-
-# Local RNCP6 Certification Report PDF/HTML & Unreferenced Draft Image Exports
+# Private Social Media Packs (LinkedIn & Instagram), Strategy B2B & RNCP6 Certification Deliverables (local only — never pushed to GitHub/VPS)
+docs/linkedin/
+docs/social/
 docs/rapport-rncp6/
+docs/RNCP6_*.md
+docs/VISION_PRODUIT_B2B_ET_DATA_ROADMAP.md
 docs/assets/Gemini_Generated_Image_*.jpeg

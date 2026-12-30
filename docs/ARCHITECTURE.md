@@ -90,7 +90,6 @@ services/ml-pipeline/data/
 
 ## 5. Documentation complémentaire
 - [Déploiement Production OVH VPS + Traefik v3 + Cloudflare](./DEPLOYMENT_OVH_TRAEFIK.md)
-- [Vision Produit Brand-Safe, Stratégie B2B & Audit Data V2/V3](./VISION_PRODUIT_B2B_ET_DATA_ROADMAP.md)
 - [Modélisation des Données — MCD & MLD (Supabase OLTP & DuckDB OLAP)](./DATA_MODELING_MCD_MLD.md)
 - [Sources de Données & Pipeline Médaillon 4 Briques + Pyrfume](./DATA_SOURCES_AND_MEDALLION.md)
 - [Méthodologie Machine Learning & Guide des 7 Notebooks](./ML_METHODOLOGY_AND_NOTEBOOKS.md)
@@ -98,6 +97,3 @@ services/ml-pipeline/data/
 - [MLOps, Prometheus/Grafana & Détection de Drift](./MLOPS_MONITORING.md)
 - [Pipelines CI/CD GitHub Actions & CD SSH](./CICD_PIPELINE.md)
 - [Conformité RGPD](./RGPD_COMPLIANCE.md)
-- [Matrice des 21 Compétences RNCP37827](./RNCP6_COMPETENCES_MATRIX.md)
-- [Plan du Rapport de Certification 40 pages](./RNCP6_RAPPORT_STRUCTURE_40P.md)
-- [Conducteur de Soutenance 90 min & 32 Slides](./RNCP6_SOUTENANCE_90MIN_SLIDES.md)

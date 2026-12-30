@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import { ArrowRight, Building2, Layers, Sparkles } from "lucide-react";
+import { ArrowRight, Building2, ChevronDown, HelpCircle, Layers, Sparkles } from "lucide-react";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import {
   getOrientalDupes,
   getPerfumeDetail,
   predictPerfumePerformance,
+  suggestLayeringPartners,
 } from "@/lib/api";
 import { PerfumeDetailClient } from "@/components/perfume/PerfumeDetailClient";
 import { GlassCard } from "@/components/glass/GlassCard";
@@ -19,6 +20,7 @@ import {
   OG_IMAGE_WIDTH,
   SITE_URL,
   buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
   buildHreflangAlternates,
   buildLocalizedUrl,
   getFamilyOgImage,
@@ -43,12 +45,12 @@ export async function generateMetadata({ params }: PerfumePageProps): Promise<Me
   }
   const title =
     locale === "en"
-      ? `${perfume.name} (${perfume.brand}) — Notes Pyramid & Oriental Alternatives`
-      : `${perfume.name} (${perfume.brand}) — Pyramide & Alternatives Orientales`;
+      ? `${perfume.name} (${perfume.brand}) — Oriental Alternatives, Dupes & Notes Pyramid`
+      : `Alternative orientale & Dupe de ${perfume.name} (${perfume.brand}) — Pyramide & Tenue`;
   const description =
     locale === "en"
-      ? `Olfactory pyramid, main accords, closest Oriental alternatives (dupes), longevity, sillage, and ideal season for ${perfume.name} by ${perfume.brand}.`
-      : `Pyramide olfactive, accords dominants, meilleures alternatives orientales (dupes), tenue, sillage et saison idéale pour ${perfume.name} de ${perfume.brand}.`;
+      ? `Discover the closest Oriental alternatives (dupes) to ${perfume.name} by ${perfume.brand}: side-by-side notes pyramid (top, heart, base), longevity, sillage, and layering partners.`
+      : `Découvrez la meilleure alternative orientale (dupe) à ${perfume.name} de ${perfume.brand} : pyramide olfactive comparée (tête, cœur, fond), tenue, sillage et accords de layering.`;
   const path = `/parfum/${perfume.perfume_id}`;
   const ogImage = getFamilyOgImage(perfume.olfactory_family);
 
@@ -92,13 +94,16 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
     notFound();
   }
 
-  const [dupesResult, predictionResult] = await Promise.allSettled([
+  const [dupesResult, predictionResult, layeringResult] = await Promise.allSettled([
     getOrientalDupes(perfume.perfume_id, { limit: 12 }),
     predictPerfumePerformance(perfume.perfume_id, 8),
+    suggestLayeringPartners(perfume.perfume_id, { limit: 3 }),
   ]);
 
   const initialDupes = dupesResult.status === "fulfilled" ? dupesResult.value : null;
   const prediction = predictionResult.status === "fulfilled" ? predictionResult.value : null;
+  const layeringSuggestions =
+    layeringResult.status === "fulfilled" ? layeringResult.value : null;
 
   const theme = getOlfactoryTheme(perfume.olfactory_family);
   const familyLabel = getFamilyLabel(theme, locale);
@@ -153,6 +158,124 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
     locale
   );
 
+  // Dynamic, data-grounded FAQ items (FR / EN) for Long-Tail SEO + FAQPage JSON-LD
+  const champ = topAlternatives[0] ?? null;
+  const otherHouses = Array.from(
+    new Set(
+      topAlternatives
+        .slice(1, 4)
+        .map((a) => a.brand)
+        .filter((b) => b && b !== champ?.brand)
+    )
+  ).slice(0, 2);
+
+  const lonScore = perfume.community.longevity_score ?? prediction?.longevity.score ?? null;
+  const silScore = perfume.community.sillage_score ?? prediction?.sillage.score ?? null;
+  const rawSeason = (
+    perfume.seasonality.dominant_season ??
+    prediction?.seasonality.dominant_season ??
+    ""
+  ).toLowerCase();
+  const seasonLabelMap: Record<string, { fr: string; en: string }> = {
+    winter: { fr: "l'hiver", en: "winter" },
+    fall: { fr: "l'automne", en: "autumn" },
+    autumn: { fr: "l'automne", en: "autumn" },
+    spring: { fr: "le printemps", en: "spring" },
+    summer: { fr: "l'été", en: "summer" },
+  };
+  const seasonText = seasonLabelMap[rawSeason]
+    ? isEn
+      ? seasonLabelMap[rawSeason].en
+      : seasonLabelMap[rawSeason].fr
+    : null;
+
+  const topPartner = layeringSuggestions?.partners?.[0] ?? null;
+
+  const faqItems: { question: string; answer: string }[] = [
+    {
+      question: isEn
+        ? `What is the closest Oriental alternative (dupe) to ${perfume.name} by ${perfume.brand}?`
+        : `Quelle est la meilleure alternative orientale (dupe) à ${perfume.name} de ${perfume.brand} ?`,
+      answer: champ
+        ? isEn
+          ? `According to Mir'at Oud's olfactory similarity engine, ${champ.name} by ${champ.brand} is the #1 Oriental match for ${perfume.name} (${Math.round(champ.similarity_score * 100)}% profile proximity${
+              champ.shared_notes.length > 0
+                ? `, sharing ${champ.shared_notes.slice(0, 4).join(", ")}`
+                : ""
+            }).${
+              otherHouses.length > 0
+                ? ` Notable alternatives from other Middle Eastern houses also include creations by ${otherHouses.join(" and ")}.`
+                : ""
+            }`
+          : `Selon le moteur de similarité olfactive Mir'at Oud, ${champ.name} de ${champ.brand} est l'alternative orientale n°1 à ${perfume.name} (${Math.round(champ.similarity_score * 100)} % de proximité olfactive${
+              champ.shared_notes.length > 0
+                ? `, avec en commun ${champ.shared_notes.slice(0, 4).join(", ")}`
+                : ""
+            }).${
+              otherHouses.length > 0
+                ? ` D'autres maisons orientales comme ${otherHouses.join(" ou ")} proposent également des interprétations proches à comparer dans le tableau ci-dessus.`
+                : ""
+            }`
+        : isEn
+          ? `Mir'at Oud compares ${perfume.name} against 7,743 Oriental creations across 71 Middle Eastern houses by olfactory pyramid, accords, and molecular profile.`
+          : `Mir'at Oud compare ${perfume.name} à 7 743 créations orientales issues de 71 maisons du Moyen-Orient grâce à sa pyramide olfactive, ses accords et son profil moléculaire.`,
+    },
+    {
+      question: isEn
+        ? `What are the longevity, sillage, and best season for ${perfume.name}?`
+        : `Quelle est la tenue, le sillage et la saison idéale de ${perfume.name} ?`,
+      answer: isEn
+        ? `${perfume.name} belongs to the ${familyLabel} family.${
+            lonScore !== null
+              ? ` Its longevity is rated ${lonScore.toFixed(1)}/5`
+              : ""
+          }${
+            silScore !== null
+              ? `${lonScore !== null ? " with a sillage of " : " Its sillage is rated "}${silScore.toFixed(1)}/4`
+              : ""
+          }${lonScore !== null || silScore !== null ? "." : ""}${
+            seasonText
+              ? ` It performs best during ${seasonText}.`
+              : " Check the CatBoost performance analysis above for seasonal wear recommendations."
+          }`
+        : `${perfume.name} appartient à la famille ${familyLabel}.${
+            lonScore !== null
+              ? ` Sa tenue est évaluée à ${lonScore.toFixed(1)}/5`
+              : ""
+          }${
+            silScore !== null
+              ? `${lonScore !== null ? " pour un sillage de " : " Son sillage atteint "}${silScore.toFixed(1)}/4`
+              : ""
+          }${lonScore !== null || silScore !== null ? "." : ""}${
+            seasonText
+              ? ` La saison idéale pour le porter est ${seasonText}.`
+              : " Consultez l'analyse CatBoost ci-dessus pour ses recommandations de port."
+          }`,
+    },
+    {
+      question: isEn
+        ? `Which Oriental perfume pairs best with ${perfume.name} for layering?`
+        : `Avec quel parfum oriental associer ${perfume.name} en layering ?`,
+      answer: topPartner
+        ? isEn
+          ? `Our NPMI note-synergy engine recommends layering ${perfume.name} with ${topPartner.name} by ${topPartner.brand} (${Math.round(topPartner.harmony_score)}/100 harmony score). Apply ${
+              topPartner.recommended_role === "base" ? topPartner.name : perfume.name
+            } first as the fixing base, then layer ${
+              topPartner.recommended_role === "base" ? perfume.name : topPartner.name
+            } on top.`
+          : `Notre moteur de synergie de notes (NPMI) recommande d'associer ${perfume.name} avec ${topPartner.name} de ${topPartner.brand} (harmonie ${Math.round(topPartner.harmony_score)}/100). Appliquez d'abord ${
+              topPartner.recommended_role === "base" ? topPartner.name : perfume.name
+            } en 1re couche fixatrice, puis superposez ${
+              topPartner.recommended_role === "base" ? perfume.name : topPartner.name
+            } en 2e couche.`
+        : isEn
+          ? `You can simulate custom Oriental layering combinations for ${perfume.name} in the Mir'at Oud Layering Simulator to optimize volatility order and longevity.`
+          : `Vous pouvez simuler des accords de layering oriental sur mesure avec ${perfume.name} dans le Simulateur de Layering Mir'at Oud pour optimiser l'ordre d'application et la tenue.`,
+    },
+  ];
+
+  const faqJsonLd = buildFaqJsonLd(faqItems);
+
   return (
     <>
       <script
@@ -163,10 +286,15 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }}
+      />
       <PerfumeDetailClient
         perfume={perfume}
         initialDupes={initialDupes}
         prediction={prediction}
+        layeringSuggestions={layeringSuggestions}
       />
 
       {/* Server-rendered Internal SEO Mesh (Zero client JS) */}
@@ -292,6 +420,36 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
               </ul>
             </div>
           )}
+
+          {/* Server-rendered Long-Tail SEO FAQ Accordion (Native <details>/<summary>) */}
+          <div className="space-y-3 border-t border-white/10 pt-5">
+            <h3
+              id="perfume-faq-heading"
+              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-300/90"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              {isEn
+                ? `Frequently asked questions about ${perfume.name}`
+                : `Questions fréquentes sur ${perfume.name}`}
+            </h3>
+            <div className="space-y-2.5">
+              {faqItems.map((item) => (
+                <details
+                  key={item.question}
+                  className="mirat-disclosure glass-capsule rounded-2xl px-4 py-3"
+                >
+                  <summary className="flex items-center justify-between gap-3 text-sm font-medium text-white hover:text-amber-100 transition-colors">
+                    <span>{item.question}</span>
+                    <ChevronDown
+                      className="mirat-chevron h-4 w-4 shrink-0 text-amber-300/90"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <p className="pt-2.5 text-sm leading-relaxed text-slate-300">{item.answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
         </GlassCard>
       </section>
     </>

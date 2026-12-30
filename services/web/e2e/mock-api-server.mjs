@@ -230,7 +230,16 @@ const SAMPLE_DUPES_RESPONSE = {
       olfactory_family: "amber_oriental",
       similarity_score: 0.96,
       shared_notes: ["Agarwood (Oud)", "Saffron", "Lavender", "Patchouli"],
+      extra_notes: ["Nutmeg"],
+      missing_notes: [],
       shared_accords: ["oud", "warm spicy", "fresh spicy"],
+      auto_fidelity_tier: "very_close",
+      pyramid_comparison: {
+        has_tiered_comparison: true,
+        top: { match_pct: 100, shared: ["Saffron", "Lavender"], extra: [], missing: [] },
+        heart: { match_pct: 50, shared: ["Agarwood (Oud)"], extra: ["Nutmeg"], missing: [] },
+        base: { match_pct: 100, shared: ["Patchouli", "Musk"], extra: [], missing: [] },
+      },
       rating_score: 4.21,
       longevity_score: 4.05,
       sillage_score: 2.95,
@@ -311,6 +320,18 @@ const server = http.createServer((req, res) => {
   if (p === "/api/v1/perfumes/featured") {
     return sendJson(res, 200, [SAMPLE_DUPE_SUMMARY, SAMPLE_PERFUME_SUMMARY]);
   }
+  if (p === "/api/v1/perfumes/trending") {
+    const limit = Math.max(1, Math.min(20, Number(url.searchParams.get("limit") || 4)));
+    const trendingItems = [
+      { ...SAMPLE_PERFUME_SUMMARY, rank: 1, weekly_views: 42 },
+      { ...SAMPLE_DUPE_SUMMARY, rank: 2, weekly_views: 29 },
+    ].slice(0, limit);
+    return sendJson(res, 200, {
+      period: "2026-W53",
+      source: "live_redis",
+      items: trendingItems,
+    });
+  }
   if (p === "/api/v1/perfumes/families") {
     return sendJson(res, 200, [
       { olfactory_family: "amber_oriental", perfume_count: 15325, oriental_count: 2800, avg_longevity: 3.7, avg_sillage: 2.6 },
@@ -351,6 +372,32 @@ const server = http.createServer((req, res) => {
   }
   if (p.match(/^\/api\/v1\/dupes\/[^/]+$/) || p.match(/^\/api\/v1\/perfumes\/[^/]+\/dupes$/)) {
     return sendJson(res, 200, SAMPLE_DUPES_RESPONSE);
+  }
+  if (p.match(/^\/api\/v1\/layering\/suggest\/[^/]+$/)) {
+    return sendJson(res, 200, {
+      reference_perfume_id: "53641",
+      partners: [
+        {
+          perfume_id: "64948",
+          slug: "lattafa-perfumes-badee-al-oud-oud-for-glory",
+          name: "Bade'e Al Oud Oud for Glory",
+          brand: "Lattafa Perfumes",
+          year: 2020,
+          gender: "unisex",
+          concentration_type: "edp",
+          olfactory_family: "amber_oriental",
+          harmony_score: 88,
+          verdict: "Accord Royal",
+          recommended_role: "base",
+          bridge_notes_fr: ["Safran", "Bois d'Oud"],
+          top_synergy_fr: "Safran × Bois d'Oud",
+          rating_score: 4.21,
+          longevity_score: 4.05,
+          sillage_score: 2.95,
+        },
+      ],
+      inference_ms: 4.2,
+    });
   }
   if (p.match(/^\/api\/v1\/perfumes\/[^/]+$/)) {
     return sendJson(res, 200, SAMPLE_PERFUME_DETAIL);

@@ -21,8 +21,12 @@ import type {
   ConcentrationType,
   DupeItem,
   DupeSearchResponse,
+  FeedbackAggregateCount,
+  FeedbackReasonTag,
+  LayeringSuggestionsResponse,
   PerformancePredictResponse,
   PerfumeDetail,
+  UserFeedbackVote,
 } from "@/lib/types";
 import {
   CONCENTRATION_LABELS,
@@ -38,19 +42,27 @@ import {
 } from "@/lib/editorial";
 import { getFamilySlug, slugifyBrand } from "@/lib/seo";
 import { getOrientalDupes } from "@/lib/api";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  applyOptimisticVoteDelta,
+  fetchFeedbackAggregatesForReference,
+  fetchUserFeedbackForReference,
+  persistRecommendationVote,
+} from "@/lib/feedback";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { PerfumeFloatingStage } from "@/components/perfume/PerfumeFloatingStage";
 import { PerfumeStorySection } from "@/components/perfume/PerfumeStorySection";
 import { PerfumePyramidSection } from "@/components/perfume/PerfumePyramidSection";
 import { PerfumeDupesSection } from "@/components/perfume/PerfumeDupesSection";
+import { PerfumeLayeringSection } from "@/components/perfume/PerfumeLayeringSection";
 import { ShapExplainabilityPanel } from "@/components/glass/ShapExplainabilityPanel";
 
 interface PerfumeDetailClientProps {
   perfume: PerfumeDetail;
   initialDupes: DupeSearchResponse | null;
   prediction: PerformancePredictResponse | null;
+  layeringSuggestions?: LayeringSuggestionsResponse | null;
 }
 
 type CollectionStatus = "favorite" | "owned" | "wishlist" | "tested";
@@ -66,6 +78,7 @@ export function PerfumeDetailClient({
   perfume,
   initialDupes,
   prediction,
+  layeringSuggestions = null,
 }: PerfumeDetailClientProps) {
   const locale = useLocale() as AppLocale;
   const isEn = locale === "en";
@@ -108,18 +121,33 @@ export function PerfumeDetailClient({
   const [savedDupeIds, setSavedDupeIds] = useState<Set<string>>(new Set());
   const [savingDupeId, setSavingDupeId] = useState<string | null>(null);
 
+  // Community micro-feedback state (Data Flywheel)
+  const [userFeedbackMap, setUserFeedbackMap] = useState<Record<string, UserFeedbackVote>>({});
+  const [feedbackAggregatesMap, setFeedbackAggregatesMap] = useState<
+    Record<string, FeedbackAggregateCount>
+  >({});
+  const [votingDupeId, setVotingDupeId] = useState<string | null>(null);
+
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     let active = true;
     const supabase = createClient();
 
     async function loadUserState() {
+      // 1. Load public anonymous feedback aggregates (works for all visitors, zero PII)
+      const nextAgg = await fetchFeedbackAggregatesForReference("dupe", perfume.perfume_id);
+      if (active) {
+        setFeedbackAggregatesMap(nextAgg);
+      }
+
+      // 2. Load authenticated user's wardrobe, saved dupes & own votes
       const {
         data: { user },
       } = await supabase.auth.getUser();
       if (!active || !user) return;
       setUserId(user.id);
 
-      const [perfumeRes, dupesRes] = await Promise.all([
+      const [perfumeRes, dupesRes, ownVotes] = await Promise.all([
         supabase
           .from("saved_perfumes")
           .select("collection_status")
@@ -131,6 +159,7 @@ export function PerfumeDetailClient({
           .select("dupe_perfume_id")
           .eq("user_id", user.id)
           .eq("reference_perfume_id", perfume.perfume_id),
+        fetchUserFeedbackForReference(user.id, "dupe", perfume.perfume_id),
       ]);
 
       if (!active) return;
@@ -142,6 +171,7 @@ export function PerfumeDetailClient({
       if (dupesRes.data) {
         setSavedDupeIds(new Set(dupesRes.data.map((r) => r.dupe_perfume_id)));
       }
+      setUserFeedbackMap(ownVotes);
     }
 
     loadUserState();
@@ -267,6 +297,64 @@ export function PerfumeDetailClient({
       }
     }
     setSavingDupeId(null);
+  }
+
+  async function handleVoteDupe(
+    targetPerfumeId: string,
+    vote: 1 | -1 | null,
+    reasonTag: FeedbackReasonTag | null = null
+  ) {
+    if (!userId) {
+      router.push(
+        `/connexion?next=${encodeURIComponent(`/parfum/${perfume.perfume_id}#dupes-orientaux`)}`
+      );
+      return;
+    }
+    if (!isSupabaseConfigured()) return;
+
+    const prevVote = userFeedbackMap[targetPerfumeId] ?? null;
+    const prevAgg = feedbackAggregatesMap[targetPerfumeId] ?? { up_votes: 0, down_votes: 0 };
+
+    setVotingDupeId(targetPerfumeId);
+    setUserFeedbackMap((prev) => {
+      const next = { ...prev };
+      if (vote === null) {
+        delete next[targetPerfumeId];
+      } else {
+        next[targetPerfumeId] = { vote, reason_tag: reasonTag };
+      }
+      return next;
+    });
+    setFeedbackAggregatesMap((prev) => ({
+      ...prev,
+      [targetPerfumeId]: applyOptimisticVoteDelta(prevAgg, prevVote, vote),
+    }));
+
+    const ok = await persistRecommendationVote({
+      userId,
+      feedbackType: "dupe",
+      referencePerfumeId: perfume.perfume_id,
+      targetPerfumeId,
+      vote,
+      reasonTag,
+    });
+
+    if (!ok) {
+      setUserFeedbackMap((prev) => {
+        const next = { ...prev };
+        if (prevVote) {
+          next[targetPerfumeId] = prevVote;
+        } else {
+          delete next[targetPerfumeId];
+        }
+        return next;
+      });
+      setFeedbackAggregatesMap((prev) => ({
+        ...prev,
+        [targetPerfumeId]: prevAgg,
+      }));
+    }
+    setVotingDupeId(null);
   }
 
   return (
@@ -550,9 +638,20 @@ export function PerfumeDetailClient({
           dupeError={dupeError}
           savedDupeIds={savedDupeIds}
           savingDupeId={savingDupeId}
+          userFeedbackMap={userFeedbackMap}
+          feedbackAggregatesMap={feedbackAggregatesMap}
+          votingDupeId={votingDupeId}
           locale={locale}
           onFilterConc={handleFilterDupeConc}
           onToggleSaveDupe={handleToggleSaveDupe}
+          onVoteDupe={handleVoteDupe}
+        />
+
+        {/* SUBLIMER EN LAYERING — TOP 3 PARTENAIRES ORIENTAUX */}
+        <PerfumeLayeringSection
+          perfume={perfume}
+          layeringSuggestions={layeringSuggestions}
+          locale={locale}
         />
 
         {/* CATBOOST v2 + TREESHAP EXPLAINABILITY */}

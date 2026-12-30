@@ -63,6 +63,12 @@ class CatalogMetrics:
             labelnames=("service",),
             registry=self.registry,
         )
+        self.trending_events_total = Counter(
+            "mirat_trending_events_total",
+            "Anonymous weekly trending signal increments and fetches (RGPD zero-PII)",
+            labelnames=("service", "event_type"),
+            registry=self.registry,
+        )
 
     def record_cache(self, endpoint: str, hit: bool) -> None:
         self.cache_events_total.labels(
@@ -76,6 +82,12 @@ class CatalogMetrics:
 
     def set_catalog_count(self, count: int) -> None:
         self.catalog_perfumes_total.labels(service=self.service_name).set(float(count))
+
+    def record_trending_event(self, event_type: str) -> None:
+        self.trending_events_total.labels(
+            service=self.service_name,
+            event_type=event_type,
+        ).inc()
 
     def render(self) -> tuple[bytes, str]:
         return generate_latest(self.registry), CONTENT_TYPE_LATEST

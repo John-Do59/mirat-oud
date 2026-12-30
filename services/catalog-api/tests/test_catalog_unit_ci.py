@@ -126,3 +126,29 @@ def test_clean_pct_normalizes_duckdb_fractions_to_percentages() -> None:
     assert _clean_pct(1.0) == 100.0
     assert _clean_pct(47.8) == 47.8
     assert _clean_pct(None) is None
+
+
+def test_trending_cache_anonymous_counter_and_metrics() -> None:
+    import asyncio
+    from app.services.cache import RedisCache, current_trending_period, current_trending_redis_key
+
+    period = current_trending_period()
+    assert "-W" in period
+    assert current_trending_redis_key().startswith("mirat:trending:weekly:")
+
+    cache = RedisCache("redis://127.0.0.1:6379/0")
+    asyncio.run(cache.increment_trending("75805", weight=2.0))
+    asyncio.run(cache.increment_trending("53641", weight=1.0))
+    asyncio.run(cache.increment_trending("75805", weight=1.0))
+    ranked, got_period, source = asyncio.run(cache.get_trending_ids(limit=5))
+    assert got_period == period
+    assert source == "live_memory"
+    assert ranked[0] == ("75805", 3)
+    assert ranked[1] == ("53641", 1)
+
+    metrics = CatalogMetrics(service_name="catalog-api-ci")
+    metrics.record_trending_event("detail_view")
+    metrics.record_trending_event("trending_fetch")
+    body = metrics.render()[0].decode("utf-8")
+    assert 'mirat_trending_events_total{event_type="detail_view",service="catalog-api-ci"} 1.0' in body
+    assert 'mirat_trending_events_total{event_type="trending_fetch",service="catalog-api-ci"} 1.0' in body
