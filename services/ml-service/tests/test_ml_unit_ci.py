@@ -17,6 +17,10 @@ if str(SERVICE_ROOT) not in sys.path:
 from app.auth import SupabaseJWTVerifier  # noqa: E402
 from app.metrics import MLServiceMetrics  # noqa: E402
 from app.schemas import PerformancePredictRequest  # noqa: E402
+from app.services.dupe_engine import (  # noqa: E402
+    _compute_auto_fidelity_tier,
+    _compute_tier_diff,
+)
 from app.services.reranker_features import (  # noqa: E402
     FULL_HYBRID_FEATURES,
     OLFACTORY_TEMPORAL_FEATURES,
@@ -98,3 +102,22 @@ def test_performance_predict_request_validation() -> None:
     )
     assert req.concentration_type == "extrait"
     assert req.top_shap_drivers == 8
+
+
+def test_pyramid_mirror_diff_and_auto_fidelity_tier() -> None:
+    diff = _compute_tier_diff(
+        ["Saffron", "Nutmeg", "Bergamot"],
+        ["Saffron", "Nutmeg", "Cardamom"],
+    )
+    assert diff.match_pct == 50
+    assert diff.shared == ["Saffron", "Nutmeg"]
+    assert diff.extra == ["Cardamom"]
+    assert diff.missing == ["Bergamot"]
+
+    empty_diff = _compute_tier_diff([], [])
+    assert empty_diff.match_pct is None
+
+    assert _compute_auto_fidelity_tier(0.92, None, 80) == "very_close"
+    assert _compute_auto_fidelity_tier(0.65, "exact_clone", 40) == "very_close"
+    assert _compute_auto_fidelity_tier(0.62, None, 40) == "close_interpretation"
+    assert _compute_auto_fidelity_tier(0.42, None, 20) == "creative_twist"

@@ -93,6 +93,14 @@ def test_get_dupes_returns_high_quality_oriental_alternatives_with_community_bad
     assert glory["community_validated"] is True
     assert glory["community_up_votes"] > 1000
     assert "Agarwood (Oud)" in glory["shared_notes"]
+    assert glory["auto_fidelity_tier"] == "very_close"
+    assert isinstance(glory["extra_notes"], list)
+    assert isinstance(glory["missing_notes"], list)
+    pyr = glory["pyramid_comparison"]
+    assert pyr is not None and pyr["has_tiered_comparison"] is True
+    assert pyr["top"]["match_pct"] == 100
+    assert "Saffron" in pyr["top"]["shared"]
+    assert pyr["base"]["match_pct"] is not None and pyr["base"]["match_pct"] >= 60
 
 
 def test_get_dupes_returns_404_for_unknown_perfume(client: TestClient) -> None:

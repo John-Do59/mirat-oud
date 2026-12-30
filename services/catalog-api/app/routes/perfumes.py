@@ -201,7 +201,7 @@ async def get_perfume_dupes(
     metrics: CatalogMetrics = Depends(get_metrics),
 ) -> PerfumeDupesResponse:
     key = _cache_key(
-        "perfume_dupes_v3",
+        "perfume_dupes_v4",
         {
             "perfume_id": perfume_id,
             "limit": limit,

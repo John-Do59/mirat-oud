@@ -15,7 +15,14 @@ import numpy as np
 from catboost import CatBoostRanker
 from scipy import sparse
 
-from app.schemas import DupeItem, DupeSearchResponse, PriceComparison
+from app.schemas import (
+    AutoFidelityTier,
+    DupeItem,
+    DupeSearchResponse,
+    PriceComparison,
+    PyramidComparison,
+    PyramidTierDiff,
+)
 from app.services.reranker_features import compute_pair_features_for_query
 
 logger = logging.getLogger("mirat_oud.ml_service.dupe_engine")
@@ -41,6 +48,62 @@ def _clean_int_or_none(val: Any) -> int | None:
         return None
 
 
+def _normalize_note_seq(raw: Any) -> list[str]:
+    if raw is None:
+        return []
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in raw:
+        name = str(item).strip()
+        if not name:
+            continue
+        key = name.lower()
+        if key not in seen:
+            seen.add(key)
+            out.append(name)
+    return out
+
+
+def _compute_tier_diff(ref_notes: list[str], cand_notes: list[str]) -> PyramidTierDiff:
+    if not ref_notes and not cand_notes:
+        return PyramidTierDiff()
+    ref_map = {n.lower(): n for n in ref_notes}
+    cand_map = {n.lower(): n for n in cand_notes}
+    ref_keys = set(ref_map.keys())
+    cand_keys = set(cand_map.keys())
+    union_size = len(ref_keys | cand_keys)
+    shared_keys = ref_keys & cand_keys
+
+    shared = [ref_map[k] for k in ref_map if k in shared_keys][:6]
+    extra = [cand_map[k] for k in cand_map if k not in ref_keys][:4]
+    missing = [ref_map[k] for k in ref_map if k not in cand_keys][:4]
+    match_pct = int(round(100.0 * len(shared_keys) / union_size)) if union_size > 0 else None
+    return PyramidTierDiff(
+        match_pct=match_pct,
+        shared=shared,
+        extra=extra,
+        missing=missing,
+    )
+
+
+def _compute_auto_fidelity_tier(
+    similarity_score: float,
+    curated_grade: str | None,
+    base_match_pct: int | None,
+) -> AutoFidelityTier:
+    if curated_grade == "exact_clone":
+        return "very_close"
+    if curated_grade == "close_twist":
+        return "close_interpretation"
+    if similarity_score >= 0.80 or (
+        similarity_score >= 0.70 and (base_match_pct is None or base_match_pct >= 50)
+    ):
+        return "very_close"
+    if similarity_score >= 0.52:
+        return "close_interpretation"
+    return "creative_twist"
+
+
 class OrientalDupeEngine:
     """Loads sparse L2-normalized similarity matrices and serves top-K Oriental dupes."""
 
@@ -48,6 +111,7 @@ class OrientalDupeEngine:
         self._sim_dir = artifacts_dir / "similarity"
         self._rerank_dir = artifacts_dir / "reranker"
         self._duckdb_path = duckdb_path
+        self._duckdb_con: duckdb.DuckDBPyConnection | None = None
         self._all_mat: sparse.csr_matrix | None = None
         self._ori_mat_T: sparse.csr_matrix | None = None
         self._perfume_id_to_row: dict[str, int] = {}
@@ -131,9 +195,10 @@ class OrientalDupeEngine:
         # Optionally load community-validated + curated dupe pairs for UI badges
         if self._duckdb_path and self._duckdb_path.exists():
             try:
-                con = duckdb.connect(str(self._duckdb_path), read_only=True)
+                self._duckdb_con = duckdb.connect(str(self._duckdb_path), read_only=True)
+                cur = self._duckdb_con.cursor()
                 try:
-                    rows = con.execute(
+                    rows = cur.execute(
                         """
                         SELECT reference_perfume_id, dupe_perfume_id, up_votes, approval_ratio
                         FROM gold.dupe_eval_ground_truth;
@@ -141,7 +206,7 @@ class OrientalDupeEngine:
                     ).fetchall()
                     curated_rows = []
                     try:
-                        curated_rows = con.execute(
+                        curated_rows = cur.execute(
                             """
                             SELECT reference_perfume_id, dupe_perfume_id, match_grade
                             FROM gold.dupe_curated_ground_truth;
@@ -150,7 +215,7 @@ class OrientalDupeEngine:
                     except Exception:
                         curated_rows = []
                 finally:
-                    con.close()
+                    cur.close()
                 self._community_badges = {
                     (str(r[0]), str(r[1])): (int(r[2]), round(float(r[3]), 4))
                     for r in rows
@@ -161,6 +226,7 @@ class OrientalDupeEngine:
                 }
             except Exception as exc:
                 logger.warning("Could not load community/curated dupe badges from DuckDB: %s", exc)
+                self._duckdb_con = None
 
         # Optionally load Stage-2 Learning-to-Rank Re-ranker artifacts
         store_path = self._rerank_dir / "reranker_store.joblib"
@@ -203,6 +269,41 @@ class OrientalDupeEngine:
             len(self._curated_grades),
             self.reranker_ready,
         )
+
+    def _fetch_tiered_notes_map(
+        self, perfume_ids: list[str]
+    ) -> dict[str, tuple[list[str], list[str], list[str]]]:
+        """Fetch top/middle/base note arrays for a small batch of IDs via persistent `:ro` cursor (< 1 ms)."""
+        if not perfume_ids or self._duckdb_con is None:
+            return {}
+        unique_ids = list(dict.fromkeys(perfume_ids))
+        placeholders = ", ".join("?" for _ in unique_ids)
+        try:
+            cur = self._duckdb_con.cursor()
+            try:
+                rows = cur.execute(
+                    f"""
+                    SELECT perfume_id, top_note_names, middle_note_names, base_note_names
+                    FROM gold.catalog_perfumes
+                    WHERE perfume_id IN ({placeholders});
+                    """,
+                    unique_ids,
+                ).fetchall()
+            finally:
+                cur.close()
+        except Exception as exc:
+            logger.debug("Could not fetch tiered notes for pyramid comparison: %s", exc)
+            return {}
+
+        out: dict[str, tuple[list[str], list[str], list[str]]] = {}
+        for row in rows:
+            pid = str(row[0])
+            out[pid] = (
+                _normalize_note_seq(row[1]),
+                _normalize_note_seq(row[2]),
+                _normalize_note_seq(row[3]),
+            )
+        return out
 
     def find_dupes(
         self,
@@ -282,10 +383,20 @@ class OrientalDupeEngine:
         else:
             top_idx = pool_idx[:k]
 
-        ref_notes = set(self._all_notes_list[row_idx])
+        ref_notes_ordered = _normalize_note_seq(self._all_notes_list[row_idx])
+        ref_notes_lower = {n.lower(): n for n in ref_notes_ordered}
         ref_accords = set(self._all_accords_list[row_idx])
         ref_price = _clean_float(self._all_prices_100ml[row_idx]) if len(self._all_prices_100ml) > row_idx else None
         ref_price_conf = str(self._all_price_confidence[row_idx]) if len(self._all_price_confidence) > row_idx else "none"
+
+        # Single indexed DuckDB batch lookup for Pyramid Mirror (ref + top-K candidates only)
+        cand_ids_to_fetch = [perfume_id] + [
+            str(self._oriental_candidates[int(idx)]["perfume_id"])
+            for idx in top_idx
+            if float(sims[int(idx)]) >= max(0.0, min_similarity)
+        ]
+        tiered_notes_map = self._fetch_tiered_notes_map(cand_ids_to_fetch)
+        ref_tiers = tiered_notes_map.get(perfume_id)
 
         dupes: list[DupeItem] = []
         for idx in top_idx:
@@ -299,13 +410,35 @@ class OrientalDupeEngine:
 
             raw_notes = cand.get("all_note_names")
             raw_accords = cand.get("accord_names")
-            cand_notes = list(raw_notes) if raw_notes is not None else []
+            cand_notes = _normalize_note_seq(raw_notes)
             cand_accords = list(raw_accords) if raw_accords is not None else []
-            shared_notes = sorted(ref_notes.intersection(set(cand_notes)))
+            cand_notes_lower = {n.lower(): n for n in cand_notes}
+
+            shared_notes = [n for k, n in ref_notes_lower.items() if k in cand_notes_lower]
+            extra_notes = [n for k, n in cand_notes_lower.items() if k not in ref_notes_lower][:6]
+            missing_notes = [n for k, n in ref_notes_lower.items() if k not in cand_notes_lower][:6]
             shared_accords = sorted(ref_accords.intersection(set(cand_accords)))
+
+            pyramid_cmp: PyramidComparison | None = None
+            cand_tiers = tiered_notes_map.get(cand_id)
+            if ref_tiers is not None and cand_tiers is not None:
+                ref_has_tiers = any(ref_tiers)
+                cand_has_tiers = any(cand_tiers)
+                if ref_has_tiers and cand_has_tiers:
+                    pyramid_cmp = PyramidComparison(
+                        has_tiered_comparison=True,
+                        top=_compute_tier_diff(ref_tiers[0], cand_tiers[0]),
+                        heart=_compute_tier_diff(ref_tiers[1], cand_tiers[1]),
+                        base=_compute_tier_diff(ref_tiers[2], cand_tiers[2]),
+                    )
 
             badge = self._community_badges.get((perfume_id, cand_id))
             curated_grade = self._curated_grades.get((perfume_id, cand_id))
+            auto_tier = _compute_auto_fidelity_tier(
+                similarity_score=min(1.0, max(0.0, score)),
+                curated_grade=curated_grade,
+                base_match_pct=pyramid_cmp.base.match_pct if pyramid_cmp else None,
+            )
 
             dupe_price = _clean_float(cand.get("price_per_100ml_eur"))
             dupe_conf = str(cand.get("price_confidence") or "none")
@@ -340,7 +473,11 @@ class OrientalDupeEngine:
                     similarity_score=round(min(1.0, max(0.0, score)), 4),
                     rerank_score=rerank_scores_by_idx.get(int(idx)),
                     shared_notes=shared_notes,
+                    extra_notes=extra_notes,
+                    missing_notes=missing_notes,
                     shared_accords=shared_accords,
+                    auto_fidelity_tier=auto_tier,
+                    pyramid_comparison=pyramid_cmp,
                     rating_score=_clean_float(cand.get("rating_score")),
                     longevity_score=_clean_float(cand.get("longevity_score")),
                     sillage_score=_clean_float(cand.get("sillage_score")),
@@ -362,3 +499,12 @@ class OrientalDupeEngine:
             inference_ms=round((time.perf_counter() - t0) * 1000.0, 2),
             cached=False,
         )
+
+    def close(self) -> None:
+        """Close the persistent read-only DuckDB connection on service shutdown."""
+        if self._duckdb_con is not None:
+            try:
+                self._duckdb_con.close()
+            except Exception:  # pragma: no cover
+                pass
+            self._duckdb_con = None

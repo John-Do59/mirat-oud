@@ -33,7 +33,7 @@ async def get_oriental_dupes(
     metrics: MLServiceMetrics = Depends(get_metrics),
 ) -> DupeSearchResponse:
     cache_key = (
-        f"ml:dupes:v3:{perfume_id}:{limit}:{min_similarity:.2f}:"
+        f"ml:dupes:v4:{perfume_id}:{limit}:{min_similarity:.2f}:"
         f"{olfactory_family or 'all'}:{concentration_type or 'all'}:{max_price_eur or 'any'}"
     )
     cached = await cache.get_json(cache_key)
