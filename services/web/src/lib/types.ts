@@ -319,6 +319,38 @@ export interface SavedPerfumeRow {
   created_at: string;
 }
 
+export interface TrendingPerfumeItem extends PerfumeSummary {
+  weekly_views: number;
+  rank: number;
+}
+
+export interface TrendingPerfumesResponse {
+  period: string;
+  source: "live_redis" | "live_memory" | "featured_fallback";
+  items: TrendingPerfumeItem[];
+}
+
+export type FeedbackType = "dupe" | "layering";
+
+export type FeedbackReasonTag =
+  | "exact_match"
+  | "better_longevity"
+  | "sweeter_twist"
+  | "different_opening"
+  | "too_different"
+  | "great_synergy"
+  | "too_heavy";
+
+export interface UserFeedbackVote {
+  vote: 1 | -1;
+  reason_tag: FeedbackReasonTag | null;
+}
+
+export interface FeedbackAggregateCount {
+  up_votes: number;
+  down_votes: number;
+}
+
 export interface SavedDupeRow {
   id: number;
   user_id: string;

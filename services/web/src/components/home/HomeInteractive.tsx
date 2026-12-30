@@ -21,6 +21,7 @@ import type {
   OlfactoryFamily,
   OrientalHouseSummary,
   PerfumeSummary,
+  TrendingPerfumesResponse,
 } from "@/lib/types";
 import { slugifyBrand } from "@/lib/seo";
 import { searchPerfumes } from "@/lib/api";
@@ -34,6 +35,7 @@ import { CinematicFragranceShowcase } from "@/components/home/CinematicFragrance
 import { SaasPillarsSection } from "@/components/home/SaasPillarsSection";
 import { OlfactoryStylesSection } from "@/components/home/OlfactoryStylesSection";
 import { EditorialCampaignSection } from "@/components/home/EditorialCampaignSection";
+import { TrendingPerfumesStrip } from "@/components/home/TrendingPerfumesStrip";
 import { Reveal } from "@/components/motion/Reveal";
 import { TextReveal } from "@/components/motion/TextReveal";
 
@@ -41,6 +43,7 @@ interface HomeInteractiveProps {
   featuredOriental: PerfumeSummary[];
   familyStats: FamilyDistributionItem[];
   orientalHouses: OrientalHouseSummary[];
+  trendingData?: TrendingPerfumesResponse | null;
 }
 
 const ICONIC_SHORTCUTS = [
@@ -62,6 +65,7 @@ export function HomeInteractive({
   featuredOriental,
   familyStats,
   orientalHouses,
+  trendingData = null,
 }: HomeInteractiveProps) {
   const locale = useLocale() as AppLocale;
   const isEn = locale === "en";
@@ -494,8 +498,10 @@ export function HomeInteractive({
       {/* 5B. EDITORIAL CAMPAIGN — POUR ELLE, MIXTE & POUR LUI */}
       <EditorialCampaignSection locale={locale} />
 
-      {/* 6. LIVE CATALOG PREVIEW — FEATURED ORIENTAL GEMS + TOP HOUSES */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+      {/* 6. LIVE CATALOG PREVIEW — WEEKLY TRENDING + FEATURED ORIENTAL GEMS + TOP HOUSES */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-14">
+        <TrendingPerfumesStrip trendingData={trendingData} locale={locale} />
+
         <div>
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>

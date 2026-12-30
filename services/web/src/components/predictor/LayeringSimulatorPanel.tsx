@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { useLocale } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
+import type { AppLocale } from "@/i18n/routing";
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -17,9 +19,12 @@ import {
   X,
 } from "lucide-react";
 import type {
+  FeedbackAggregateCount,
+  FeedbackReasonTag,
   LayeringPartnerItem,
   LayeringSimulateResponse,
   PerfumeSummary,
+  UserFeedbackVote,
 } from "@/lib/types";
 import {
   getPerfumeDetail,
@@ -29,11 +34,18 @@ import {
 } from "@/lib/api";
 import { CONCENTRATION_LABELS, getOlfactoryTheme } from "@/lib/olfactory";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  applyOptimisticVoteDelta,
+  fetchFeedbackAggregatesForReference,
+  fetchUserFeedbackForReference,
+  persistRecommendationVote,
+} from "@/lib/feedback";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { BottleSilhouette } from "@/components/glass/BottleSilhouette";
 import { DupeMatchRing } from "@/components/glass/DupeMatchRing";
 import { PerfumeSuggestionsDropdown } from "@/components/glass/PerfumeSuggestionsDropdown";
 import { ShapExplainabilityPanel } from "@/components/glass/ShapExplainabilityPanel";
+import { RecommendationFeedbackPills } from "@/components/perfume/RecommendationFeedbackPills";
 
 interface LayeringSimulatorPanelProps {
   initialBaseId?: string | null;
@@ -240,6 +252,8 @@ export function LayeringSimulatorPanel({
   initialBaseId,
   initialTopId,
 }: LayeringSimulatorPanelProps) {
+  const locale = useLocale() as AppLocale;
+  const router = useRouter();
   const autoSimulatedPairRef = useRef<string | null>(null);
   const [basePerfume, setBasePerfume] = useState<PerfumeSummary | null>(null);
   const [topPerfume, setTopPerfume] = useState<PerfumeSummary | null>(null);
@@ -255,6 +269,9 @@ export function LayeringSimulatorPanel({
   const [savingLayering, setSavingLayering] = useState(false);
   const [savedLayeringHash, setSavedLayeringHash] = useState<string | null>(null);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const [layeringVote, setLayeringVote] = useState<UserFeedbackVote | null>(null);
+  const [layeringAggregate, setLayeringAggregate] = useState<FeedbackAggregateCount | null>(null);
+  const [votingLayering, setVotingLayering] = useState(false);
 
   const loadPerfumeSummaryById = useCallback(async (perfumeId: string): Promise<PerfumeSummary | null> => {
     const detail = await getPerfumeDetail(perfumeId);
@@ -373,6 +390,83 @@ export function LayeringSimulatorPanel({
   const isCurrentLayeringSaved = Boolean(
     currentLayeringHash && savedLayeringHash === currentLayeringHash
   );
+
+  // Load community feedback aggregate + current user's vote for active layering duo
+  useEffect(() => {
+    if (!result || !isSupabaseConfigured()) {
+      setLayeringVote(null);
+      setLayeringAggregate(null);
+      return;
+    }
+    let active = true;
+    const supabase = createClient();
+    const refId = result.base_perfume.perfume_id;
+    const targetId = result.top_perfume.perfume_id;
+
+    async function loadLayeringFeedback() {
+      const aggMap = await fetchFeedbackAggregatesForReference("layering", refId, targetId);
+      if (active) {
+        setLayeringAggregate(aggMap[targetId] ?? null);
+      }
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!active || !user) {
+        if (active) setLayeringVote(null);
+        return;
+      }
+      const ownMap = await fetchUserFeedbackForReference(user.id, "layering", refId, targetId);
+      if (active) {
+        setLayeringVote(ownMap[targetId] ?? null);
+      }
+    }
+
+    loadLayeringFeedback();
+    return () => {
+      active = false;
+    };
+  }, [result]);
+
+  async function handleVoteLayering(
+    vote: 1 | -1 | null,
+    reasonTag: FeedbackReasonTag | null = null
+  ) {
+    if (!result || !isSupabaseConfigured()) return;
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const refId = result.base_perfume.perfume_id;
+    const targetId = result.top_perfume.perfume_id;
+    if (!user) {
+      const nextUrl = `/predicteur?tab=layering&base=${encodeURIComponent(refId)}&top=${encodeURIComponent(targetId)}`;
+      router.push(`/connexion?next=${encodeURIComponent(nextUrl)}`);
+      return;
+    }
+
+    const prevVote = layeringVote;
+    const prevAgg = layeringAggregate;
+
+    setVotingLayering(true);
+    setLayeringVote(vote === null ? null : { vote, reason_tag: reasonTag });
+    setLayeringAggregate(applyOptimisticVoteDelta(prevAgg, prevVote, vote));
+
+    const ok = await persistRecommendationVote({
+      userId: user.id,
+      feedbackType: "layering",
+      referencePerfumeId: refId,
+      targetPerfumeId: targetId,
+      vote,
+      reasonTag,
+    });
+
+    if (!ok) {
+      setLayeringVote(prevVote);
+      setLayeringAggregate(prevAgg);
+    }
+    setVotingLayering(false);
+  }
 
   async function handleSaveLayering() {
     if (!result || !currentLayeringHash || !isSupabaseConfigured()) return;
@@ -773,6 +867,19 @@ export function LayeringSimulatorPanel({
                       Voir ma Garde-Robe →
                     </Link>
                   )}
+                </div>
+              )}
+
+              {isSupabaseConfigured() && (
+                <div className="border-t border-white/10 pt-3">
+                  <RecommendationFeedbackPills
+                    feedbackType="layering"
+                    locale={locale}
+                    userVote={layeringVote}
+                    aggregate={layeringAggregate}
+                    busy={votingLayering}
+                    onVote={handleVoteLayering}
+                  />
                 </div>
               )}
 

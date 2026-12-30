@@ -6,6 +6,9 @@ test.describe("Mir'at Oud — Critical User Journeys (E2E)", () => {
     await expect(page).toHaveTitle(/Mir'at Oud/i);
     await expect(page.getByRole("navigation").first()).toBeVisible();
 
+    // Verify weekly anonymous trending strip renders cleanly on landing page
+    await expect(page.getByText(/Les Plus Recherchés Cette Semaine|Most Searched This Week/i).first()).toBeVisible();
+
     // Verify no horizontal overflow on both desktop & mobile viewports
     const hasOverflow = await page.evaluate(() => {
       return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
@@ -62,6 +65,7 @@ test.describe("Mir'at Oud — Critical User Journeys (E2E)", () => {
     );
     expect(jsonLdTypes).toContain("Product");
     expect(jsonLdTypes).toContain("BreadcrumbList");
+    expect(jsonLdTypes).toContain("FAQPage");
   });
 
   test("Thematic SEO hub pages (/maisons/[slug] and /familles/[slug]) render editorial content, FAQPage and BreadcrumbList JSON-LD", async ({

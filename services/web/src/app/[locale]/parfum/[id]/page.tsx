@@ -20,6 +20,7 @@ import {
   OG_IMAGE_WIDTH,
   SITE_URL,
   buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
   buildHreflangAlternates,
   buildLocalizedUrl,
   getFamilyOgImage,
@@ -273,18 +274,7 @@ export default async function PerfumeDetailPage({ params }: PerfumePageProps) {
     },
   ];
 
-  const faqJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqItems.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.answer,
-      },
-    })),
-  };
+  const faqJsonLd = buildFaqJsonLd(faqItems);
 
   return (
     <>

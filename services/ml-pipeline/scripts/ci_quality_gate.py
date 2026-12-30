@@ -152,6 +152,7 @@ def check_supabase_migrations_and_rgpd(res: GateResult) -> None:
         "002_enrichment_prices.sql",
         "003_rgpd_compliance.sql",
         "004_saved_predictions.sql",
+        "005_recommendation_feedback.sql",
     )
     missing = [f for f in expected if not (MIGRATIONS_DIR / f).exists()]
     res.check("supabase_migrations_present", len(missing) == 0, f"Migrations present: {list(expected)}")

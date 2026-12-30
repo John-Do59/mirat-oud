@@ -37,7 +37,8 @@ SELECT
     u.last_sign_in_at,
     (SELECT COUNT(*) FROM public.saved_perfumes sp WHERE sp.user_id = u.id) AS saved_perfumes_count,
     (SELECT COUNT(*) FROM public.saved_dupes sd WHERE sd.user_id = u.id) AS saved_dupes_count,
-    (SELECT COUNT(*) FROM public.saved_predictions spr WHERE spr.user_id = u.id) AS saved_predictions_count
+    (SELECT COUNT(*) FROM public.saved_predictions spr WHERE spr.user_id = u.id) AS saved_predictions_count,
+    (SELECT COUNT(*) FROM public.recommendation_feedback rf WHERE rf.user_id = u.id) AS recommendation_feedback_count
 FROM auth.users u
 WHERE COALESCE(u.last_sign_in_at, u.created_at) < NOW() - INTERVAL '36 months'
 ORDER BY u.last_sign_in_at ASC NULLS FIRST;
