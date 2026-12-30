@@ -178,6 +178,17 @@ class PerfumeSummary(BaseModel):
     pricing: PriceEstimate | None = None
 
 
+class TrendingPerfumeItem(PerfumeSummary):
+    weekly_views: int = Field(default=0, ge=0)
+    rank: int = Field(..., ge=1)
+
+
+class TrendingPerfumesResponse(BaseModel):
+    period: str
+    source: Literal["live_redis", "live_memory", "featured_fallback"]
+    items: list[TrendingPerfumeItem] = Field(default_factory=list)
+
+
 class PerfumeDetail(BaseModel):
     perfume_id: str
     slug: str

@@ -552,6 +552,34 @@ class DuckDBCatalogRepository:
             items=[self._row_to_summary(r) for r in rows],
         )
 
+    def get_perfumes_by_ids(self, perfume_ids: list[str]) -> list[PerfumeSummary]:
+        """Batch-fetch PerfumeSummary items preserving the exact caller ID ordering."""
+        cleaned = [str(pid).strip() for pid in perfume_ids if str(pid).strip()]
+        if not cleaned:
+            return []
+        placeholders = ", ".join("?" for _ in cleaned)
+        cur = self._cursor()
+        try:
+            rows = cur.execute(
+                f"""
+                SELECT
+                    perfume_id, slug, name, brand, year, gender, concentration_type,
+                    is_oriental_house, olfactory_family, accord_names,
+                    rating_score, rating_votes, longevity_score, sillage_score,
+                    dominant_season, popularity_magnitude,
+                    estimated_price_eur, price_per_100ml_eur, price_min_eur,
+                    price_max_eur, price_sample_count, price_confidence
+                FROM gold.catalog_perfumes
+                WHERE perfume_id IN ({placeholders});
+                """,
+                cleaned,
+            ).fetchall()
+        finally:
+            cur.close()
+
+        by_id = {str(r[0]): self._row_to_summary(r) for r in rows}
+        return [by_id[pid] for pid in cleaned if pid in by_id]
+
     def get_perfume_summary(self, perfume_id: str) -> PerfumeSummary | None:
         cur = self._cursor()
         try:

@@ -27,7 +27,10 @@ import type {
   ConcentrationType,
   DupeItem,
   DupeSearchResponse,
+  FeedbackAggregateCount,
+  FeedbackReasonTag,
   PerfumeDetail,
+  UserFeedbackVote,
 } from "@/lib/types";
 import {
   CONCENTRATION_LABELS,
@@ -41,6 +44,7 @@ import { BottleSilhouette } from "@/components/glass/BottleSilhouette";
 import { DupeMatchRing } from "@/components/glass/DupeMatchRing";
 import { AutoFidelityBadge, DupePyramidMirror } from "@/components/perfume/DupePyramidMirror";
 import { DupeHouseArbitrageTable } from "@/components/perfume/DupeHouseArbitrageTable";
+import { RecommendationFeedbackPills } from "@/components/perfume/RecommendationFeedbackPills";
 
 const DUPE_CONCENTRATION_PILLS_FR: { value: ConcentrationType | "all"; label: string }[] = [
   { value: "all", label: "Toutes" },
@@ -87,9 +91,17 @@ interface PerfumeDupesSectionProps {
   dupeError: string | null;
   savedDupeIds: Set<string>;
   savingDupeId: string | null;
+  userFeedbackMap?: Record<string, UserFeedbackVote>;
+  feedbackAggregatesMap?: Record<string, FeedbackAggregateCount>;
+  votingDupeId?: string | null;
   locale: AppLocale;
   onFilterConc: (conc: ConcentrationType | "all") => void;
   onToggleSaveDupe: (dupe: DupeItem) => void;
+  onVoteDupe?: (
+    targetPerfumeId: string,
+    vote: 1 | -1 | null,
+    reasonTag?: FeedbackReasonTag | null
+  ) => void;
 }
 
 type DupeSortKey = "ai" | "longevity" | "rating";
@@ -102,9 +114,13 @@ export function PerfumeDupesSection({
   dupeError,
   savedDupeIds,
   savingDupeId,
+  userFeedbackMap = {},
+  feedbackAggregatesMap = {},
+  votingDupeId = null,
   locale,
   onFilterConc,
   onToggleSaveDupe,
+  onVoteDupe,
 }: PerfumeDupesSectionProps) {
   const isEn = locale === "en";
   const numLocale = isEn ? "en-US" : "fr-FR";
@@ -590,6 +606,21 @@ export function PerfumeDupesSection({
                                 : "Sauvegarder ce duel"}
                           </button>
                         </div>
+
+                        {onVoteDupe && (
+                          <div className="border-t border-white/10 pt-3">
+                            <RecommendationFeedbackPills
+                              feedbackType="dupe"
+                              locale={locale}
+                              userVote={userFeedbackMap[champion.perfume_id] ?? null}
+                              aggregate={feedbackAggregatesMap[champion.perfume_id] ?? null}
+                              busy={votingDupeId === champion.perfume_id}
+                              onVote={(vote, reasonTag) =>
+                                onVoteDupe(champion.perfume_id, vote, reasonTag)
+                              }
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -794,6 +825,23 @@ export function PerfumeDupesSection({
                                 />
                               </div>
                             </details>
+                          )}
+
+                          {/* Community Feedback Pills */}
+                          {onVoteDupe && (
+                            <div className="border-t border-white/8 pt-2.5">
+                              <RecommendationFeedbackPills
+                                feedbackType="dupe"
+                                locale={locale}
+                                compact
+                                userVote={userFeedbackMap[dupe.perfume_id] ?? null}
+                                aggregate={feedbackAggregatesMap[dupe.perfume_id] ?? null}
+                                busy={votingDupeId === dupe.perfume_id}
+                                onVote={(vote, reasonTag) =>
+                                  onVoteDupe(dupe.perfume_id, vote, reasonTag)
+                                }
+                              />
+                            </div>
                           )}
 
                           {/* Actions */}

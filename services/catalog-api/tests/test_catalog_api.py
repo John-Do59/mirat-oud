@@ -358,3 +358,24 @@ def test_brick4_pubchem_molecules_and_scento_houses_endpoints(client: TestClient
     assert isinstance(detail.get("note_molecules"), list)
     assert len(detail["note_molecules"]) >= 3
     assert detail["note_molecules"][0]["pubchem_cid"] > 0
+
+
+def test_trending_perfumes_endpoint_tracks_views_and_falls_back_cleanly(client: TestClient) -> None:
+    """Verify GET /api/v1/perfumes/trending increments anonymously and fills remaining slots cleanly."""
+    # Trigger anonymous views on two distinct perfumes
+    assert client.get("/api/v1/perfumes/53641").status_code == 200  # Initio Oud for Greatness
+    assert client.get("/api/v1/perfumes/53641").status_code == 200
+    assert client.get("/api/v1/perfumes/75805").status_code == 200  # Lattafa Khamrah
+
+    resp = client.get("/api/v1/perfumes/trending", params={"limit": 4})
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert "-W" in payload["period"]
+    assert payload["source"] in ("live_redis", "live_memory", "featured_fallback")
+    items = payload["items"]
+    assert len(items) == 4
+    assert [i["rank"] for i in items] == [1, 2, 3, 4]
+    returned_ids = [i["perfume_id"] for i in items]
+    assert "53641" in returned_ids
+    assert "75805" in returned_ids
+    assert items[0]["weekly_views"] >= 1

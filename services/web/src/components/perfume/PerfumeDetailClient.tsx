@@ -21,9 +21,12 @@ import type {
   ConcentrationType,
   DupeItem,
   DupeSearchResponse,
+  FeedbackAggregateCount,
+  FeedbackReasonTag,
   LayeringSuggestionsResponse,
   PerformancePredictResponse,
   PerfumeDetail,
+  UserFeedbackVote,
 } from "@/lib/types";
 import {
   CONCENTRATION_LABELS,
@@ -39,7 +42,7 @@ import {
 } from "@/lib/editorial";
 import { getFamilySlug, slugifyBrand } from "@/lib/seo";
 import { getOrientalDupes } from "@/lib/api";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { AmbientOrbs } from "@/components/glass/AmbientOrbs";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { PerfumeFloatingStage } from "@/components/perfume/PerfumeFloatingStage";
@@ -112,18 +115,48 @@ export function PerfumeDetailClient({
   const [savedDupeIds, setSavedDupeIds] = useState<Set<string>>(new Set());
   const [savingDupeId, setSavingDupeId] = useState<string | null>(null);
 
+  // Community micro-feedback state (Data Flywheel)
+  const [userFeedbackMap, setUserFeedbackMap] = useState<Record<string, UserFeedbackVote>>({});
+  const [feedbackAggregatesMap, setFeedbackAggregatesMap] = useState<
+    Record<string, FeedbackAggregateCount>
+  >({});
+  const [votingDupeId, setVotingDupeId] = useState<string | null>(null);
+
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     let active = true;
     const supabase = createClient();
 
     async function loadUserState() {
+      // 1. Load public anonymous feedback aggregates (works for all visitors, zero PII)
+      try {
+        const aggRes = await supabase
+          .from("recommendation_feedback_aggregates")
+          .select("target_perfume_id, up_votes, down_votes")
+          .eq("feedback_type", "dupe")
+          .eq("reference_perfume_id", perfume.perfume_id);
+        if (active && !aggRes.error && aggRes.data) {
+          const nextAgg: Record<string, FeedbackAggregateCount> = {};
+          for (const row of aggRes.data) {
+            nextAgg[String(row.target_perfume_id)] = {
+              up_votes: Number(row.up_votes ?? 0),
+              down_votes: Number(row.down_votes ?? 0),
+            };
+          }
+          setFeedbackAggregatesMap(nextAgg);
+        }
+      } catch {
+        // Non-blocking: degrades cleanly before migration 005 is applied
+      }
+
+      // 2. Load authenticated user's wardrobe, saved dupes & own votes
       const {
         data: { user },
       } = await supabase.auth.getUser();
       if (!active || !user) return;
       setUserId(user.id);
 
-      const [perfumeRes, dupesRes] = await Promise.all([
+      const [perfumeRes, dupesRes, feedbackRes] = await Promise.all([
         supabase
           .from("saved_perfumes")
           .select("collection_status")
@@ -135,6 +168,12 @@ export function PerfumeDetailClient({
           .select("dupe_perfume_id")
           .eq("user_id", user.id)
           .eq("reference_perfume_id", perfume.perfume_id),
+        supabase
+          .from("recommendation_feedback")
+          .select("target_perfume_id, vote, reason_tag")
+          .eq("user_id", user.id)
+          .eq("feedback_type", "dupe")
+          .eq("reference_perfume_id", perfume.perfume_id),
       ]);
 
       if (!active) return;
@@ -145,6 +184,18 @@ export function PerfumeDetailClient({
       }
       if (dupesRes.data) {
         setSavedDupeIds(new Set(dupesRes.data.map((r) => r.dupe_perfume_id)));
+      }
+      if (!feedbackRes.error && feedbackRes.data) {
+        const nextVotes: Record<string, UserFeedbackVote> = {};
+        for (const row of feedbackRes.data) {
+          if (row.vote === 1 || row.vote === -1) {
+            nextVotes[String(row.target_perfume_id)] = {
+              vote: row.vote,
+              reason_tag: (row.reason_tag as FeedbackReasonTag | null) ?? null,
+            };
+          }
+        }
+        setUserFeedbackMap(nextVotes);
       }
     }
 
@@ -271,6 +322,83 @@ export function PerfumeDetailClient({
       }
     }
     setSavingDupeId(null);
+  }
+
+  async function handleVoteDupe(
+    targetPerfumeId: string,
+    vote: 1 | -1 | null,
+    reasonTag: FeedbackReasonTag | null = null
+  ) {
+    if (!userId) {
+      router.push(`/connexion?next=${encodeURIComponent(`/parfum/${perfume.perfume_id}#dupes-orientaux`)}`);
+      return;
+    }
+    if (!isSupabaseConfigured()) return;
+
+    const prevVote = userFeedbackMap[targetPerfumeId] ?? null;
+    const prevAgg = feedbackAggregatesMap[targetPerfumeId] ?? { up_votes: 0, down_votes: 0 };
+
+    // Optimistic update on user vote + anonymous aggregate counters
+    const upDelta = (vote === 1 ? 1 : 0) - (prevVote?.vote === 1 ? 1 : 0);
+    const downDelta = (vote === -1 ? 1 : 0) - (prevVote?.vote === -1 ? 1 : 0);
+
+    setVotingDupeId(targetPerfumeId);
+    setUserFeedbackMap((prev) => {
+      const next = { ...prev };
+      if (vote === null) {
+        delete next[targetPerfumeId];
+      } else {
+        next[targetPerfumeId] = { vote, reason_tag: reasonTag };
+      }
+      return next;
+    });
+    setFeedbackAggregatesMap((prev) => ({
+      ...prev,
+      [targetPerfumeId]: {
+        up_votes: Math.max(0, prevAgg.up_votes + upDelta),
+        down_votes: Math.max(0, prevAgg.down_votes + downDelta),
+      },
+    }));
+
+    const supabase = createClient();
+    const { error } =
+      vote === null
+        ? await supabase
+            .from("recommendation_feedback")
+            .delete()
+            .eq("user_id", userId)
+            .eq("feedback_type", "dupe")
+            .eq("reference_perfume_id", perfume.perfume_id)
+            .eq("target_perfume_id", targetPerfumeId)
+        : await supabase.from("recommendation_feedback").upsert(
+            {
+              user_id: userId,
+              feedback_type: "dupe",
+              reference_perfume_id: perfume.perfume_id,
+              target_perfume_id: targetPerfumeId,
+              vote,
+              reason_tag: reasonTag,
+            },
+            { onConflict: "user_id,feedback_type,reference_perfume_id,target_perfume_id" }
+          );
+
+    if (error) {
+      // Revert optimistic state if persistence failed
+      setUserFeedbackMap((prev) => {
+        const next = { ...prev };
+        if (prevVote) {
+          next[targetPerfumeId] = prevVote;
+        } else {
+          delete next[targetPerfumeId];
+        }
+        return next;
+      });
+      setFeedbackAggregatesMap((prev) => ({
+        ...prev,
+        [targetPerfumeId]: prevAgg,
+      }));
+    }
+    setVotingDupeId(null);
   }
 
   return (
@@ -554,9 +682,13 @@ export function PerfumeDetailClient({
           dupeError={dupeError}
           savedDupeIds={savedDupeIds}
           savingDupeId={savingDupeId}
+          userFeedbackMap={userFeedbackMap}
+          feedbackAggregatesMap={feedbackAggregatesMap}
+          votingDupeId={votingDupeId}
           locale={locale}
           onFilterConc={handleFilterDupeConc}
           onToggleSaveDupe={handleToggleSaveDupe}
+          onVoteDupe={handleVoteDupe}
         />
 
         {/* SUBLIMER EN LAYERING — TOP 3 PARTENAIRES ORIENTAUX */}

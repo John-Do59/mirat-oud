@@ -20,6 +20,8 @@ from app.schemas import (
     PerfumeDetail,
     PerfumeDupesResponse,
     PerfumeSummary,
+    TrendingPerfumeItem,
+    TrendingPerfumesResponse,
 )
 from app.services.cache import RedisCache
 from app.services.catalog_repo import DuckDBCatalogRepository
@@ -137,6 +139,63 @@ async def get_featured_perfumes(
 
 
 @router.get(
+    "/trending",
+    response_model=TrendingPerfumesResponse,
+    summary="Anonymous weekly most-searched & compared perfumes (RGPD zero-PII)",
+)
+async def get_trending_perfumes(
+    limit: int = Query(default=8, ge=1, le=20),
+    oriental_only: bool = Query(default=False),
+    repo: DuckDBCatalogRepository = Depends(get_catalog_repo),
+    cache: RedisCache = Depends(get_cache),
+    metrics: CatalogMetrics = Depends(get_metrics),
+) -> TrendingPerfumesResponse:
+    metrics.record_trending_event("trending_fetch")
+    ranked_pairs, period, source = await cache.get_trending_ids(limit=limit * 2)
+
+    score_map = {pid: score for pid, score in ranked_pairs}
+    live_summaries: list[PerfumeSummary] = []
+    if ranked_pairs:
+        fetched = await asyncio.to_thread(
+            repo.get_perfumes_by_ids, [pid for pid, _ in ranked_pairs]
+        )
+        live_summaries = [
+            item for item in fetched if (not oriental_only or item.is_oriental_house)
+        ][:limit]
+
+    seen_ids = {item.perfume_id for item in live_summaries}
+    combined: list[tuple[PerfumeSummary, int]] = [
+        (item, score_map.get(item.perfume_id, 0)) for item in live_summaries
+    ]
+
+    if len(combined) < limit:
+        fallback_res = await asyncio.to_thread(
+            repo.search_perfumes,
+            is_oriental_house=True if oriental_only else None,
+            sort_by="popularity",
+            limit=limit + len(seen_ids),
+            offset=0,
+        )
+        for item in fallback_res.items:
+            if item.perfume_id not in seen_ids:
+                combined.append((item, 0))
+                seen_ids.add(item.perfume_id)
+                if len(combined) >= limit:
+                    break
+
+    effective_source = source if live_summaries else "featured_fallback"
+    items = [
+        TrendingPerfumeItem(
+            **summary.model_dump(),
+            weekly_views=views,
+            rank=idx + 1,
+        )
+        for idx, (summary, views) in enumerate(combined[:limit])
+    ]
+    return TrendingPerfumesResponse(period=period, source=effective_source, items=items)
+
+
+@router.get(
     "/families",
     response_model=list[FamilyDistributionItem],
     summary="Catalog distribution and average performance across the 5 olfactory families",
@@ -170,6 +229,8 @@ async def get_perfume_detail(
     cached = await cache.get_json(key)
     if cached is not None:
         metrics.record_cache("detail", hit=True)
+        await cache.increment_trending(perfume_id, weight=1.0)
+        metrics.record_trending_event("detail_view")
         return PerfumeDetail.model_validate(cached)
     metrics.record_cache("detail", hit=False)
 
@@ -180,6 +241,8 @@ async def get_perfume_detail(
             detail=f"Perfume '{perfume_id}' not found.",
         )
     await cache.set_json(key, detail.model_dump(mode="json"), ttl=600)
+    await cache.increment_trending(perfume_id, weight=1.0)
+    metrics.record_trending_event("detail_view")
     return detail
 
 
@@ -214,6 +277,8 @@ async def get_perfume_dupes(
     cached = await cache.get_json(key)
     if cached is not None:
         metrics.record_cache("perfume_dupes", hit=True)
+        await cache.increment_trending(perfume_id, weight=2.0)
+        metrics.record_trending_event("dupe_lookup")
         cached["cached"] = True
         return PerfumeDupesResponse.model_validate(cached)
     metrics.record_cache("perfume_dupes", hit=False)
@@ -245,4 +310,6 @@ async def get_perfume_dupes(
         cached=False,
     )
     await cache.set_json(key, response.model_dump(mode="json"), ttl=600)
+    await cache.increment_trending(perfume_id, weight=2.0)
+    metrics.record_trending_event("dupe_lookup")
     return response
