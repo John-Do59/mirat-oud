@@ -21,6 +21,7 @@ import type {
   ConcentrationType,
   DupeItem,
   DupeSearchResponse,
+  LayeringSuggestionsResponse,
   PerformancePredictResponse,
   PerfumeDetail,
 } from "@/lib/types";
@@ -45,12 +46,14 @@ import { PerfumeFloatingStage } from "@/components/perfume/PerfumeFloatingStage"
 import { PerfumeStorySection } from "@/components/perfume/PerfumeStorySection";
 import { PerfumePyramidSection } from "@/components/perfume/PerfumePyramidSection";
 import { PerfumeDupesSection } from "@/components/perfume/PerfumeDupesSection";
+import { PerfumeLayeringSection } from "@/components/perfume/PerfumeLayeringSection";
 import { ShapExplainabilityPanel } from "@/components/glass/ShapExplainabilityPanel";
 
 interface PerfumeDetailClientProps {
   perfume: PerfumeDetail;
   initialDupes: DupeSearchResponse | null;
   prediction: PerformancePredictResponse | null;
+  layeringSuggestions?: LayeringSuggestionsResponse | null;
 }
 
 type CollectionStatus = "favorite" | "owned" | "wishlist" | "tested";
@@ -66,6 +69,7 @@ export function PerfumeDetailClient({
   perfume,
   initialDupes,
   prediction,
+  layeringSuggestions = null,
 }: PerfumeDetailClientProps) {
   const locale = useLocale() as AppLocale;
   const isEn = locale === "en";
@@ -553,6 +557,13 @@ export function PerfumeDetailClient({
           locale={locale}
           onFilterConc={handleFilterDupeConc}
           onToggleSaveDupe={handleToggleSaveDupe}
+        />
+
+        {/* SUBLIMER EN LAYERING — TOP 3 PARTENAIRES ORIENTAUX */}
+        <PerfumeLayeringSection
+          perfume={perfume}
+          layeringSuggestions={layeringSuggestions}
+          locale={locale}
         />
 
         {/* CATBOOST v2 + TREESHAP EXPLAINABILITY */}

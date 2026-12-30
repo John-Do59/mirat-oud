@@ -152,11 +152,13 @@ const QUICK_NOTES_BY_TIER: Record<"top" | "middle" | "base", string[]> = {
 interface PredictorClientProps {
   initialTab?: "formula" | "layering";
   initialBaseId?: string | null;
+  initialTopId?: string | null;
 }
 
 export function PredictorClient({
   initialTab = "formula",
   initialBaseId = null,
+  initialTopId = null,
 }: PredictorClientProps) {
   const router = useRouter();
   const [studioMode, setStudioMode] = useState<"formula" | "layering">(initialTab);
@@ -579,7 +581,7 @@ export function PredictorClient({
         </div>
 
         {studioMode === "layering" ? (
-          <LayeringSimulatorPanel initialBaseId={initialBaseId} />
+          <LayeringSimulatorPanel initialBaseId={initialBaseId} initialTopId={initialTopId} />
         ) : (
         <>
 

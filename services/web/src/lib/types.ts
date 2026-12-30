@@ -24,6 +24,21 @@ export interface AccordItem {
 
 export type PriceConfidence = "high" | "medium" | "none";
 export type CuratedMatchGrade = "exact_clone" | "close_twist" | "inspired_by";
+export type AutoFidelityTier = "very_close" | "close_interpretation" | "creative_twist";
+
+export interface PyramidTierDiff {
+  match_pct: number | null;
+  shared: string[];
+  extra: string[];
+  missing: string[];
+}
+
+export interface PyramidComparison {
+  has_tiered_comparison: boolean;
+  top: PyramidTierDiff;
+  heart: PyramidTierDiff;
+  base: PyramidTierDiff;
+}
 
 export interface PriceEstimate {
   estimated_price_eur: number | null;
@@ -179,7 +194,11 @@ export interface DupeItem {
   olfactory_family: OlfactoryFamily;
   similarity_score: number;
   shared_notes: string[];
+  extra_notes?: string[];
+  missing_notes?: string[];
   shared_accords: string[];
+  auto_fidelity_tier?: AutoFidelityTier | null;
+  pyramid_comparison?: PyramidComparison | null;
   rating_score: number | null;
   longevity_score: number | null;
   sillage_score: number | null;

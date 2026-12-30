@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import {
   AlertTriangle,
@@ -37,6 +37,7 @@ import { ShapExplainabilityPanel } from "@/components/glass/ShapExplainabilityPa
 
 interface LayeringSimulatorPanelProps {
   initialBaseId?: string | null;
+  initialTopId?: string | null;
 }
 
 const VERDICT_BADGE_STYLES: Record<string, string> = {
@@ -235,7 +236,11 @@ function PerfumeLayerPicker({
   );
 }
 
-export function LayeringSimulatorPanel({ initialBaseId }: LayeringSimulatorPanelProps) {
+export function LayeringSimulatorPanel({
+  initialBaseId,
+  initialTopId,
+}: LayeringSimulatorPanelProps) {
+  const autoSimulatedPairRef = useRef<string | null>(null);
   const [basePerfume, setBasePerfume] = useState<PerfumeSummary | null>(null);
   const [topPerfume, setTopPerfume] = useState<PerfumeSummary | null>(null);
   const [baseRatio, setBaseRatio] = useState<number>(60); // 60% Base / 40% Top
@@ -275,17 +280,32 @@ export function LayeringSimulatorPanel({ initialBaseId }: LayeringSimulatorPanel
     };
   }, []);
 
-  // Preload Base perfume when opened from /parfum/[id] -> "Tester en Layering"
+  // Preload Base & optional Top perfume when opened from /parfum/[id] -> "Tester en Layering" or "Simuler ce duo"
   useEffect(() => {
-    if (!initialBaseId) return;
+    if (!initialBaseId && !initialTopId) return;
     let active = true;
-    loadPerfumeSummaryById(initialBaseId).then((summary) => {
-      if (active && summary) setBasePerfume(summary);
+    const pairKey = `${initialBaseId ?? ""}:${initialTopId ?? ""}`;
+    Promise.all([
+      initialBaseId ? loadPerfumeSummaryById(initialBaseId) : Promise.resolve(null),
+      initialTopId ? loadPerfumeSummaryById(initialTopId) : Promise.resolve(null),
+    ]).then(([baseSummary, topSummary]) => {
+      if (!active) return;
+      if (baseSummary) setBasePerfume(baseSummary);
+      if (topSummary) setTopPerfume(topSummary);
+      if (
+        baseSummary &&
+        topSummary &&
+        autoSimulatedPairRef.current !== pairKey
+      ) {
+        autoSimulatedPairRef.current = pairKey;
+        void runSimulation(baseSummary.perfume_id, topSummary.perfume_id, 60);
+      }
     });
     return () => {
       active = false;
     };
-  }, [initialBaseId, loadPerfumeSummaryById]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialBaseId, initialTopId, loadPerfumeSummaryById]);
 
   // Fetch AI Oriental layering partner suggestions whenever Base perfume changes
   const fetchPartnerSuggestions = useCallback(

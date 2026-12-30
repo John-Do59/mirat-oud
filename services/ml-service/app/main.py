@@ -82,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await cache.close()
             layering_engine.close()
             predictor.close()
+            dupe_engine.close()
             logger.info("ML Inference Service shutdown complete.")
 
     app = FastAPI(
