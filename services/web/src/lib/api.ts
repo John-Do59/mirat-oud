@@ -99,10 +99,14 @@ export async function getTrendingPerfumes(
     const qs = new URLSearchParams();
     qs.set("limit", String(options.limit ?? 4));
     if (options.oriental_only) qs.set("oriental_only", "true");
-    return await fetchJson<TrendingPerfumesResponse>(
+    const data = await fetchJson<TrendingPerfumesResponse>(
       `${getCatalogBaseUrl()}/api/v1/perfumes/trending?${qs.toString()}`,
       { cache: "no-store" }
     );
+    if (!data || !Array.isArray(data.items)) {
+      return null;
+    }
+    return data;
   } catch {
     return null;
   }

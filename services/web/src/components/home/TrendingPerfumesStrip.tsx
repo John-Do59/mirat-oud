@@ -19,10 +19,12 @@ export function TrendingPerfumesStrip({
   locale,
 }: TrendingPerfumesStripProps) {
   const isEn = locale === "en";
-  if (!trendingData || trendingData.items.length === 0) return null;
+  if (!trendingData || !Array.isArray(trendingData.items) || trendingData.items.length === 0) {
+    return null;
+  }
 
   const isLive = trendingData.source !== "featured_fallback";
-  const weekNumber = trendingData.period.split("-W")[1] ?? "";
+  const weekNumber = (trendingData.period ?? "").split("-W")[1] ?? "";
 
   return (
     <div className="space-y-6">
