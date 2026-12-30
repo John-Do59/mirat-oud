@@ -10,28 +10,31 @@ Ce document présente l'architecture de persistance **hybride OLTP / OLAP** de *
 | Critère | **Supabase PostgreSQL (`eu-west-3`, Paris)** | **DuckDB Gold (`mirat_oud.duckdb`, `:ro`)** |
 | :--- | :--- | :--- |
 | **Rôle** | **OLTP** — Identité, Auth, préférences & garde-robe utilisateur | **OLAP** — Catalogue analytique, corpus ML, statistiques & vues |
-| **Données hébergées** | Données personnelles (`auth.users`, `profiles`, `saved_perfumes`, `saved_dupes`, `saved_predictions`) | Données publiques & analytiques (`140 237` parfums, `2 584` notes, **`85` molécules PubChem+Pyrfume**, `160` maisons Scento, `180` paires curatées) — **0 PII** |
-| **Volume & Latence** | Faible volume, écritures concurrentes ACID, RLS par ligne (`16` policies) | **`140,26 Mo`** embarqué en lecture seule, requêtes colonnes `< 15 ms` |
-| **Sécurité & RGPD** | **Row Level Security** (`auth.uid() = user_id`), JWT ES256/JWKS, `delete_my_account()` (`ON DELETE CASCADE`) | Monté en lecture seule (`:ro`), **0 donnée personnelle**, **0 image tierce** (contrôlé par `data_contracts.py`) |
-| **Stratégie de migrations** | **SQL DDL incrémentales versionnées** (`001` → `002` → `003` → `004`) | ***Atomic Rebuild-and-Swap*** depuis les Parquets Gold après validation des **24 Data Contracts** |
+| **Données hébergées** | Données personnelles (`auth.users`, `profiles`, `saved_perfumes`, `saved_dupes`, `saved_predictions`, `recommendation_feedback`) + agrégats communautaires anonymes (`recommendation_feedback_aggregates`) | Données publiques & analytiques (`140 237` parfums, `2 584` notes, **`85` molécules PubChem+Pyrfume**, `160` maisons Scento, `180` paires curatées) — **0 PII** |
+| **Volume & Latence** | Faible volume, écritures concurrentes ACID, RLS par ligne (**`6` tables • `21` policies**) | **`140,26 Mo`** embarqué en lecture seule, requêtes colonnes `< 15 ms` |
+| **Sécurité & RGPD** | **Row Level Security** (`auth.uid() = user_id`), JWT ES256/JWKS, triggers `private.*`, `delete_my_account()` (`ON DELETE CASCADE`) | Monté en lecture seule (`:ro`), **0 donnée personnelle**, **0 image tierce** (contrôlé par `data_contracts.py`) |
+| **Stratégie de migrations** | **SQL DDL incrémentales versionnées** (`001` → `002` → `003` → `004` → **`005`**) | ***Atomic Rebuild-and-Swap*** depuis les Parquets Gold après validation des **24 Data Contracts** |
 
 ---
 
-## 2. Modèle Conceptuel de Données (MCD — Formalisme Merise v1.2)
+## 2. Modèle Conceptuel de Données (MCD — Formalisme Merise v1.3)
 
-Le MCD ci-dessous modélise l'ensemble des entités métier du domaine parfumerie (**4 entités OLTP** + **6 entités OLAP**) et leurs associations cardinalisées, en matérialisant la **frontière étanche (`0 % PII`)** entre le domaine Utilisateur (**OLTP Supabase**) et le domaine Catalogue, Chimie & Intelligence Olfactive (**OLAP DuckDB**).
+Le MCD ci-dessous modélise l'ensemble des entités métier du domaine parfumerie (**6 entités OLTP** incluant le Data Flywheel communautaire `005` + **6 entités OLAP**) et leurs associations cardinalisées, en matérialisant la **frontière étanche (`0 % PII`)** entre le domaine Utilisateur (**OLTP Supabase**) et le domaine Catalogue, Chimie & Intelligence Olfactive (**OLAP DuckDB** + **Redis ZSET anonyme**).
 
-![Modèle Conceptuel de Données Merise v1.2 — Mir'at Oud](./assets/mcd_merise_mirat_oud.svg)
+![Modèle Conceptuel de Données Merise v1.3 — Mir'at Oud](./assets/mcd_merise_mirat_oud.svg)
 
 ```mermaid
 erDiagram
     UTILISATEUR ||--|| PROFIL : "possède (1,1 - 1,1)"
     UTILISATEUR ||--o{ PREDICTION_SAUVEGARDEE : "simule (0,N - 1,1)"
+    UTILISATEUR ||--o{ AVIS_RECOMMANDATION : "évalue (0,N - 1,1)"
+    AVIS_RECOMMANDATION }o--|| AGREGAT_AVIS : "alimente atomiquement (trigger)"
     PROFIL ||--o{ PARFUM_SAUVEGARDE : "enregistre (0,N - 1,1)"
     PROFIL ||--o{ DUPE_SAUVEGARDE : "compare (0,N - 1,1)"
 
     PARFUM_SAUVEGARDE }o..|| PARFUM : "référence via perfume_id"
     DUPE_SAUVEGARDE }o..|| PARFUM : "référence original & dupe"
+    AVIS_RECOMMANDATION }o..|| PARFUM : "référence ref & cible"
 
     PARFUM }o--o{ NOTE_CANONIQUE : "se compose de (0,N - 0,N)"
     NOTE_CANONIQUE }o--o| MOLECULE_AROMATIQUE : "caractérise (0,1 - 1,N)"
@@ -78,6 +81,23 @@ erDiagram
         decimal longevity_score "Tenue prédite (1..5)"
         decimal sillage_score "Sillage prédit (1..4)"
         string dominant_season "Saison dominante"
+    }
+
+    AVIS_RECOMMANDATION {
+        bigint id PK "Migration 005 (Data Flywheel)"
+        string feedback_type "dupe | layering"
+        string reference_perfume_id "Réf. parfum source (≤ 64 car.)"
+        string target_perfume_id "Réf. alternative ou partenaire"
+        smallint vote "+1 fidèle/synergie | -1 différent"
+        string reason_tag "Nuance optionnelle (CHECK croisé)"
+    }
+
+    AGREGAT_AVIS {
+        string feedback_type PK "dupe | layering (0 % PII)"
+        string reference_perfume_id PK
+        string target_perfume_id PK
+        integer up_votes "Compteur atomique ≥ 0"
+        integer down_votes "Compteur atomique ≥ 0"
     }
 
     PARFUM {
@@ -145,9 +165,9 @@ erDiagram
 
 ---
 
-## 3. Modèle Logique de Données (MLD) — Supabase PostgreSQL (OLTP)
+## 3. Modèle Logique de Données (MLD) — Supabase PostgreSQL (OLTP v1.3)
 
-Implémenté dans `supabase/migrations/001_init_schema.sql`, `002_enrichment_prices.sql`, `003_rgpd_compliance.sql` et `004_saved_predictions.sql` (déployé live sur le projet `mirat-oud` / `eu-west-3`).
+Implémenté dans `supabase/migrations/001_init_schema.sql`, `002_enrichment_prices.sql`, `003_rgpd_compliance.sql`, `004_saved_predictions.sql` et **`005_recommendation_feedback.sql`** (déployé et audité live sur le projet `mirat-oud` / `eu-west-3` — PostgreSQL 17, 0 alerte sécurité/perf sur les tables).
 
 ```mermaid
 erDiagram
@@ -155,6 +175,8 @@ erDiagram
     PUBLIC_PROFILES ||--o{ PUBLIC_SAVED_PERFUMES : "id -> user_id (ON DELETE CASCADE)"
     PUBLIC_PROFILES ||--o{ PUBLIC_SAVED_DUPES : "id -> user_id (ON DELETE CASCADE)"
     AUTH_USERS ||--o{ PUBLIC_SAVED_PREDICTIONS : "id -> user_id (ON DELETE CASCADE)"
+    AUTH_USERS ||--o{ PUBLIC_RECOMMENDATION_FEEDBACK : "id -> user_id (ON DELETE CASCADE)"
+    PUBLIC_RECOMMENDATION_FEEDBACK }o--|| PUBLIC_RECOMMENDATION_FEEDBACK_AGGREGATES : "trigger private.sync_* (0 % PII)"
 
     AUTH_USERS {
         uuid id PK
@@ -222,6 +244,27 @@ erDiagram
         text dominant_daypart
         timestamptz created_at "NOT NULL DEFAULT now()"
     }
+
+    PUBLIC_RECOMMENDATION_FEEDBACK {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY (mig 005)"
+        uuid user_id FK "NOT NULL ref auth.users(id) CASCADE"
+        text feedback_type "CHECK dupe | layering"
+        text reference_perfume_id "CHECK 1..64 & <> target"
+        text target_perfume_id "CHECK 1..64"
+        smallint vote "CHECK -1 | 1"
+        text reason_tag "CHECK croisé avec feedback_type"
+        timestamptz created_at "NOT NULL DEFAULT now()"
+        timestamptz updated_at "Trigger set_updated_at()"
+    }
+
+    PUBLIC_RECOMMENDATION_FEEDBACK_AGGREGATES {
+        text feedback_type PK "CHECK dupe | layering (mig 005)"
+        text reference_perfume_id PK
+        text target_perfume_id PK
+        integer up_votes "CHECK >= 0 (trigger private)"
+        integer down_votes "CHECK >= 0 (trigger private)"
+        timestamptz updated_at "NOT NULL DEFAULT now()"
+    }
 ```
 
 ### Contraintes, Index, Triggers & Sécurité RLS (Supabase)
@@ -229,27 +272,29 @@ erDiagram
   - `saved_perfumes_user_perfume_unique` : `UNIQUE (user_id, perfume_id)`
   - `saved_dupes_user_pair_unique` : `UNIQUE (user_id, reference_perfume_id, dupe_perfume_id)`
   - `saved_predictions_user_formula_unique` : `UNIQUE (user_id, formula_hash)`
+  - `recommendation_feedback_unique_vote` : `UNIQUE (user_id, feedback_type, reference_perfume_id, target_perfume_id)` + `CHECK (reference_perfume_id <> target_perfume_id)` + contrainte croisée `feedback_type ↔ reason_tag`.
 - **Index composites de performance** :
   - `saved_perfumes_user_id_created_at_idx` sur `(user_id, created_at DESC)`
   - `saved_dupes_user_id_created_at_idx` sur `(user_id, created_at DESC)`
   - `idx_saved_predictions_user_created` sur `(user_id, created_at DESC)`
+  - `idx_recommendation_feedback_user_ref` sur `(user_id, feedback_type, reference_perfume_id)` et `idx_recommendation_feedback_pair` sur `(feedback_type, reference_perfume_id, target_perfume_id)`.
 - **Schéma interne `private` (non exposé à PostgREST)** :
   - `private.set_updated_at()` : met à jour `updated_at` avant chaque `UPDATE`.
   - `private.handle_new_user()` : `SECURITY DEFINER SET search_path = ''`, crée la fiche `public.profiles` à l'inscription avec `consent_accepted_at` et `consent_version`.
-- **Politiques Row Level Security (16 policies sur les 4 tables)** :
-  - `REVOKE ALL` sur `anon` (aucun accès anonyme aux tables utilisateur).
-  - `GRANT SELECT, INSERT, UPDATE, DELETE TO authenticated`.
-  - Chaque politique (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) filtre strictement sur `(select auth.uid()) = id` (ou `user_id`), mettant en cache l'évaluation `auth.uid()` par le planificateur PostgreSQL.
+  - `private.apply_feedback_aggregate_delta()` & `private.sync_recommendation_feedback_aggregates()` : `SECURITY DEFINER SET search_path = ''`, `REVOKE ALL FROM public, anon, authenticated` ; maintiennent atomiquement les compteurs publics `up_votes` / `down_votes` sans aucune vue contournant la RLS ni fonction `SECURITY DEFINER` dans `public`.
+- **Politiques Row Level Security (`21` policies sur les `6` tables)** :
+  - `20` policies privées sur les `5` tables personnelles (`profiles`, `saved_perfumes`, `saved_dupes`, `saved_predictions`, `recommendation_feedback`) : `REVOKE ALL FROM anon`, `GRANT SELECT, INSERT, UPDATE, DELETE TO authenticated`, filtrage strict `(select auth.uid()) = id` / `user_id` avec `USING` + `WITH CHECK` explicites sur `UPDATE`.
+  - `1` policy publique lecture seule (`SELECT TO anon, authenticated USING (true)`) sur `recommendation_feedback_aggregates` (0 % PII, écritures révoquées).
 - **RPC RGPD Droit à l'oubli** :
-  - `public.delete_my_account()` (`SECURITY DEFINER SET search_path = ''`), `REVOKE ALL FROM public, anon`, `GRANT EXECUTE TO authenticated` : vérifie `auth.uid() IS NOT NULL` puis exécute `DELETE FROM auth.users WHERE id = v_uid` (cascade complète).
+  - `public.delete_my_account()` (`SECURITY DEFINER SET search_path = ''`), `REVOKE ALL FROM public, anon`, `GRANT EXECUTE TO authenticated` : vérifie `auth.uid() IS NOT NULL` puis exécute `DELETE FROM auth.users WHERE id = v_uid` (cascade complète sur les 5 tables personnelles + décrémentation atomique des agrégats via trigger `AFTER DELETE`).
 
 ---
 
-## 4. Modèle Logique de Données (MLD) — Vue Hybride & DuckDB Gold (OLAP v1.2)
+## 4. Modèle Logique de Données (MLD) — Vue Hybride & DuckDB Gold (OLAP v1.3)
 
-Entrepôt analytique matérialisé par `services/ml-pipeline/scripts/build_gold.py` dans `services/ml-pipeline/data/gold/mirat_oud.duckdb` (**`140,26 Mo`**, **`8` tables, `9` index, `4` vues**), monté en **lecture seule (`:ro`)** par `catalog-api` et `ml-service`.
+Entrepôt analytique matérialisé par `services/ml-pipeline/scripts/build_gold.py` dans `services/ml-pipeline/data/gold/mirat_oud.duckdb` (**`140,26 Mo`**, **`8` tables, `9` index, `4` vues**), monté en **lecture seule (`:ro`)** par `catalog-api` et `ml-service`, complété par le **cache & compteur de tendances hebdomadaires anonymes Redis 7.4** (`ZSET mirat:trending:weekly:<YYYY-WW>`, `TTL 14j`, 0 PII).
 
-![Modèle Logique de Données Hybride v1.2 — Supabase OLTP et DuckDB Gold OLAP](./assets/mld_hybride_mirat_oud.svg)
+![Modèle Logique de Données Hybride v1.3 — Supabase OLTP et DuckDB Gold OLAP](./assets/mld_hybride_mirat_oud.svg)
 
 ```mermaid
 erDiagram

@@ -10,11 +10,11 @@ Les deux microservices Python exposent un endpoint standard `/metrics` au format
 
 | Service | Endpoint interne | Métriques clés exposées |
 | :--- | :--- | :--- |
-| **`catalog-api`** (`:8001`) | `GET /metrics` | `mirat_http_requests_total`, `mirat_http_request_duration_seconds`, `mirat_http_requests_in_progress`, `mirat_cache_events_total{result="hit\|miss"}`, `mirat_service_ready{component="duckdb\|redis"}`, `mirat_catalog_perfumes_total` |
-| **`ml-service`** (`:8002`) | `GET /metrics` | Mêmes métriques HTTP/cache + `mirat_ml_inference_duration_seconds{model,stage}`, `mirat_ml_predictions_total{model,cached,status}`, `mirat_service_ready{component="similarity_v3\|reranker_v4\|performance_catboost_v3"}`, **`mirat_ml_dupe_top1_similarity_score`**, **`mirat_ml_predicted_longevity_score`**, **`mirat_ml_predicted_sillage_score`** |
+| **`catalog-api`** (`:8001`) | `GET /metrics` | `mirat_http_requests_total`, `mirat_http_request_duration_seconds`, `mirat_http_requests_in_progress`, `mirat_cache_events_total{result="hit\|miss"}`, `mirat_trending_events_total{event="recorded\|bot_skipped\|error"}`, `mirat_service_ready{component="duckdb\|redis"}`, `mirat_catalog_perfumes_total` |
+| **`ml-service`** (`:8002`) | `GET /metrics` | Mêmes métriques HTTP/cache + `mirat_ml_inference_duration_seconds{model,stage}`, `mirat_ml_predictions_total{model,cached,status}`, `mirat_service_ready{component="similarity_v3\|reranker_v4\|performance_catboost_v3\|layering_v1"}`, **`mirat_ml_dupe_top1_similarity_score`**, **`mirat_ml_predicted_longevity_score`**, **`mirat_ml_predicted_sillage_score`** |
 
 ### Sécurité & contrôle de cardinalité
-- **Réseau privé uniquement** : `/metrics` est volontairement **absent** de `infra/nginx/nginx.conf` (non exposé publiquement). Seul Prometheus scrape les services sur le bridge interne `mirat-net`.
+- **Réseau privé uniquement** : `/metrics` est volontairement **absent** des routes publiques **Traefik v3.8.3** (`docker-compose.prod.yml`). Seul Prometheus scrape les services (`catalog-api:8001`, `ml-service:8002`, `traefik:8082`) sur le bridge interne `mirat-net` (rétention `30 j` en production).
 - **Faible cardinalité** : le middleware normalise chaque label `route` via le template FastAPI (ex. `/api/v1/dupes/{perfume_id}`) pour éviter toute explosion de séries temporelles par `perfume_id`.
 - **Suivi du Prediction Drift en ligne** : les histogrammes des scores prédits (similarité Top-1, longévité, sillage) permettent de détecter une dérive des sorties modèles en temps réel dans Grafana.
 
@@ -35,8 +35,8 @@ Fichiers d'infrastructure associés :
 
 ## 2. Contrats de données Gold (`data_contracts.py`)
 
-Avant chaque déploiement ou entraînement, `services/ml-pipeline/scripts/data_contracts.py` exécute **20 assertions Pydantic** sur l'entrepôt analytique DuckDB (`gold.*`) :
-1. **Schéma** : présence des 6 tables Gold et 4 vues analytiques.
+Avant chaque déploiement ou entraînement, `services/ml-pipeline/scripts/data_contracts.py` exécute **24 assertions Pydantic** sur l'entrepôt analytique DuckDB (`gold.*`) :
+1. **Schéma** : présence des **8 tables Gold** et **4 vues analytiques**.
 2. **Conformité PI & RGPD** : vérification qu'aucune colonne d'image tierce scrappée (`image_url`, `bottle_image`, ...) ni aucune donnée personnelle (`email`, `ip_address`, ...) n'existe dans DuckDB.
 3. **Volumétrie** : seuils planchers (`catalog_perfumes >= 100k`, `ml_performance_dataset >= 50k`, `dupe_curated_ground_truth >= 150`, maisons orientales `>= 5 000`).
 4. **Unicité & intégrité référentielle** : clés primaires uniques et non-nulles ; 100 % des paires curatées résolues dans `gold.catalog_perfumes` avec `dupe_is_oriental = TRUE`.

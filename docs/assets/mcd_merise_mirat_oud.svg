@@ -1,100 +1,121 @@
-<svg viewBox="0 0 1000 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Modèle Conceptuel de Données Merise complet de Mir'at Oud v1.2">
-  <rect x="4" y="4" width="992" height="432" rx="12" fill="#FDFBF7" stroke="#E5D9C3" stroke-width="1.5"/>
-  <text x="500" y="28" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#1E1A15">Modèle Conceptuel de Données (MCD — Formalisme Merise &amp; Cardinalités Métier • v1.2)</text>
+<svg viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Modèle Conceptuel de Données Merise complet de Mir'at Oud v1.3">
+  <rect x="4" y="4" width="992" height="512" rx="12" fill="#FDFBF7" stroke="#E5D9C3" stroke-width="1.5"/>
+  <text x="500" y="28" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#1E1A15">Modèle Conceptuel de Données (MCD — Formalisme Merise &amp; Cardinalités Métier • v1.3)</text>
 
   <!-- Domain Zones -->
-  <rect x="16" y="42" width="458" height="380" rx="8" fill="#F0FDF4" stroke="#16A34A" stroke-dasharray="5 3"/>
-  <text x="245" y="59" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#166534">DOMAINE UTILISATEUR (OLTP SUPABASE • DONNÉES PERSONNELLES RLS)</text>
+  <rect x="16" y="42" width="458" height="460" rx="8" fill="#F0FDF4" stroke="#16A34A" stroke-dasharray="5 3"/>
+  <text x="245" y="59" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.3" font-weight="700" fill="#166534">DOMAINE UTILISATEUR &amp; FEEDBACK (OLTP SUPABASE • 6 TABLES • 21 RLS)</text>
 
-  <rect x="506" y="42" width="478" height="380" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-dasharray="5 3"/>
-  <text x="745" y="59" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#92400E">DOMAINE OLFACTIF, CHIMIE &amp; IA (OLAP DUCKDB GOLD • 0 % PII)</text>
+  <rect x="506" y="42" width="478" height="460" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-dasharray="5 3"/>
+  <text x="745" y="59" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.3" font-weight="700" fill="#92400E">DOMAINE OLFACTIF, CHIMIE &amp; IA (OLAP DUCKDB GOLD • 0 % PII)</text>
 
   <!-- LEFT: OLTP ENTITIES -->
   <!-- UTILISATEUR -->
-  <rect x="30" y="74" width="152" height="80" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
-  <rect x="30" y="74" width="152" height="21" rx="6" fill="#15803D"/>
-  <text x="106" y="88" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#FFFFFF">UTILISATEUR</text>
-  <text x="38" y="109" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#14532D">id_utilisateur (UUID)</text>
-  <text x="38" y="123" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#374151">email (unique)</text>
-  <text x="38" y="137" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#374151">date_inscription</text>
+  <rect x="30" y="72" width="152" height="78" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
+  <rect x="30" y="72" width="152" height="20" rx="6" fill="#15803D"/>
+  <text x="106" y="86" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#FFFFFF">UTILISATEUR</text>
+  <text x="38" y="106" font-family="Helvetica, Arial, sans-serif" font-size="8.1" font-weight="700" fill="#14532D">id_utilisateur (UUID)</text>
+  <text x="38" y="120" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#374151">email (unique)</text>
+  <text x="38" y="134" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#374151">date_inscription</text>
 
   <!-- Association possède -->
-  <ellipse cx="238" cy="114" rx="34" ry="16" fill="#DCFCE7" stroke="#15803D" stroke-width="1.2"/>
-  <text x="238" y="117" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.3" font-weight="700" fill="#14532D">possède</text>
-  <line x1="182" y1="114" x2="204" y2="114" stroke="#15803D" stroke-width="1.4"/>
-  <line x1="272" y1="114" x2="294" y2="114" stroke="#15803D" stroke-width="1.4"/>
-  <text x="193" y="107" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.6" font-weight="700" fill="#166534">1,1</text>
-  <text x="283" y="107" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.6" font-weight="700" fill="#166534">1,1</text>
+  <ellipse cx="238" cy="111" rx="34" ry="15" fill="#DCFCE7" stroke="#15803D" stroke-width="1.2"/>
+  <text x="238" y="114" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#14532D">possède</text>
+  <line x1="182" y1="111" x2="204" y2="111" stroke="#15803D" stroke-width="1.4"/>
+  <line x1="272" y1="111" x2="294" y2="111" stroke="#15803D" stroke-width="1.4"/>
+  <text x="193" y="104" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#166534">1,1</text>
+  <text x="283" y="104" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#166534">1,1</text>
 
   <!-- PROFIL -->
-  <rect x="294" y="70" width="166" height="90" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
-  <rect x="294" y="70" width="166" height="21" rx="6" fill="#15803D"/>
-  <text x="377" y="84" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#FFFFFF">PROFIL</text>
-  <text x="302" y="105" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#14532D">id_profil (UUID)</text>
-  <text x="302" y="119" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#374151">pseudo • nom_affiché</text>
-  <text x="302" y="133" font-family="Helvetica, Arial, sans-serif" font-size="8.2" fill="#374151">famille_favorite • notes</text>
-  <text x="302" y="147" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#166534">consentement_rgpd (Art. 7)</text>
+  <rect x="294" y="68" width="166" height="86" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
+  <rect x="294" y="68" width="166" height="20" rx="6" fill="#15803D"/>
+  <text x="377" y="82" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#FFFFFF">PROFIL</text>
+  <text x="302" y="102" font-family="Helvetica, Arial, sans-serif" font-size="8.1" font-weight="700" fill="#14532D">id_profil (UUID)</text>
+  <text x="302" y="116" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#374151">pseudo • nom_affiché</text>
+  <text x="302" y="130" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#374151">famille_favorite • notes</text>
+  <text x="302" y="144" font-family="Helvetica, Arial, sans-serif" font-size="7.9" font-weight="700" fill="#166534">consentement_rgpd (Art. 7)</text>
 
   <!-- 3 Associations below PROFIL / UTILISATEUR -->
-  <ellipse cx="106" cy="202" rx="34" ry="14" fill="#DCFCE7" stroke="#15803D" stroke-width="1.2"/>
-  <text x="106" y="205" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.1" font-weight="700" fill="#14532D">simule</text>
-  <line x1="106" y1="154" x2="106" y2="188" stroke="#15803D" stroke-width="1.4"/>
-  <text x="118" y="176" font-family="Helvetica, Arial, sans-serif" font-size="7.6" font-weight="700" fill="#166534">0,N</text>
+  <ellipse cx="101" cy="188" rx="34" ry="13" fill="#DCFCE7" stroke="#15803D" stroke-width="1.2"/>
+  <text x="101" y="191" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#14532D">simule</text>
+  <line x1="101" y1="150" x2="101" y2="175" stroke="#15803D" stroke-width="1.4"/>
+  <text x="113" y="168" font-family="Helvetica, Arial, sans-serif" font-size="7.4" font-weight="700" fill="#166534">0,N</text>
 
-  <ellipse cx="242" cy="202" rx="38" ry="14" fill="#DCFCE7" stroke="#15803D" stroke-width="1.2"/>
-  <text x="242" y="205" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.1" font-weight="700" fill="#14532D">enregistre</text>
-  <path d="M 332 160 L 332 176 L 242 176 L 242 188" stroke="#15803D" stroke-width="1.4" fill="none"/>
-  <text x="296" y="172" font-family="Helvetica, Arial, sans-serif" font-size="7.6" font-weight="700" fill="#166534">0,N</text>
+  <ellipse cx="246" cy="188" rx="36" ry="13" fill="#DCFCE7" stroke="#15803D" stroke-width="1.2"/>
+  <text x="246" y="191" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#14532D">enregistre</text>
+  <path d="M 332 154 L 332 167 L 246 167 L 246 175" stroke="#15803D" stroke-width="1.4" fill="none"/>
+  <text x="296" y="164" font-family="Helvetica, Arial, sans-serif" font-size="7.4" font-weight="700" fill="#166534">0,N</text>
 
-  <ellipse cx="386" cy="202" rx="36" ry="14" fill="#DCFCE7" stroke="#15803D" stroke-width="1.2"/>
-  <text x="386" y="205" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.1" font-weight="700" fill="#14532D">compare</text>
-  <line x1="386" y1="160" x2="386" y2="188" stroke="#15803D" stroke-width="1.4"/>
-  <text x="398" y="176" font-family="Helvetica, Arial, sans-serif" font-size="7.6" font-weight="700" fill="#166534">0,N</text>
+  <ellipse cx="390" cy="188" rx="34" ry="13" fill="#DCFCE7" stroke="#15803D" stroke-width="1.2"/>
+  <text x="390" y="191" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#14532D">compare</text>
+  <line x1="390" y1="154" x2="390" y2="175" stroke="#15803D" stroke-width="1.4"/>
+  <text x="402" y="168" font-family="Helvetica, Arial, sans-serif" font-size="7.4" font-weight="700" fill="#166534">0,N</text>
 
   <!-- PRÉDICTION_SAUVEGARDÉE -->
-  <rect x="30" y="238" width="142" height="106" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
-  <rect x="30" y="238" width="142" height="21" rx="6" fill="#15803D"/>
-  <text x="101" y="252" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#FFFFFF">PRÉDICTION_IA</text>
-  <text x="37" y="273" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">formula_hash (UK)</text>
-  <text x="37" y="287" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">libellé / duo Layering</text>
-  <text x="37" y="301" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">tenue • sillage • saison</text>
-  <text x="37" y="315" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">notes Tête/Cœur/Fond</text>
-  <text x="37" y="331" font-family="Helvetica, Arial, sans-serif" font-size="7.8" font-weight="700" fill="#166534">Studio + Layering RLS</text>
-  <line x1="106" y1="216" x2="106" y2="238" stroke="#15803D" stroke-width="1.4"/>
-  <text x="118" y="231" font-family="Helvetica, Arial, sans-serif" font-size="7.6" font-weight="700" fill="#166534">1,1</text>
+  <rect x="30" y="218" width="140" height="98" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
+  <rect x="30" y="218" width="140" height="20" rx="6" fill="#15803D"/>
+  <text x="100" y="232" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#FFFFFF">PRÉDICTION_IA</text>
+  <text x="37" y="252" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">formula_hash (UK)</text>
+  <text x="37" y="265" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">libellé / duo Layering</text>
+  <text x="37" y="278" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">tenue • sillage • saison</text>
+  <text x="37" y="291" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">notes Tête/Cœur/Fond</text>
+  <text x="37" y="305" font-family="Helvetica, Arial, sans-serif" font-size="7.7" font-weight="700" fill="#166534">Studio + Layering RLS</text>
+  <line x1="101" y1="201" x2="101" y2="218" stroke="#15803D" stroke-width="1.4"/>
+  <text x="113" y="213" font-family="Helvetica, Arial, sans-serif" font-size="7.4" font-weight="700" fill="#166534">1,1</text>
 
   <!-- PARFUM_SAUVEGARDÉ -->
-  <rect x="180" y="238" width="136" height="106" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
-  <rect x="180" y="238" width="136" height="21" rx="6" fill="#15803D"/>
-  <text x="248" y="252" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#FFFFFF">PARFUM_SAUVEGARDÉ</text>
-  <text x="187" y="273" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">statut (4 états)</text>
-  <text x="187" y="287" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">note_perso (1..5)</text>
-  <text x="187" y="301" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">commentaire_privé</text>
-  <text x="187" y="315" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">instantané nom/marque</text>
-  <text x="187" y="331" font-family="Helvetica, Arial, sans-serif" font-size="7.8" font-weight="700" fill="#B45309">réf : perfume_id</text>
-  <line x1="242" y1="216" x2="242" y2="238" stroke="#15803D" stroke-width="1.4"/>
-  <text x="254" y="231" font-family="Helvetica, Arial, sans-serif" font-size="7.6" font-weight="700" fill="#166534">1,1</text>
+  <rect x="178" y="218" width="136" height="98" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
+  <rect x="178" y="218" width="136" height="20" rx="6" fill="#15803D"/>
+  <text x="246" y="232" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#FFFFFF">PARFUM_SAUVEGARDÉ</text>
+  <text x="185" y="252" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">statut (4 états)</text>
+  <text x="185" y="265" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">note_perso (1..5)</text>
+  <text x="185" y="278" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">commentaire_privé</text>
+  <text x="185" y="291" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">instantané nom/marque</text>
+  <text x="185" y="305" font-family="Helvetica, Arial, sans-serif" font-size="7.7" font-weight="700" fill="#B45309">réf : perfume_id</text>
+  <line x1="246" y1="201" x2="246" y2="218" stroke="#15803D" stroke-width="1.4"/>
+  <text x="258" y="213" font-family="Helvetica, Arial, sans-serif" font-size="7.4" font-weight="700" fill="#166534">1,1</text>
 
   <!-- DUPE_SAUVEGARDÉ -->
-  <rect x="324" y="238" width="138" height="106" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
-  <rect x="324" y="238" width="138" height="21" rx="6" fill="#15803D"/>
-  <text x="393" y="252" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#FFFFFF">DUPE_SAUVEGARDÉ</text>
-  <text x="331" y="273" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">score_similarité (0..1)</text>
-  <text x="331" y="287" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">économie_eur • ratio</text>
-  <text x="331" y="301" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">notes_partagées</text>
-  <text x="331" y="315" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#374151">commentaire_privé</text>
-  <text x="331" y="331" font-family="Helvetica, Arial, sans-serif" font-size="7.8" font-weight="700" fill="#B45309">réf : original + dupe</text>
-  <line x1="386" y1="216" x2="386" y2="238" stroke="#15803D" stroke-width="1.4"/>
-  <text x="398" y="231" font-family="Helvetica, Arial, sans-serif" font-size="7.6" font-weight="700" fill="#166534">1,1</text>
+  <rect x="322" y="218" width="138" height="98" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
+  <rect x="322" y="218" width="138" height="20" rx="6" fill="#15803D"/>
+  <text x="391" y="232" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#FFFFFF">DUPE_SAUVEGARDÉ</text>
+  <text x="329" y="252" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">score_similarité (0..1)</text>
+  <text x="329" y="265" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">économie_eur • ratio</text>
+  <text x="329" y="278" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">notes_partagées</text>
+  <text x="329" y="291" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">commentaire_privé</text>
+  <text x="329" y="305" font-family="Helvetica, Arial, sans-serif" font-size="7.7" font-weight="700" fill="#B45309">réf : original + dupe</text>
+  <line x1="390" y1="201" x2="390" y2="218" stroke="#15803D" stroke-width="1.4"/>
+  <text x="402" y="213" font-family="Helvetica, Arial, sans-serif" font-size="7.4" font-weight="700" fill="#166534">1,1</text>
+
+  <!-- NEW v1.3: AVIS_RECOMMANDATION & AGRÉGAT_AVIS (Migration 005) -->
+  <rect x="30" y="334" width="212" height="96" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+  <rect x="30" y="334" width="212" height="20" rx="6" fill="#0F766E"/>
+  <text x="136" y="348" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#FFFFFF">AVIS_RECOMMANDATION (005)</text>
+  <text x="38" y="368" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">type (dupe | layering) • vote (+1 / -1)</text>
+  <text x="38" y="381" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">tag_nuance (7 valeurs CHECK croisé)</text>
+  <text x="38" y="394" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">UK (user_id, type, ref_id, target_id)</text>
+  <text x="38" y="407" font-family="Helvetica, Arial, sans-serif" font-size="7.8" font-weight="700" fill="#0F766E">Évalué par UTILISATEUR (0,N — 1,1)</text>
+  <text x="38" y="420" font-family="Helvetica, Arial, sans-serif" font-size="7.7" font-weight="700" fill="#166534">RLS strict + Export Art. 20 + CASCADE</text>
+
+  <rect x="256" y="334" width="204" height="96" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+  <rect x="256" y="334" width="204" height="20" rx="6" fill="#0F766E"/>
+  <text x="358" y="348" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#FFFFFF">AGRÉGAT_AVIS (005 • 0 % PII)</text>
+  <text x="264" y="368" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">PK (type, ref_id, target_id)</text>
+  <text x="264" y="381" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">up_votes (≥ 0) • down_votes (≥ 0)</text>
+  <text x="264" y="394" font-family="Helvetica, Arial, sans-serif" font-size="7.8" fill="#374151">Lecture seule publique (anon + auth)</text>
+  <text x="264" y="407" font-family="Helvetica, Arial, sans-serif" font-size="7.8" font-weight="700" fill="#0F766E">Maintenu atomiquement par trigger</text>
+  <text x="264" y="420" font-family="Helvetica, Arial, sans-serif" font-size="7.7" fill="#374151">schéma private (0 vue bypass RLS)</text>
+
+  <line x1="242" y1="382" x2="256" y2="382" stroke="#0F766E" stroke-width="1.4" stroke-dasharray="3 2"/>
 
   <!-- RGPD Summary Box Left -->
-  <rect x="30" y="360" width="432" height="48" rx="6" fill="#DCFCE7" stroke="#15803D"/>
-  <text x="246" y="378" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#14532D">Règles RGPD &amp; Intégrité OLTP (Supabase eu-west-3)</text>
-  <text x="246" y="395" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#166534">4 tables • 16 policies RLS (auth.uid()) • Trigger handle_new_user() • ON DELETE CASCADE via delete_my_account()</text>
+  <rect x="30" y="442" width="430" height="48" rx="6" fill="#DCFCE7" stroke="#15803D"/>
+  <text x="245" y="460" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#14532D">Règles RGPD &amp; Intégrité OLTP (Supabase eu-west-3 • Migrations 001 → 005)</text>
+  <text x="245" y="476" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#166534">6 tables • 21 policies RLS (20 privées auth.uid() + 1 lecture agrégats 0 PII) • ON DELETE CASCADE</text>
 
   <!-- RIGHT: OLAP ENTITIES -->
   <!-- PARFUM -->
-  <rect x="520" y="72" width="184" height="120" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <rect x="520" y="72" width="184" height="122" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
   <rect x="520" y="72" width="184" height="21" rx="6" fill="#B45309"/>
   <text x="612" y="86" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#FFFFFF">PARFUM (140 237)</text>
   <text x="528" y="107" font-family="Helvetica, Arial, sans-serif" font-size="8.2" font-weight="700" fill="#78350F">perfume_id (PK)</text>
@@ -120,9 +141,9 @@
   <text x="812" y="121" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#374151">canonical_id (85 • 99,10 %)</text>
   <text x="812" y="135" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#374151">label_fr • étage • volatilité</text>
   <text x="812" y="149" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#374151">origine Scento (1 009)</text>
-  <text x="812" y="163" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#374151">orbe_hex • .webp</text>
+  <text x="812" y="163" font-family="Helvetica, Arial, sans-serif" font-size="8.1" fill="#374151">orbe_hex • 26 visuels .webp</text>
 
-  <!-- Association caractérise (NOTE -> MOLECULE) -->
+  <!-- Association caractérise -->
   <ellipse cx="887" cy="202" rx="40" ry="13" fill="#FEF3C7" stroke="#B45309" stroke-width="1.2"/>
   <text x="887" y="205" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.9" font-weight="700" fill="#78350F">caractérise</text>
   <line x1="887" y1="176" x2="887" y2="189" stroke="#B45309" stroke-width="1.4"/>
@@ -147,26 +168,35 @@
   <text x="528" y="279" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">pays • année_fondation • type (arabian/niche)</text>
   <text x="528" y="293" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">portrait éditorial maison (CC BY 4.0)</text>
   <text x="528" y="307" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#92400E">Lié à PARFUM (0,1 — 1,N par maison)</text>
-  <line x1="612" y1="192" x2="612" y2="230" stroke="#B45309" stroke-width="1.4"/>
-  <text x="624" y="214" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#92400E">0,1 / 1,N</text>
+  <line x1="612" y1="194" x2="612" y2="230" stroke="#B45309" stroke-width="1.4"/>
+  <text x="624" y="215" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#92400E">0,1 / 1,N</text>
 
-  <!-- Ground truth entities bottom right -->
-  <rect x="520" y="330" width="214" height="78" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
-  <rect x="520" y="330" width="214" height="20" rx="6" fill="#92400E"/>
-  <text x="627" y="344" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.6" font-weight="700" fill="#FFFFFF">PAIRE_CURATÉE (180 • Zero-Touch)</text>
-  <text x="528" y="364" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">grade (exact_clone / close_twist / inspired)</text>
-  <text x="528" y="378" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">pertinence (1..3) • 137 refs • overlap = 0</text>
-  <text x="528" y="392" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#78350F">v_best_value_dupes : 33 paires EUR</text>
+  <!-- Ground truth entities -->
+  <rect x="520" y="334" width="214" height="84" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="520" y="334" width="214" height="20" rx="6" fill="#92400E"/>
+  <text x="627" y="348" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#FFFFFF">PAIRE_CURATÉE (180 • Zero-Touch)</text>
+  <text x="528" y="368" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">grade (exact_clone / close_twist / inspired)</text>
+  <text x="528" y="382" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">pertinence (1..3) • 137 refs • overlap = 0</text>
+  <text x="528" y="396" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">Pyramide Miroir Tête/Cœur/Fond + auto_tier</text>
+  <text x="528" y="410" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#78350F">v_best_value_dupes : 33 paires EUR</text>
 
-  <rect x="748" y="330" width="222" height="78" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
-  <rect x="748" y="330" width="222" height="20" rx="6" fill="#92400E"/>
-  <text x="859" y="344" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.6" font-weight="700" fill="#FFFFFF">PAIRE_COMMUNAUTÉ (9 562)</text>
-  <text x="756" y="364" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">up_votes • down_votes • net_votes</text>
-  <text x="756" y="378" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">approval_ratio • GroupSplit LTR</text>
-  <text x="756" y="392" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#78350F">0 vote utilisé comme feature ML</text>
+  <rect x="748" y="334" width="222" height="84" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="748" y="334" width="222" height="20" rx="6" fill="#92400E"/>
+  <text x="859" y="348" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#FFFFFF">PAIRE_COMMUNAUTÉ (9 562)</text>
+  <text x="756" y="368" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">up_votes • down_votes • net_votes</text>
+  <text x="756" y="382" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">approval_ratio • GroupSplit LTR</text>
+  <text x="756" y="396" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#374151">0 vote utilisé comme feature ML</text>
+  <text x="756" y="410" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#78350F">Complété par Data Flywheel 005</text>
+
+  <!-- Redis Trending ephemeral box bottom right -->
+  <rect x="520" y="432" width="450" height="58" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="745" y="451" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.6" font-weight="700" fill="#991B1B">TÉLÉMÉTRIE ÉPHÉMÈRE ANONYME — REDIS 7.4 ZSET (0 % PII • TTL 14 JOURS)</text>
+  <text x="745" y="468" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#7F1D1D">Clé mirat:trending:weekly:&lt;YYYY-WW&gt; (perfume_id → compteur ZINCRBY • anti-bot User-Agent • aucune IP / aucun user_id)</text>
+  <text x="745" y="482" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.9" fill="#991B1B">Exposé sur GET /api/v1/perfumes/trending (cache 45 s) + métrique Prometheus mirat_trending_events_total</text>
 
   <!-- Cross-boundary logical reference -->
-  <path d="M 462 292 L 490 292 L 490 142 L 520 142" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="5 3" fill="none"/>
+  <path d="M 460 280 L 490 280 L 490 142 L 520 142" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="5 3" fill="none"/>
+  <path d="M 460 382 L 490 382 L 490 280" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="5 3" fill="none"/>
   <rect x="464" y="206" width="52" height="30" rx="4" fill="#FEF2F2" stroke="#DC2626"/>
   <text x="490" y="219" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.4" font-weight="700" fill="#991B1B">Réf. ID</text>
   <text x="490" y="230" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.2" fill="#991B1B">0 % PII</text>
