@@ -59,6 +59,15 @@ SORT_ORDER_SQL: dict[str, str] = {
     "year": "COALESCE(year, 0) DESC, popularity_magnitude DESC",
 }
 
+_SUMMARY_SELECT_COLS = """
+    perfume_id, slug, name, brand, year, gender, concentration_type,
+    is_oriental_house, olfactory_family, accord_names,
+    rating_score, rating_votes, longevity_score, sillage_score,
+    dominant_season, popularity_magnitude,
+    estimated_price_eur, price_per_100ml_eur, price_min_eur,
+    price_max_eur, price_sample_count, price_confidence
+""".strip()
+
 
 def _normalize_query(text: str, *, expand_abbreviations: bool = True) -> list[str]:
     """Normalize user search input identically to Silver `search_text` and split into tokens.
@@ -451,13 +460,7 @@ class DuckDBCatalogRepository:
             if total > 0 or not tokens:
                 rows = cur.execute(
                     f"""
-                    SELECT
-                        perfume_id, slug, name, brand, year, gender, concentration_type,
-                        is_oriental_house, olfactory_family, accord_names,
-                        rating_score, rating_votes, longevity_score, sillage_score,
-                        dominant_season, popularity_magnitude,
-                        estimated_price_eur, price_per_100ml_eur, price_min_eur,
-                        price_max_eur, price_sample_count, price_confidence
+                    SELECT {_SUMMARY_SELECT_COLS}
                     FROM gold.catalog_perfumes
                     {where_sql}
                     ORDER BY {order_sql}
@@ -498,12 +501,7 @@ class DuckDBCatalogRepository:
                 fuzzy_cte = f"""
                 WITH base AS (
                     SELECT
-                        perfume_id, slug, name, brand, year, gender, concentration_type,
-                        is_oriental_house, olfactory_family, accord_names,
-                        rating_score, rating_votes, longevity_score, sillage_score,
-                        dominant_season, popularity_magnitude,
-                        estimated_price_eur, price_per_100ml_eur, price_min_eur,
-                        price_max_eur, price_sample_count, price_confidence,
+                        {_SUMMARY_SELECT_COLS},
                         replace(replace(search_text, '''', ' '), '-', ' ') AS st
                     FROM gold.catalog_perfumes
                     {base_where}
@@ -527,13 +525,7 @@ class DuckDBCatalogRepository:
                 rows = cur.execute(
                     f"""
                     {fuzzy_cte}
-                    SELECT
-                        perfume_id, slug, name, brand, year, gender, concentration_type,
-                        is_oriental_house, olfactory_family, accord_names,
-                        rating_score, rating_votes, longevity_score, sillage_score,
-                        dominant_season, popularity_magnitude,
-                        estimated_price_eur, price_per_100ml_eur, price_min_eur,
-                        price_max_eur, price_sample_count, price_confidence
+                    SELECT {_SUMMARY_SELECT_COLS}
                     FROM scored
                     WHERE match_score >= ?
                     ORDER BY match_score DESC, {order_sql}
@@ -562,13 +554,7 @@ class DuckDBCatalogRepository:
         try:
             rows = cur.execute(
                 f"""
-                SELECT
-                    perfume_id, slug, name, brand, year, gender, concentration_type,
-                    is_oriental_house, olfactory_family, accord_names,
-                    rating_score, rating_votes, longevity_score, sillage_score,
-                    dominant_season, popularity_magnitude,
-                    estimated_price_eur, price_per_100ml_eur, price_min_eur,
-                    price_max_eur, price_sample_count, price_confidence
+                SELECT {_SUMMARY_SELECT_COLS}
                 FROM gold.catalog_perfumes
                 WHERE perfume_id IN ({placeholders});
                 """,
@@ -584,14 +570,8 @@ class DuckDBCatalogRepository:
         cur = self._cursor()
         try:
             row = cur.execute(
-                """
-                SELECT
-                    perfume_id, slug, name, brand, year, gender, concentration_type,
-                    is_oriental_house, olfactory_family, accord_names,
-                    rating_score, rating_votes, longevity_score, sillage_score,
-                    dominant_season, popularity_magnitude,
-                    estimated_price_eur, price_per_100ml_eur, price_min_eur,
-                    price_max_eur, price_sample_count, price_confidence
+                f"""
+                SELECT {_SUMMARY_SELECT_COLS}
                 FROM gold.catalog_perfumes
                 WHERE perfume_id = ?
                 LIMIT 1;

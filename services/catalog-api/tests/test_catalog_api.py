@@ -361,11 +361,17 @@ def test_brick4_pubchem_molecules_and_scento_houses_endpoints(client: TestClient
 
 
 def test_trending_perfumes_endpoint_tracks_views_and_falls_back_cleanly(client: TestClient) -> None:
-    """Verify GET /api/v1/perfumes/trending increments anonymously and fills remaining slots cleanly."""
-    # Trigger anonymous views on two distinct perfumes
-    assert client.get("/api/v1/perfumes/53641").status_code == 200  # Initio Oud for Greatness
-    assert client.get("/api/v1/perfumes/53641").status_code == 200
-    assert client.get("/api/v1/perfumes/75805").status_code == 200  # Lattafa Khamrah
+    """Verify GET /api/v1/perfumes/trending ignores bots, tracks real views, and fills cleanly."""
+    # Bot / crawler requests must NOT pollute weekly trending counters
+    bot_headers = {"User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"}
+    assert client.get("/api/v1/perfumes/9828", headers=bot_headers).status_code == 200
+    assert client.get("/api/v1/perfumes/9828", headers={"X-Mirat-No-Track": "1"}).status_code == 200
+
+    # Real browser views increment weekly counters anonymously
+    human_headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+    assert client.get("/api/v1/perfumes/53641", headers=human_headers).status_code == 200
+    assert client.get("/api/v1/perfumes/53641", headers=human_headers).status_code == 200
+    assert client.get("/api/v1/perfumes/75805", headers=human_headers).status_code == 200
 
     resp = client.get("/api/v1/perfumes/trending", params={"limit": 4})
     assert resp.status_code == 200
@@ -379,3 +385,6 @@ def test_trending_perfumes_endpoint_tracks_views_and_falls_back_cleanly(client: 
     assert "53641" in returned_ids
     assert "75805" in returned_ids
     assert items[0]["weekly_views"] >= 1
+    # Bot-only viewed perfume (9828) must not have live views recorded
+    bot_entry = next((i for i in items if i["perfume_id"] == "9828"), None)
+    assert bot_entry is None or bot_entry["weekly_views"] == 0

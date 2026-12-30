@@ -34,6 +34,12 @@ import {
 } from "@/lib/api";
 import { CONCENTRATION_LABELS, getOlfactoryTheme } from "@/lib/olfactory";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  applyOptimisticVoteDelta,
+  fetchFeedbackAggregatesForReference,
+  fetchUserFeedbackForReference,
+  persistRecommendationVote,
+} from "@/lib/feedback";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { BottleSilhouette } from "@/components/glass/BottleSilhouette";
 import { DupeMatchRing } from "@/components/glass/DupeMatchRing";
@@ -398,48 +404,21 @@ export function LayeringSimulatorPanel({
     const targetId = result.top_perfume.perfume_id;
 
     async function loadLayeringFeedback() {
-      try {
-        const aggRes = await supabase
-          .from("recommendation_feedback_aggregates")
-          .select("up_votes, down_votes")
-          .eq("feedback_type", "layering")
-          .eq("reference_perfume_id", refId)
-          .eq("target_perfume_id", targetId)
-          .maybeSingle();
-        if (active && !aggRes.error && aggRes.data) {
-          setLayeringAggregate({
-            up_votes: Number(aggRes.data.up_votes ?? 0),
-            down_votes: Number(aggRes.data.down_votes ?? 0),
-          });
-        } else if (active) {
-          setLayeringAggregate(null);
-        }
+      const aggMap = await fetchFeedbackAggregatesForReference("layering", refId, targetId);
+      if (active) {
+        setLayeringAggregate(aggMap[targetId] ?? null);
+      }
 
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!active || !user) {
-          if (active) setLayeringVote(null);
-          return;
-        }
-        const ownRes = await supabase
-          .from("recommendation_feedback")
-          .select("vote, reason_tag")
-          .eq("user_id", user.id)
-          .eq("feedback_type", "layering")
-          .eq("reference_perfume_id", refId)
-          .eq("target_perfume_id", targetId)
-          .maybeSingle();
-        if (active && !ownRes.error && ownRes.data && (ownRes.data.vote === 1 || ownRes.data.vote === -1)) {
-          setLayeringVote({
-            vote: ownRes.data.vote,
-            reason_tag: (ownRes.data.reason_tag as FeedbackReasonTag | null) ?? null,
-          });
-        } else if (active) {
-          setLayeringVote(null);
-        }
-      } catch {
-        // Non-blocking before migration 005 is applied
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!active || !user) {
+        if (active) setLayeringVote(null);
+        return;
+      }
+      const ownMap = await fetchUserFeedbackForReference(user.id, "layering", refId, targetId);
+      if (active) {
+        setLayeringVote(ownMap[targetId] ?? null);
       }
     }
 
@@ -458,47 +437,31 @@ export function LayeringSimulatorPanel({
     const {
       data: { user },
     } = await supabase.auth.getUser();
+    const refId = result.base_perfume.perfume_id;
+    const targetId = result.top_perfume.perfume_id;
     if (!user) {
-      router.push("/connexion?next=%2Fpredicteur%3Ftab%3Dlayering");
+      const nextUrl = `/predicteur?tab=layering&base=${encodeURIComponent(refId)}&top=${encodeURIComponent(targetId)}`;
+      router.push(`/connexion?next=${encodeURIComponent(nextUrl)}`);
       return;
     }
 
-    const refId = result.base_perfume.perfume_id;
-    const targetId = result.top_perfume.perfume_id;
     const prevVote = layeringVote;
-    const prevAgg = layeringAggregate ?? { up_votes: 0, down_votes: 0 };
-    const upDelta = (vote === 1 ? 1 : 0) - (prevVote?.vote === 1 ? 1 : 0);
-    const downDelta = (vote === -1 ? 1 : 0) - (prevVote?.vote === -1 ? 1 : 0);
+    const prevAgg = layeringAggregate;
 
     setVotingLayering(true);
     setLayeringVote(vote === null ? null : { vote, reason_tag: reasonTag });
-    setLayeringAggregate({
-      up_votes: Math.max(0, prevAgg.up_votes + upDelta),
-      down_votes: Math.max(0, prevAgg.down_votes + downDelta),
+    setLayeringAggregate(applyOptimisticVoteDelta(prevAgg, prevVote, vote));
+
+    const ok = await persistRecommendationVote({
+      userId: user.id,
+      feedbackType: "layering",
+      referencePerfumeId: refId,
+      targetPerfumeId: targetId,
+      vote,
+      reasonTag,
     });
 
-    const { error: voteErr } =
-      vote === null
-        ? await supabase
-            .from("recommendation_feedback")
-            .delete()
-            .eq("user_id", user.id)
-            .eq("feedback_type", "layering")
-            .eq("reference_perfume_id", refId)
-            .eq("target_perfume_id", targetId)
-        : await supabase.from("recommendation_feedback").upsert(
-            {
-              user_id: user.id,
-              feedback_type: "layering",
-              reference_perfume_id: refId,
-              target_perfume_id: targetId,
-              vote,
-              reason_tag: reasonTag,
-            },
-            { onConflict: "user_id,feedback_type,reference_perfume_id,target_perfume_id" }
-          );
-
-    if (voteErr) {
+    if (!ok) {
       setLayeringVote(prevVote);
       setLayeringAggregate(prevAgg);
     }

@@ -36,8 +36,35 @@ create table if not exists public.recommendation_feedback (
   updated_at timestamptz not null default now(),
   constraint recommendation_feedback_unique_vote
     unique (user_id, feedback_type, reference_perfume_id, target_perfume_id),
-  constraint recommendation_feedback_nonempty_ids
-    check (char_length(btrim(reference_perfume_id)) > 0 and char_length(btrim(target_perfume_id)) > 0)
+  constraint recommendation_feedback_valid_ids
+    check (
+      char_length(btrim(reference_perfume_id)) between 1 and 64
+      and char_length(btrim(target_perfume_id)) between 1 and 64
+      and reference_perfume_id <> target_perfume_id
+    ),
+  constraint recommendation_feedback_tag_matches_type
+    check (
+      reason_tag is null
+      or (
+        feedback_type = 'dupe'
+        and reason_tag in (
+          'exact_match',
+          'better_longevity',
+          'sweeter_twist',
+          'different_opening',
+          'too_different'
+        )
+      )
+      or (
+        feedback_type = 'layering'
+        and reason_tag in (
+          'great_synergy',
+          'better_longevity',
+          'too_heavy',
+          'too_different'
+        )
+      )
+    )
 );
 
 -- Composite indexes supporting RLS owner lookups and aggregate maintenance
